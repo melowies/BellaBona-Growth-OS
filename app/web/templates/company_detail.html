@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% set town = company.city if company.city and company.city != "Unknown" else None %}
+{% set industry = industry_labels.get(company.industry, company.industry|plain) if company.industry and company.industry != "unknown" else None %}
+
+{% macro stage_badge() -%}
+{% if evaluation.is_excluded %}<span class="badge badge-slate">Excluded by discovery</span>{% else %}<span class="badge">{{ stage_labels.get(evaluation.stage.value, evaluation.stage.value|plain) }}</span>{% endif %}
+{%- endmacro %}
+{% macro canteen(status) -%}
+{% if status.value in CANTEEN_LABELS %}{{ CANTEEN_LABELS[status.value] }}{% else %}{{ ui.not_known("No source says whether there is a canteen.") }}{% endif %}
+{%- endmacro %}
+{% macro section_head(id, title, count) -%}
+<div class="section-head"><h2 id="{{ id }}">{{ title }}{% if count %} <span class="section-count">{{ count }}</span>{% endif %}</h2>{% if caller is defined %}{{ caller() }}{% endif %}</div>
+{%- endmacro %}
+
+{% block content %}
+<div class="stack company-page">
+  <a class="breadcrumb-back" href="{{ back_url }}">{{ ui.icon("arrow-right", 14, "flip") }}<span>Back to Companies</span></a>
+
+  <div class="page-head">
+    <div class="company-title">
+      {{ ui.avatar(company.name, company.id, company.domain) }}
+      <div>
+        <h2>{{ company.name }}</h2>
+        <p>{{ industry or "Industry not known" }} &middot; {{ town or "Town not known" }}</p>
+      </div>
+    </div>
+    <div class="chips">{% if company.is_simulated %}<span class="badge badge-simulated">{{ ui.icon("sparkles", 13) }}simulated</span>{% endif %}{{ stage_badge() }}</div>
+  </div>
+
+  <div class="settings-grid">
+    <section class="card detail-card" aria-labelledby="sec-profile">
+      <h2 id="sec-profile">Company profile</h2>
+      <dl class="kv">
+        <dt>Legal name</dt><dd>{{ company.legal_name or ui.not_known("No imprint or register entry names it.") }}</dd>
+        <dt>Website</dt><dd>{% if company.website %}{{ ui.source_link(company.website) }}{% else %}{{ ui.not_known("No source names a website.") }}{% endif %}</dd>
+        <dt>Industry</dt><dd>{{ industry or ui.not_known("No source gives evidence of an industry.") }}</dd>
+        <dt>Address</dt><dd>{% if company.street or company.postal_code or town %}{{ [company.street, [company.postal_code, town]|select|join(" "), company.country]|select|join(", ") }}{% else %}{{ ui.not_known("No source gives an address.") }}{% if company.country %} <span class="muted">({{ company.country }})</span>{% endif %}{% endif %}</dd>
+        <dt>Employees, company-wide</dt><dd>{% if company.company_wide_employee_count is not none %}{{ "{:,}".format(company.company_wide_employee_count) }}{% else %}{{ ui.not_known("No source states a company-wide headcount.") }}{% endif %}</dd>
+        <dt>Employees at a site</dt><dd>{% if evaluation.site_counts %}{{ ui.site_headcounts(evaluation.as_dict().site_headcounts) }}{% else %}{{ ui.not_known("No source states a headcount for one site.") }}{% endif %}</dd>
+        <dt>Canteen</dt><dd>{{ canteen(company.canteen_status) }}</dd>
+        <dt>Identity</dt><dd>{{ ui.status_badge(company.verification_status.value, verification_labels.get(company.verification_status.value, "")) }}</dd>
+        <dt>Source</dt><dd>{% if company.source_url %}{{ ui.source_link(company.source_url, source_name(company.source_url)) }}{% else %}{{ ui.not_known("The company was entered without a source.", "None recorded") }}{% endif %}</dd>
+      </dl>
+    </section>
+    <section class="card detail-card" aria-labelledby="sec-qualification">
+      <h2 id="sec-qualification">Qualification</h2>
+      <dl class="kv">
+        <dt>Stage</dt><dd>{{ stage_badge() }}</dd>
+        {% if company.discovery_status %}<dt>Discovery status</dt><dd>{{ discovery_status_labels.get(company.discovery_status, company.discovery_status|plain) }}</dd>{% endif %}
+        <dt>ICP fit</dt><dd>{{ evaluation.icp_label }}</dd>
+        {% if evaluation.is_excluded or not evaluation.has_evidence %}<dt>Reason</dt><dd>{% for label in evaluation.reason_labels %}<div>{{ label|readable }}</div>{% endfor %}</dd>{% endif %}
+        {{ ui.icp_states(evaluation) }}
+        <dt>Named buyer</dt><dd>{{ BUYER_GATE_LABELS.get(evaluation.decision_maker_gate, evaluation.decision_maker_gate|plain) }}</dd>
+        <dt>Genuine interest</dt><dd>{{ INTEREST_GATE_LABELS.get(evaluation.interest_gate, evaluation.interest_gate|plain) }}</dd>
+        <dt>Lead score</dt><dd>{% if company.lead_score %}<strong class="tabular">{{ company.lead_score.score }}</strong> / 100 <span class="badge badge-{{ company.lead_score.tier.value }}">{{ company.lead_score.tier.value|plain }}</span>{% else %}<span class="muted">Not scored. Scoring is planned for a later phase.</span>{% endif %}</dd>
+      </dl>
+      <p class="note">A managing-director title alone never counts as a verified buyer.</p>
+    </section>
+  </div>
+
+  <section class="data-view detail-section" aria-labelledby="sec-locations"><div class="data-frame">
+    {{ section_head("sec-locations", "Locations", company.locations|length) }}
+    {% if company.locations %}
+    <table class="data-table fixed-table" role="table" aria-labelledby="sec-locations">
+      <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col" style="width:34%">Site</th><th role="columnheader" scope="col" style="width:28%">Address evidence</th><th role="columnheader" scope="col" class="num" style="width:18%">Employees here</th><th role="columnheader" scope="col" style="width:20%">Canteen</th></tr></thead>
+      <tbody role="rowgroup">
+      {% for loc in company.locations %}
+        {% set place = [loc.postal_code, loc.city if loc.city != "Unknown" else None]|select|join(" ") %}
+        <tr role="row">
+          <td role="cell" class="cell-wide"><strong>{{ loc.label if loc.label and loc.label != "Unknown" else (loc.street or "Site") }}</strong>{% if loc.is_headquarters %} <span class="badge badge-neutral">Headquarters</span>{% endif %}
+            <span class="cell-sub">{{ [loc.street if loc.street != loc.label else None, place]|select|join(", ") or ("Address not known" if not loc.street else "Town not known") }}</span></td>
+          <td role="cell" class="cell-wide" data-label="Address evidence">{% if loc.location_confidence %}{{ ui.status_badge(LOCATION_STATES.get(loc.location_confidence, "unknown")) }}<span class="cell-sub">{{ location_labels.get(loc.location_confidence, loc.location_confidence|plain) }}</span>{% else %}{{ ui.not_known("This site was entered without a check of its address.", "Not checked") }}{% endif %}</td>
+          <td role="cell" class="num" data-label="Employees here">{% if loc.location_employee_count is not none %}{{ "{:,}".format(loc.location_employee_count) }}{% for h in evaluation.site_counts if h.location_id == loc.id and h.count == loc.location_employee_count %}<span class="cell-sub">{{ h.quality_label }}</span>{% endfor %}{% else %}{{ ui.not_known("No source states a headcount for this site.") }}{% endif %}</td>
+          <td role="cell" data-label="Canteen">{{ canteen(loc.canteen_status) }}</td>
+        </tr>
+      {% endfor %}
+      </tbody></table>
+    {% else %}<p class="section-empty">No locations recorded.</p>{% endif %}
+  </div></section>
+
+  <section class="data-view detail-section" aria-labelledby="sec-people"><div class="data-frame">
+    {{ section_head("sec-people", "Decision makers", company.decision_makers|length) }}
+    {% if company.decision_makers %}
+    <table class="data-table fixed-table" role="table" aria-labelledby="sec-people">
+      <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col" style="width:32%">Person</th><th role="columnheader" scope="col" style="width:30%">Relevance</th><th role="columnheader" scope="col" style="width:20%">Verified buyer</th><th role="columnheader" scope="col" style="width:18%">Status</th></tr></thead>
+      <tbody role="rowgroup">
+      {% for dm in company.decision_makers %}
+        <tr role="row">
+          <td role="cell" class="cell-wide"><strong>{{ dm.full_name }}</strong><span class="cell-sub">{{ dm.role or "Role not known" }}</span></td>
+          <td role="cell" class="cell-wide" data-label="Relevance">{{ RELEVANCE_LABELS.get(dm.relevance.value) or ui.not_known("Nobody has judged this person's role in the decision.") }}</td>
+          <td role="cell" data-label="Verified buyer">{% if dm.is_purchasing_decision_maker %}<span class="state state-verified">{{ ui.icon("circle-check", 16) }}Yes</span>{% else %}<span class="state state-unknown">{{ ui.icon("circle-dashed", 16) }}No</span>{% endif %}</td>
+          <td role="cell" data-label="Status">{{ ui.status_badge(dm.verification_status.value) }}</td>
+        </tr>
+      {% endfor %}
+      </tbody></table>
+    {% else %}<p class="section-empty">No decision makers recorded.</p>{% endif %}
+  </div></section>
+
+  <section class="data-view detail-section" aria-labelledby="sec-evidence"><div class="data-frame">
+    {% call section_head("sec-evidence", "Evidence", evidence|length) %}{% if evidence %}<div class="chips" role="group" aria-label="Statements by status">{% for state, n in evidence_counts %}{{ ui.status_badge(state, n ~ " " ~ STATES[state][0]|lower) }}{% endfor %}</div>{% endif %}{% endcall %}
+    {% if evidence %}
+    <table class="data-table fixed-table evidence-table" role="table" aria-labelledby="sec-evidence">
+      <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col" style="width:17%">Fact</th><th role="columnheader" scope="col" style="width:18%">Value</th><th role="columnheader" scope="col" style="width:30%">What the source says</th><th role="columnheader" scope="col" style="width:16%">Source</th><th role="columnheader" scope="col" style="width:19%">Status</th></tr></thead>
+      <tbody role="rowgroup">
+      {% for ev in evidence %}
+        <tr role="row"{% if ev.state == "withdrawn" %} class="is-withdrawn"{% endif %}>
+          <td role="cell" class="cell-wide"><strong>{{ ev.label }}</strong></td>
+          <td role="cell" class="cell-wide" data-label="Value"><span class="ev-value">{% if ev.value.startswith(("http://", "https://")) %}{{ ui.source_link(ev.value) }}{% elif ev.value %}{{ ev.value }}{% else %}{{ ui.missing("The statement was stored without a separate value.") }}{% endif %}</span></td>
+          <td role="cell" class="cell-wide" data-label="What the source says">
+            <details class="excerpt">
+              <summary><span class="excerpt-short">{{ ev.short }}</span><span class="excerpt-toggle"><span class="when-closed">Show details</span><span class="when-open">Hide details</span><span class="visually-hidden"> of {{ ev.label }}</span>{{ ui.icon("chevron-down", 14) }}</span></summary>
+              <p>{{ ev.full }}</p>
+              <dl>
+                {% if ev.reason %}<dt>Not used because</dt><dd>{{ ev.reason }}</dd>{% endif %}
+                {% if ev.estimate %}<dt>How it was estimated</dt><dd>{{ ev.estimate }}</dd>{% endif %}
+                <dt>Full address of the source</dt><dd>{% if ev.url.startswith(("http://", "https://")) %}<a href="{{ ev.url }}" target="_blank" rel="noopener noreferrer">{{ ev.url }}</a>{% else %}{{ ev.url }}{% endif %}</dd>
+                <dt>Retrieved</dt><dd>{{ ev.retrieved_at|dt }}</dd>
+              </dl>
+            </details>
+          </td>
+          <td role="cell" data-label="Source">{{ ui.source_link(ev.url, ev.source) }}<span class="cell-sub">{{ ev.method }}</span></td>
+          <td role="cell" data-label="Status">{{ ui.status_badge(ev.state) }}<span class="cell-sub">{% if ev.confidence %}{{ ev.confidence|plain }} confidence{% else %}Confidence not stated{% endif %}</span></td>
+        </tr>
+      {% endfor %}
+      </tbody></table>
+    {% else %}<p class="section-empty">No evidence recorded. Without evidence this company stays at Discovered.</p>{% endif %}
+  </div></section>
+
+  <section class="data-view detail-section" aria-labelledby="sec-signals"><div class="data-frame">
+    {{ section_head("sec-signals", "Buying signals", company.buying_signals|length) }}
+    {% if company.buying_signals %}
+    <table class="data-table fixed-table" role="table" aria-labelledby="sec-signals">
+      <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col" style="width:42%">Signal</th><th role="columnheader" scope="col" style="width:24%">Type</th><th role="columnheader" scope="col" class="num" style="width:16%">Strength</th><th role="columnheader" scope="col" style="width:18%">Status</th></tr></thead>
+      <tbody role="rowgroup">
+      {% for s in company.buying_signals %}
+        <tr role="row">
+          <td role="cell" class="cell-wide"><strong>{{ s.title }}</strong></td>
+          <td role="cell" class="cell-wide" data-label="Type">{{ s.signal_type|signal_label }}</td>
+          <td role="cell" class="num" data-label="Strength">{{ s.strength }} of 5</td>
+          <td role="cell" data-label="Status">{{ ui.status_badge(s.verification_status.value) }}</td>
+        </tr>
+      {% endfor %}
+      </tbody></table>
+    {% else %}<p class="section-empty">No buying signals recorded.</p>{% endif %}
+  </div></section>
+</div>
+{% endblock %}

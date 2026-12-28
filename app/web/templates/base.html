@@ -1,0 +1,134 @@
+{% import "_ui.html" as ui %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>{{ page_title }} - Bella&amp;Bona Growth OS</title>
+  <link rel="icon" href="/static/img/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+  <script src="{{ asset('js/ui.js') }}" defer></script>
+  <script src="{{ asset('vendor/htmx.min.js') }}" defer></script>
+  <script src="{{ asset('vendor/alpine.min.js') }}" defer></script>
+  <link rel="preload" href="/static/fonts/newsreader-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+  {% block head_extra %}{% endblock %}
+</head>
+<body x-data="topnav()" @keydown.escape.window="closeAll()" @click.window="open = null">
+<a class="skip-link" href="#page">Skip to content</a>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/" aria-label="Bella&amp;Bona Growth OS, home">
+      <span class="brand-word">Bella&amp;Bona</span><span class="brand-sub">Growth OS</span>
+    </a>
+
+    <button type="button" class="menu-toggle" @click="mobile = !mobile" :aria-expanded="mobile.toString()" aria-controls="primary-nav" aria-label="Toggle navigation">
+      <span x-show="!mobile">{{ ui.icon("menu", 22) }}</span><span x-show="mobile" x-cloak>{{ ui.icon("x", 22) }}</span>
+    </button>
+
+    <nav class="primary-nav" id="primary-nav" aria-label="Main navigation" :class="{ 'is-open': mobile }">
+      {% set e = {} %}
+      {% for group in nav_groups %}{% for item in group.entries %}{% set _ = e.update({item.key: item}) %}{% endfor %}{% endfor %}
+      <a href="/" class="nav-item{% if active == 'overview' %} active{% endif %}"{% if active == 'overview' %} aria-current="page"{% endif %}>Overview</a>
+      <a href="/discovery" class="nav-item{% if active == 'discovery' %} active{% endif %}"{% if active == 'discovery' %} aria-current="page"{% endif %}>Discover</a>
+      <a href="/companies" class="nav-item{% if active == 'companies' %} active{% endif %}"{% if active == 'companies' %} aria-current="page"{% endif %}>Companies</a>
+
+      {% for menu_id, menu_label, keys in [("engage", "Engage", ["outreach", "voice", "crm"]), ("studio", "Studio", ["creative", "lead-magnet"])] %}
+      <div class="nav-menu{% if active in keys %} has-active{% endif %}" @keydown.escape.stop="open === '{{ menu_id }}' && (open = null)">
+        <button type="button" class="nav-trigger" @click.stop="toggle('{{ menu_id }}')" :aria-expanded="(open === '{{ menu_id }}').toString()" aria-haspopup="true" aria-controls="menu-{{ menu_id }}">
+          {{ menu_label }}{{ ui.icon("chevron-down", 14, "caret") }}
+        </button>
+        <div class="menu-panel" id="menu-{{ menu_id }}" x-show="open === '{{ menu_id }}'" x-cloak x-transition.opacity.duration.120ms>
+          {% for k in keys %}
+          <a href="{{ e[k].href }}" class="nav-item{% if active == k %} active{% endif %}"{% if active == k %} aria-current="page"{% endif %}>{{ ui.icon(e[k].icon, 16) }}<span>{{ e[k].label }}</span></a>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+
+      <a href="/analytics" class="nav-item{% if active == 'analytics' %} active{% endif %}"{% if active == 'analytics' %} aria-current="page"{% endif %}>Analytics</a>
+    </nav>
+
+    <div class="topbar-tools">
+      <a href="/settings" class="nav-item icon-link{% if active == 'settings' %} active{% endif %}" aria-label="Settings" title="Settings"{% if active == 'settings' %} aria-current="page"{% endif %}>{{ ui.icon("settings", 20) }}</a>
+
+      <div class="account">
+        <button type="button" class="avatar" @click.stop="toggle('account')" :aria-expanded="(open === 'account').toString()" aria-haspopup="true" aria-controls="account-panel" aria-label="Workspace menu">{{ ui.icon("map-pin", 16) }}</button>
+        <div class="menu-panel menu-right" id="account-panel" x-show="open === 'account'" x-cloak x-transition.opacity.duration.120ms @click.stop>
+          <div class="menu-section">
+            <div class="menu-label">Campaign</div>
+            {% if campaign_options %}
+            <ul class="campaign-list">
+              {% for c in campaign_options %}
+              <li><a href="/context/campaign?campaign_id={{ c.id }}&amp;next={{ request_path|urlencode }}" class="campaign-opt{% if active_campaign and c.id == active_campaign.id %} is-current{% endif %}"{% if active_campaign and c.id == active_campaign.id %} aria-current="true"{% endif %}>{{ c.name }}{% if active_campaign and c.id == active_campaign.id %}{{ ui.icon("check", 14) }}{% endif %}</a></li>
+              {% endfor %}
+            </ul>
+            <p class="menu-note">Switching changes the data shown, never stored data.</p>
+            {% else %}<p class="menu-note">No campaigns yet.</p>{% endif %}
+          </div>
+          <div class="menu-section">
+            <button type="button" class="menu-action" id="refresh-btn"
+                    hx-get="{{ request_path }}" hx-target="#page" hx-select="#page" hx-swap="outerHTML" hx-indicator="#refresh-btn" hx-disabled-elt="this">
+              {{ ui.icon("refresh", 16, "spin-target") }}<span>Refresh data</span>
+            </button>
+            <div class="menu-note" id="last-refresh" aria-live="polite">Updated <time id="last-refresh-time"></time></div>
+            <button type="button" class="menu-action" @click="closeAll(); $store.confirm.ask({title: 'Reset interface preferences?', body: 'This clears the saved campaign selection for this browser. No stored data is changed.', confirmLabel: 'Reset', onConfirm: bbClearPreferences})">{{ ui.icon("log-out", 16) }}<span>Reset preferences</span></button>
+          </div>
+          <div class="menu-foot">v{{ version }}</div>
+        </div>
+      </div>
+
+      {% if simulation_mode %}
+      <span class="sim-pill" title="Outbound email, LinkedIn, calls and ad publishing are blocked. Activity is flagged as simulated.">Simulation mode</span>
+      {% else %}
+      <span class="sim-pill is-off" title="Simulation mode is off">Simulation off</span>
+      {% endif %}
+    </div>
+  </div>
+</header>
+
+<main class="content" id="page" tabindex="-1">
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="site-foot"><span>Bella&amp;Bona Growth OS</span><span>Local build &middot; v{{ version }}</span></footer>
+
+<!-- Notifications -->
+<div class="toasts" role="region" aria-label="Notifications" aria-live="polite">
+  <template x-for="t in $store.toast.items" :key="t.id">
+    <div class="toast" :class="'toast-' + t.type" role="status">
+      <span x-text="t.message"></span>
+      <button type="button" class="icon-btn" @click="$store.toast.dismiss(t.id)" aria-label="Dismiss notification">{{ ui.icon("x", 14) }}</button>
+    </div>
+  </template>
+</div>
+
+<!-- Side drawer -->
+<div class="drawer-wrap" x-show="$store.drawer.open" x-cloak @keydown.escape.window="$store.drawer.close()">
+  <div class="drawer-scrim" @click="$store.drawer.close()" x-show="$store.drawer.open" x-transition.opacity></div>
+  <aside class="drawer" role="dialog" aria-modal="true" aria-label="Company details" x-show="$store.drawer.open" x-transition:enter="drawer-in" x-transition:leave="drawer-out">
+    <div class="drawer-head">
+      <h2 id="drawer-title">Company details</h2>
+      <button type="button" class="icon-btn" id="drawer-close" @click="$store.drawer.close()" aria-label="Close details">{{ ui.icon("x", 18) }}</button>
+    </div>
+    <div id="drawer-body" class="drawer-body" aria-live="polite">
+      <div class="skeleton-block" aria-label="Loading"><div class="skeleton" style="width:60%"></div><div class="skeleton" style="width:90%"></div><div class="skeleton" style="width:75%"></div></div>
+    </div>
+  </aside>
+</div>
+
+<!-- Confirmation dialog -->
+<div class="dialog-wrap" x-show="$store.confirm.open" x-cloak @keydown.escape.window="$store.confirm.cancel()">
+  <div class="dialog-scrim" @click="$store.confirm.cancel()"></div>
+  <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-body">
+    <h2 id="confirm-title" x-text="$store.confirm.title"></h2>
+    <p id="confirm-body" x-text="$store.confirm.body"></p>
+    <div class="dialog-actions">
+      <button type="button" class="btn" @click="$store.confirm.cancel()">Cancel</button>
+      <button type="button" class="btn btn-primary" @click="$store.confirm.accept()" x-text="$store.confirm.confirmLabel"></button>
+    </div>
+  </div>
+</div>
+</body>
+</html>

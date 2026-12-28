@@ -1,0 +1,194 @@
+{#- Reusable UI macros. Icons follow the Lucide set (ISC licence), inlined to avoid a runtime dependency. -#}
+{% set ICONS = {
+  "layout-dashboard": '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
+  "search": '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  "building": '<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4M10 10h4M10 14h4M10 18h4"/>',
+  "mail": '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+  "mic": '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>',
+  "users": '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  "palette": '<circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>',
+  "magnet": '<path d="m6 15-4-4 6.75-6.77a7.79 7.79 0 0 1 11 11L13 22l-4-4 6.39-6.36a2.14 2.14 0 0 0-3.03-3.03L6 15"/><path d="m5 8 4 4"/><path d="m12 15 4 4"/>',
+  "chart": '<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+  "settings": '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+  "target": '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+  "badge-check": '<path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/>',
+  "clipboard-check": '<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
+  "wallet": '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+  "calculator": '<rect width="16" height="20" x="4" y="2" rx="2"/><path d="M8 6h8M16 14v4M16 10h.01M12 10h.01M8 10h.01M12 14h.01M8 14h.01M12 18h.01M8 18h.01"/>',
+  "refresh": '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+  "panel-left": '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>',
+  "menu": '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  "x": '<path d="M18 6 6 18M6 6l12 12"/>',
+  "chevron-down": '<path d="m6 9 6 6 6-6"/>',
+  "chevron-right": '<path d="m9 18 6-6-6-6"/>',
+  "arrow-right": '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+  "map-pin": '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+  "shield-check": '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+  "info": '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+  "alert": '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/>',
+  "check": '<path d="M20 6 9 17l-5-5"/>',
+  "clock": '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  "activity": '<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>',
+  "file-search": '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><circle cx="11.5" cy="14.5" r="2.5"/><path d="M13.25 16.25 15 18"/>',
+  "list-checks": '<path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8M13 12h8M13 18h8"/>',
+  "sparkles": '<path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>',
+  "send": '<path d="M14.5 21.7a.5.5 0 0 0 .9-.1l6.5-18.5a.5.5 0 0 0-.6-.6L2.3 9a.5.5 0 0 0-.1.9l7.5 3.1a2 2 0 0 1 1.2 1.2z"/><path d="m21.85 2.15-10.9 10.9"/>',
+  "inbox": '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+  "layers": '<path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/>',
+  "external": '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+  "lock": '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  "arrow-up-right": '<path d="M7 17 17 7"/><path d="M7 7h10v10"/>',
+  "log-out": '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
+  "sort": '<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>',
+  "map": '<path d="M14.1 4.6 9 3 3 5.4v15l6-2.4 5.1 1.6 6-2.4v-15z"/><path d="M9 3v15"/><path d="M14 4.5v15"/>',
+  "list": '<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/>',
+  "sliders": '<path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3"/><path d="M14 2v4M8 10v4M16 18v4"/>',
+  "download": '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+  "pause": '<path d="M9 5v14M15 5v14"/>',
+  "play": '<path d="m6 4 14 8-14 8z"/>',
+  "stop": '<rect width="12" height="12" x="6" y="6" rx="2"/>',
+  "history": '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+  "plus": '<path d="M12 5v14M5 12h14"/>',
+  "minus": '<path d="M5 12h14"/>',
+  "crosshair": '<circle cx="12" cy="12" r="10"/><path d="M22 12h-4M6 12H2M12 6V2M12 22v-4"/>',
+  "chevron-up": '<path d="m6 15 6-6 6 6"/>',
+  "circle-check": '<circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/>',
+  "circle-minus": '<circle cx="12" cy="12" r="10"/><path d="M8 12h8"/>',
+  "columns": '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18M15 3v18"/>',
+  "rows-comfortable": '<rect width="18" height="7" x="3" y="3" rx="1"/><rect width="18" height="7" x="3" y="14" rx="1"/>',
+  "rows-compact": '<path d="M3 5h18M3 10h18M3 15h18M3 20h18"/>',
+  "chevron-left": '<path d="m15 18-6-6 6-6"/>',
+  "circle-approx": '<circle cx="12" cy="12" r="10"/><path d="M7.5 13.2c1.5-2.4 3-2.4 4.5-1.2s3 1.2 4.5-1.2"/>',
+  "circle-slash": '<circle cx="12" cy="12" r="10"/><path d="m5 5 14 14"/>',
+  "circle-dashed": '<path d="M10.1 2.2a10 10 0 0 1 3.8 0M17.5 3.9a10 10 0 0 1 2.7 2.7M21.8 10.1a10 10 0 0 1 0 3.8M20.1 17.5a10 10 0 0 1-2.6 2.6M13.9 21.8a10 10 0 0 1-3.8 0M6.5 20.1a10 10 0 0 1-2.6-2.6M2.2 13.9a10 10 0 0 1 0-3.8M3.9 6.5a10 10 0 0 1 2.6-2.6"/>'
+} %}
+
+{% macro icon(name, size=18, cls="") -%}
+<svg class="icon {{ cls }}" viewBox="0 0 24 24" width="{{ size }}" height="{{ size }}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">{{ ICONS.get(name, ICONS["info"])|safe }}</svg>
+{%- endmacro %}
+
+{% macro badge(text, kind="neutral", title="") -%}
+<span class="badge badge-{{ kind }}"{% if title %} title="{{ title }}"{% endif %}>{{ text }}</span>
+{%- endmacro %}
+
+{# Company mark: initials on a pastel fixed by the record id, or a logo file someone placed in static/img/logos. #}
+{% macro avatar(name, id, domain=None) -%}
+{% set logo = company_logo(domain) %}<span class="co-avatar tone-{{ id % 6 }}" aria-hidden="true">{% if logo %}<img src="{{ logo }}" alt="" loading="lazy">{% else %}{{ company_initials(name) }}{% endif %}</span>
+{%- endmacro %}
+
+{# A fact nobody has found: a quiet dash that explains itself on hover and to screen readers. #}
+{% macro missing(reason) -%}
+<span class="missing" title="{{ reason }}"><span class="visually-hidden">Not known. {{ reason }}</span></span>
+{%- endmacro %}
+
+{# The same in a list of facts, where there is room to say it. #}
+{% macro not_known(reason, label="Not known") -%}
+<span class="state state-missing" title="{{ reason }}">{{ label }}<span class="visually-hidden">. {{ reason }}</span></span>
+{%- endmacro %}
+
+{# How reliable a statement is: verified, estimated, inferred, unverified, simulated or withdrawn. Icon, word and colour. #}
+{% macro status_badge(state, label="") -%}
+{% set s = STATES.get(state, STATES["unknown"]) %}<span class="badge badge-{{ state }}" title="{{ s[2] }}">{{ icon(s[1], 13) }}{{ label or s[0] }}</span>
+{%- endmacro %}
+
+{# Link to a source: the site name, with the full address as tooltip. Anything but http(s) stays plain text. #}
+{% macro source_link(url, label="") -%}
+{% if url and url.startswith(("https://", "http://")) %}<a class="source-link" href="{{ url }}" title="{{ url }}" target="_blank" rel="noopener noreferrer">{{ label or url.split("/")[2]|replace("www.", "") }}{{ icon("external", 12) }}<span class="visually-hidden"> (opens in a new tab)</span></a>{% elif url %}{{ url }}{% else %}{{ missing("No source is recorded.") }}{% endif %}
+{%- endmacro %}
+
+{# Information tooltip: shown on hover and keyboard focus, wired through aria-describedby. #}
+{% macro tip(id, text) -%}
+<span class="tip" x-data="{ open: false }" @keydown.escape="open = false">
+  <button type="button" class="tip-btn" aria-describedby="{{ id }}" aria-label="How this is calculated" @mouseenter="open = true" @mouseleave="open = false" @focus="open = true" @blur="open = false">{{ icon("info", 14) }}</button>
+  <span role="tooltip" id="{{ id }}" class="tip-bubble" x-show="open" x-cloak x-transition.opacity.duration.120ms>{{ text }}</span>
+</span>
+{%- endmacro %}
+
+{% macro progress(percent, label="Progress", tone="primary") -%}
+<div class="progress progress-{{ tone }}" role="progressbar" aria-label="{{ label }}" aria-valuenow="{{ percent }}" aria-valuemin="0" aria-valuemax="100"><div style="width: {{ percent }}%"></div></div>
+{%- endmacro %}
+
+{# Original illustrations in the blush / burgundy / raspberry palette. #}
+{% macro art(name) -%}
+<svg class="art" viewBox="0 0 160 130" role="img" aria-hidden="true" focusable="false">
+  <ellipse cx="80" cy="118" rx="52" ry="5" fill="#F3D3DE"/>
+  {% if name == "companies" or name == "discovery" %}
+  {# B&B lunch bag with magnifier #}
+  <path d="M52 40c0-9 5-16 14-16h28c9 0 14 7 14 16" fill="none" stroke="#500D28" stroke-width="3" stroke-linecap="round"/>
+  <path d="M40 44h80l-6 68a5 5 0 0 1-5 4H51a5 5 0 0 1-5-4Z" fill="#FFB9D1" stroke="#500D28" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M43 62h74" stroke="#500D28" stroke-width="2" opacity=".25"/>
+  <text x="80" y="96" text-anchor="middle" font-family="Newsreader, Georgia, serif" font-style="italic" font-weight="600" font-size="26" fill="#500D28">B&amp;B</text>
+  <circle cx="116" cy="84" r="17" fill="#FFFAF6" fill-opacity=".85" stroke="#C2185B" stroke-width="4"/>
+  <path d="m128 97 14 14" stroke="#C2185B" stroke-width="5" stroke-linecap="round"/>
+  <path d="M108 80a9 9 0 0 1 9-5" fill="none" stroke="#C2185B" stroke-width="2" stroke-linecap="round" opacity=".6"/>
+  <path d="M30 30l3 6 6 3-6 3-3 6-3-6-6-3 6-3Z" fill="#C2185B"/>
+  {% elif name == "approvals" or name == "outreach" %}
+  <rect x="30" y="34" width="100" height="66" rx="8" fill="#FFB9D1" stroke="#500D28" stroke-width="3"/>
+  <path d="m34 40 46 34 46-34" fill="none" stroke="#500D28" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="124" cy="38" r="15" fill="#C2185B"/><path d="m117 38 5 5 9-10" fill="none" stroke="#FFFAF6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  {% elif name == "evidence" or name == "analytics" %}
+  <rect x="32" y="64" width="16" height="42" rx="4" fill="#FFB9D1" stroke="#500D28" stroke-width="3"/><rect x="56" y="44" width="16" height="62" rx="4" fill="#500D28"/><rect x="80" y="56" width="16" height="50" rx="4" fill="#FFB9D1" stroke="#500D28" stroke-width="3"/><rect x="104" y="30" width="16" height="76" rx="4" fill="#C2185B"/>
+  <path d="M26 108h100" stroke="#500D28" stroke-width="3" stroke-linecap="round"/>
+  {% elif name == "activity" or name == "crm" %}
+  <path d="M52 22v86" stroke="#F3D3DE" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="52" cy="34" r="9" fill="#C2185B"/><circle cx="52" cy="66" r="9" fill="#500D28"/><circle cx="52" cy="98" r="9" fill="#FFB9D1" stroke="#500D28" stroke-width="3"/>
+  <rect x="72" y="27" width="62" height="14" rx="7" fill="#FFB9D1" stroke="#500D28" stroke-width="3"/><rect x="72" y="59" width="46" height="14" rx="7" fill="#FFB9D1" stroke="#500D28" stroke-width="3"/><rect x="72" y="91" width="54" height="14" rx="7" fill="#FFB9D1" stroke="#500D28" stroke-width="3"/>
+  {% elif name == "voice" %}
+  <rect x="64" y="22" width="32" height="54" rx="16" fill="#500D28"/><path d="M50 66a30 30 0 0 0 60 0M80 96v14" fill="none" stroke="#C2185B" stroke-width="4" stroke-linecap="round"/>
+  <path d="M112 40a14 14 0 0 1 0 22M122 32a26 26 0 0 1 0 38" fill="none" stroke="#C2185B" stroke-width="3" stroke-linecap="round"/>
+  {% elif name == "creative" %}
+  <rect x="32" y="28" width="72" height="72" rx="8" fill="#FFB9D1" stroke="#500D28" stroke-width="3"/>
+  <circle cx="60" cy="54" r="10" fill="#C2185B"/><path d="m38 94 24-24 14 14 10-10 16 20Z" fill="#500D28"/>
+  <path d="m112 30 16-8 7 12-16 9Z" fill="#C2185B"/>
+  {% elif name == "calculator" %}
+  <rect x="44" y="20" width="72" height="88" rx="10" fill="#500D28"/><rect x="53" y="29" width="54" height="20" rx="4" fill="#FFD5E3"/>
+  <g fill="#FFB9D1"><circle cx="62" cy="66" r="5.5"/><circle cx="80" cy="66" r="5.5"/><circle cx="98" cy="66" r="5.5"/><circle cx="62" cy="86" r="5.5"/><circle cx="80" cy="86" r="5.5"/></g><circle cx="98" cy="86" r="5.5" fill="#C2185B"/>
+  {% else %}
+  <circle cx="80" cy="60" r="34" fill="#FFB9D1" stroke="#500D28" stroke-width="3"/><circle cx="80" cy="60" r="20" fill="none" stroke="#C2185B" stroke-width="4"/><circle cx="80" cy="60" r="6" fill="#500D28"/>
+  {% endif %}
+</svg>
+{%- endmacro %}
+
+{% macro lunch_bag() -%}
+<img class="empty-img" src="/static/img/empty-lunch-bag.png" alt="" width="200" height="133" loading="lazy" decoding="async">
+{%- endmacro %}
+
+{# Empty state. `actions` is a list of {label, href, primary?}. #}
+{% macro empty_state(title, text, art_name="companies", actions=[], compact=False) -%}
+<div class="empty-state{% if compact %} compact{% endif %}">
+  {% if art_name in ("companies", "discovery") %}{{ lunch_bag() }}{% else %}{{ art(art_name) }}{% endif %}
+  <h3>{{ title }}</h3>
+  <p>{{ text }}</p>
+  {% if actions %}<div class="empty-actions">{% for a in actions %}<a class="btn{% if a.primary %} btn-primary{% endif %}" href="{{ a.href }}">{{ a.label }}</a>{% endfor %}</div>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro error_state(title, text, retry=True) -%}
+<div class="error-state" role="alert">
+  <span class="error-icon">{{ icon("alert", 20) }}</span>
+  <div><strong>{{ title }}</strong><p>{{ text }}</p></div>
+  {% if retry %}<button type="button" class="btn" onclick="window.location.reload()">Try again</button>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro skeleton(lines=3) -%}
+<div class="skeleton-block" aria-hidden="true">{% for i in range(lines) %}<div class="skeleton" style="width: {{ 92 - i * 14 }}%"></div>{% endfor %}</div>
+{%- endmacro %}
+
+{# Site headcounts with their quality: verified and estimated never look the same. An estimate names its method. #}
+{% macro site_headcounts(items) -%}
+{% for h in items %}
+<div class="site-count"><strong>{{ h.count }}</strong> <span class="badge badge-{{ {'verified': 'verified', 'estimated': 'estimated'}.get(h.quality, 'amber') }}">{{ icon({"verified": "circle-check", "estimated": "circle-approx"}.get(h.quality, "circle-dashed"), 13) }}{{ h.quality_label }}</span>
+  {% if h.location_id is none %}<span class="muted small">Not tied to a known site</span>{% endif %}
+  {% if h.method_description %}<p class="muted small">{{ h.method_description }}</p>{% endif %}
+  {% if h.excerpt %}<p class="muted small">{{ h.excerpt|readable }}{% if h.source_url %} {{ source_link(h.source_url, source_name(h.source_url)) }}{% endif %}</p>{% endif %}
+</div>
+{% endfor %}
+{%- endmacro %}
+
+{# The three states of the ICP criteria, kept apart: what evidence confirms, what is still open, what contradicts a fit. #}
+{% macro icp_states(q) -%}
+<dt>Confirmed</dt><dd>{% for label in q.confirmed_labels %}<div class="criterion is-confirmed">{{ icon("circle-check", 16) }}<span>{{ label }}</span></div>{% else %}Nothing yet{% endfor %}</dd>
+<dt>Still to verify</dt><dd>{% for label in q.incomplete_labels %}<div class="criterion is-open">{{ icon("circle-dashed", 16) }}<span>{{ label }}</span></div>{% else %}Nothing{% endfor %}</dd>
+<dt>Contradicted by evidence</dt><dd>{% for label in q.negative_labels %}<div class="criterion is-against">{{ icon("alert", 16) }}<span>{{ label }}</span></div>{% else %}Nothing{% endfor %}</dd>
+{%- endmacro %}

@@ -1,0 +1,16 @@
+mode: disabled
+active_provider: null
+active_model: null
+providers:
+  - key: gemini
+    label: Google Gemini
+    env_var: GEMINI_API_KEY
+    enabled: false
+  - key: openai
+    label: OpenAI
+    env_var: OPENAI_API_KEY
+    enabled: false
+  - key: anthropic
+    label: Anthropic Claude
+    env_var: ANTHROPIC_API_KEY
+    enabled: false

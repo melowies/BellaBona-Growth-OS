@@ -1,0 +1,26 @@
+# Virtual environments and Python caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Environment files and credentials
+.env*
+*.pem
+*.key
+
+# Databases, backups, cached pages and generated research data
+data/
+exports/
+*.db
+*.db-*
+*.sqlite3
+*.bak
+
+logs/

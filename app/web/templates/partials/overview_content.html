@@ -1,0 +1,272 @@
+{% import "_ui.html" as ui %}
+{% set c = d.campaign %}
+{% set f = d.funnel %}
+{% set eq = d.evidence_quality %}
+{% set a = d.actions %}
+{% set kpi = {} %}{% for k in d.kpis %}{% set _ = kpi.update({k.key: k}) %}{% endfor %}
+{% set kind_icon = {"discovery": "search", "automation": "activity", "company": "building", "enrichment": "file-search", "signal": "sparkles", "scoring": "target", "outreach": "send", "approval": "badge-check", "voice": "mic", "creative": "palette", "inbound": "inbox"} %}
+
+<div class="overview">
+
+  {# ---------- Editorial campaign banner ---------- #}
+  {% if c %}
+  <section class="banner" aria-labelledby="campaign-title" x-data="{ pick: false }" @click.window="pick = false">
+    <div class="banner-copy">
+      <p class="eyebrow">Launch campaign{% if c.country %} / {{ c.country }}{% endif %}</p>
+      <h1 class="banner-city" id="campaign-title">
+        {% if campaign_options and campaign_options|length > 1 %}
+        <button type="button" class="city-btn" @click.stop="pick = !pick" :aria-expanded="pick.toString()" aria-haspopup="listbox" aria-label="Change campaign. Current: {{ c.city|humanize }}">
+          <span>{{ c.city|humanize }}</span>{{ ui.icon("chevron-down", 28, "city-caret") }}
+        </button>
+        <ul class="city-menu" x-show="pick" x-cloak role="listbox" aria-label="Campaigns" @click.stop>
+          {% for o in campaign_options %}
+          <li role="option" aria-selected="{{ 'true' if o.id == c.id else 'false' }}"><a href="/context/campaign?campaign_id={{ o.id }}&amp;next={{ request_path|default('/')|urlencode }}"{% if o.id == c.id %} class="is-current"{% endif %}>{{ o.name }}</a></li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <span>{{ c.city|humanize }}</span>
+        {% endif %}
+      </h1>
+      <p class="banner-meta">{{ c.radius_km }} km radius <i aria-hidden="true">&middot;</i> {{ c.min_employees }}+ employees <i aria-hidden="true">&middot;</i> {{ c.duration_days }} days</p>
+      <a class="btn-pill" href="/discovery">Discover companies {{ ui.icon("arrow-up-right", 18) }}</a>
+    </div>
+    <svg class="banner-doodle" viewBox="0 0 120 40" aria-hidden="true" focusable="false"><path d="M4 22c8-14 14 12 22-2s14 12 22-2 14 12 22-2 14 12 22-2 8 6 12 2" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </section>
+  {% else %}
+  <section class="banner banner-empty">
+    <div class="banner-copy">
+      <p class="eyebrow">Launch campaign</p>
+      <h1 class="banner-city"><span>No campaign</span></h1>
+      <p class="banner-meta">Run <code>python -m app.cli init-db</code> to create the default campaign from configuration.</p>
+    </div>
+  </section>
+  {% endif %}
+
+  {# ---------- Unboxed statistics row ---------- #}
+  <section class="stats" aria-label="Campaign statistics">
+    <dl class="stats-row">
+      <div class="stat-item"><dt>Companies {{ ui.tip("tip-discovered", kpi.discovered.tip) }}</dt><dd>{{ kpi.discovered.value }}</dd></div>
+      <div class="stat-item"><dt>ICP matches {{ ui.tip("tip-icp", kpi.icp.tip) }}</dt><dd>{{ kpi.icp.value }}</dd></div>
+      <div class="stat-item"><dt>Qualified leads {{ ui.tip("tip-qualified", kpi.qualified.tip) }}</dt><dd>{{ kpi.qualified.value }}{% if c %}<small> / {{ c.target_qualified_leads }}</small>{% endif %}</dd></div>
+      <div class="stat-item"><dt>Spend {{ ui.tip("tip-cost", kpi.cost.tip) }}</dt><dd>&euro;{{ '%.2f'|format(kpi.cost.value) }}</dd></div>
+      <div class="stat-item"><dt>Cost per lead {{ ui.tip("tip-cpl", kpi.cpl.tip) }}</dt>{% if kpi.cpl.unavailable %}<dd class="is-unavailable" title="Needs at least one qualified lead">&mdash;</dd>{% else %}<dd>&euro;{{ '%.2f'|format(kpi.cpl.value) }}</dd>{% endif %}</div>
+    </dl>
+  </section>
+
+  <div class="split">
+    {# ---------- Company pipeline ---------- #}
+    <section class="pipeline" aria-labelledby="pipeline-title" x-data="{ tab: 'all' }">
+      <h2 class="h-serif" id="pipeline-title">Company pipeline</h2>
+      <div class="tabs-line" role="tablist" aria-label="Pipeline view">
+        <button type="button" role="tab" id="ptab-all" aria-controls="ppanel-all" :aria-selected="(tab === 'all').toString()" @click="tab = 'all'">All <span class="count">{{ kpi.discovered.value }}</span></button>
+        <button type="button" role="tab" id="ptab-review" aria-controls="ppanel-review" :aria-selected="(tab === 'review').toString()" @click="tab = 'review'">Identity unconfirmed <span class="count">{{ a.needs_verification }}</span></button>
+      </div>
+
+      <div role="tabpanel" id="ppanel-all" aria-labelledby="ptab-all" x-show="tab === 'all'">
+        {% if not d.has_companies %}
+        <div class="empty-editorial">
+          {{ ui.lunch_bag() }}
+          <h3 class="h-serif">No companies yet</h3>
+          <p>Start a search to build your shortlist.</p>
+          <a class="btn-pill btn-pill-sm" href="/discovery">Open Lead Discovery {{ ui.icon("arrow-up-right", 16) }}</a>
+        </div>
+        {% else %}
+        <div x-data="funnel()" class="pipe-block">
+          <div class="pipe-head">
+            <h3 class="h-sans">Sales funnel</h3>
+            <div class="seg" role="group" aria-label="Funnel view">
+              <button type="button" :aria-pressed="(view === 'chart').toString()" @click="view = 'chart'">Chart</button>
+              <button type="button" :aria-pressed="(view === 'table').toString()" @click="view = 'table'">Table</button>
+            </div>
+          </div>
+          <p class="note">Bars show real companies that reached each stage or went further. Simulated records are excluded.</p>
+<div x-show="view === 'chart'">
+          <div class="funnel" role="list">
+            {% for s in f.stages %}
+            <div role="listitem">
+              {% set w = (s.reached / f.max_reached * 100) if f.max_reached else 0 %}
+              <button type="button" class="funnel-row" data-stage="{{ s.key }}" :class="{ 'is-active': active === '{{ s.key }}' }"
+                      @mouseenter="active = '{{ s.key }}'" @focus="active = '{{ s.key }}'" @mouseleave="active = null" @blur="active = null"
+                      aria-label="{{ s.label }}: {{ s.reached }} reached this stage or later, {{ s.current }} currently at this stage">
+                <span class="funnel-label">{{ s.label }}</span>
+                <span class="funnel-track"><span class="funnel-bar" style="width: {{ w|round(1) }}%;{% if s.reached > 0 %} min-width: 6px;{% endif %}"></span></span>
+                <span class="funnel-count">{{ s.reached }}</span>
+              </button>
+              {% if not loop.last %}
+              <div class="funnel-conv">{% if s.step_conversion is not none %}{{ s.step_conversion }}% continue to {{ f.stages[loop.index].label }}{% else %}Conversion to {{ f.stages[loop.index].label }}: not available yet{% endif %}</div>
+              {% endif %}
+            </div>
+            {% endfor %}
+          </div>
+          <div class="funnel-detail" aria-live="polite">
+            <span x-show="active === null">Hover or focus a stage to see current counts and conversion.</span>
+            {% for s in f.stages %}
+            <span x-show="active === '{{ s.key }}'" x-cloak><strong>{{ s.label }}</strong> &middot; {{ s.current }} currently at this stage &middot; {{ s.reached }} reached it or later{% if s.from_start is not none %} ({{ s.from_start }}% of discovered){% endif %}{% if s.simulated_current %} &middot; {{ s.simulated_current }} simulated (not counted){% endif %}</span>
+            {% endfor %}
+          </div>
+          <div class="funnel-dq"><span><strong>Disqualified</strong> &middot; shown separately</span><span class="tabular"><strong>{{ f.disqualified.real }}</strong>{% if f.disqualified.simulated %} <span class="muted">+ {{ f.disqualified.simulated }} simulated</span>{% endif %}</span></div>
+          <p class="note">Stage counts are where companies are <em>now</em>; the bars are cumulative. Disqualified companies are left out of the bars because the stage they reached before disqualification is not recorded.</p>
+        </div>
+        <div x-show="view === 'table'" x-cloak class="table-wrap">
+          <table>
+            <caption class="visually-hidden">Sales pipeline by stage, real companies only</caption>
+            <thead><tr><th scope="col">Stage</th><th scope="col" class="num">Currently at stage</th><th scope="col" class="num">Reached stage or later</th><th scope="col" class="num">Step conversion</th><th scope="col" class="num">Of discovered</th><th scope="col" class="num">Simulated now</th></tr></thead>
+            <tbody>
+              {% for s in f.stages %}
+              <tr><td class="cell-primary">{{ s.label }}</td><td class="num">{{ s.current }}</td><td class="num">{{ s.reached }}</td><td class="num">{% if s.step_conversion is not none %}{{ s.step_conversion }}%{% else %}<span class="unknown">&ndash;</span>{% endif %}</td><td class="num">{% if s.from_start is not none %}{{ s.from_start }}%{% else %}<span class="unknown">&ndash;</span>{% endif %}</td><td class="num">{{ s.simulated_current }}</td></tr>
+              {% endfor %}
+              <tr><td>Disqualified</td><td class="num">{{ f.disqualified.real }}</td><td class="num"><span class="unknown">&ndash;</span></td><td class="num"><span class="unknown">&ndash;</span></td><td class="num"><span class="unknown">&ndash;</span></td><td class="num">{{ f.disqualified.simulated }}</td></tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+
+        <div class="pipe-block" x-data="rankedTable()" aria-labelledby="top-title">
+          <div class="pipe-head">
+            <h3 class="h-sans" id="top-title">Top companies</h3>
+            <a class="link-arrow" href="/companies">View all {{ ui.icon("arrow-right", 14) }}</a>
+          </div>
+          {% if d.top_companies %}
+    <div class="table-tools">
+      <label class="visually-hidden" for="top-q">Filter by company name</label>
+      <input id="top-q" class="input" type="search" placeholder="Filter by name" x-model="q" @input="apply()">
+      <label class="visually-hidden" for="top-stage">Filter by stage</label>
+      <select id="top-stage" class="select" x-model="stage" @change="apply()">
+        <option value="">All stages</option>
+        {% for key, label in stage_labels.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+      </select>
+      <label class="check"><input type="checkbox" x-model="includeSimulated" @change="apply()"> Include simulated records</label>
+      <span class="muted small" aria-live="polite" x-text="visibleCount + ' shown'"></span>
+    </div>
+    <div class="table-wrap" style="margin-top: 12px">
+      <table class="table-ranked">
+        <caption class="visually-hidden">Top companies ranked by lead score</caption>
+        <thead>
+          <tr>
+            {% for key, label, cls in [("name","Company",""),("industry","Industry",""),("location","Location",""),("employees","On-site employees","num"),("canteen","Canteen",""),("signals","Buying signals","num"),("confidence","Confidence",""),("score","Lead score","num"),("stage","Pipeline stage","")] %}
+            <th scope="col" class="{{ cls }}" :aria-sort="ariaSort('{{ key }}')"><button type="button" class="sort-btn" @click="sort('{{ key }}')">{{ label }}{{ ui.icon("sort", 12) }}</button></th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody x-ref="body">
+          {% set conf_rank = {"low": 1, "medium": 2, "high": 3} %}
+          {% for r in d.top_companies %}
+          <tr data-row data-name="{{ r.name|lower }}" data-stage="{{ r.stage }}" data-simulated="{{ 1 if r.is_simulated else 0 }}"
+              data-sname="{{ r.name }}" data-sindustry="{{ r.industry }}" data-slocation="{{ r.location }}" data-semployees="{{ r.onsite_employees if r.onsite_employees is not none else '' }}"
+              data-scanteen="{{ r.canteen_status if r.canteen_status != 'unknown' else '' }}" data-ssignals="{{ r.signals }}" data-sconfidence="{{ conf_rank.get(r.confidence, '') }}"
+              data-sscore="{{ r.score if r.score is not none else '' }}" data-sstage="{{ r.stage_order }}">
+            <td><button type="button" class="cell-link" data-drawer hx-get="/companies/{{ r.id }}/drawer" hx-target="#drawer-body" hx-swap="innerHTML" @click="$store.drawer.show($el)">{{ r.name }}</button>{% if r.is_simulated %} <span class="badge badge-simulated">simulated</span>{% endif %}</td>
+            <td>{{ r.industry }}</td>
+            <td>{{ r.location or '' }}{% if not r.location %}<span class="unknown">Unknown</span>{% endif %}</td>
+            <td class="num">{% if r.onsite_employees is not none %}{{ r.onsite_employees }} <small class="muted">{{ r.onsite_employees_label }}</small>{% else %}<span class="unknown">Unknown</span>{% endif %}</td>
+            <td>{% if r.canteen_status == 'unknown' %}<span class="unknown">Unknown</span>{% else %}{{ r.canteen_status|humanize }}{% endif %}</td>
+            <td class="num">{{ r.signals }}</td>
+            <td>{% if r.confidence %}<span class="badge badge-{{ 'verified' if r.confidence == 'high' else 'estimated' if r.confidence == 'medium' else 'inferred' }}">{{ r.confidence|capitalize }}</span>{% else %}<span class="unknown">Unknown</span>{% endif %}</td>
+            <td class="num">{% if r.score is not none %}<strong>{{ r.score }}</strong> <span class="badge badge-{{ r.tier }}">{{ r.tier|capitalize }}</span>{% else %}<span class="unknown" title="Lead scoring has not run for this company">Not scored</span>{% endif %}</td>
+            <td><span class="badge">{{ r.stage_label }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="note" style="padding: 0 20px 16px" x-show="visibleCount === 0" x-cloak>No companies match the current filters.</p>
+
+          {% else %}
+          <p class="note">No companies to rank yet.</p>
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+
+      <div role="tabpanel" id="ppanel-review" aria-labelledby="ptab-review" x-show="tab === 'review'" x-cloak>
+        {% set review_rows = d.top_companies|selectattr("needs_review")|rejectattr("is_simulated")|list %}
+        {% if review_rows %}
+        <ul class="review-list">
+          {% for r in review_rows %}
+          <li>
+            <button type="button" class="cell-link" data-drawer hx-get="/companies/{{ r.id }}/drawer" hx-target="#drawer-body" hx-swap="innerHTML" @click="$store.drawer.show($el)">{{ r.name }}</button>
+            <span class="muted small">{{ r.industry }}{% if r.location %} &middot; {{ r.location }}{% endif %}</span>
+            <span class="badge">{{ r.stage_label }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+        <a class="link-arrow" href="/companies?filter=needs_verification">Open all {{ a.needs_verification }} in Companies {{ ui.icon("arrow-right", 14) }}</a>
+        {% else %}
+        <div class="empty-editorial">
+          {{ ui.art("evidence") }}
+          <h3 class="h-serif">Nothing to review</h3>
+          <p>{% if d.has_companies %}Every company is verified.{% else %}Companies that need verification will be listed here.{% endif %}</p>
+        </div>
+        {% endif %}
+      </div>
+    </section>
+
+    {# ---------- Right rail ---------- #}
+    <aside class="rail" aria-label="Next steps and status">
+      <section class="next-card" aria-labelledby="next-title">
+        <h2 class="h-serif" id="next-title">Next steps</h2>
+        <ol class="steps">
+          <li class="step is-done"><span class="step-no">01</span><span class="step-text"><strong>Define your market</strong><small>{% if c %}{{ c.city|humanize }}, {{ c.radius_km }} km, {{ c.min_employees }}+ employees{% else %}Create a campaign first{% endif %}</small></span><span class="step-state" title="Done">{{ ui.icon("check", 18) }}</span></li>
+          <li class="step is-todo">{% if d.has_companies %}<span class="step-no">02</span><span class="step-text"><strong>Discover companies</strong><small>{{ kpi.discovered.value }} found so far</small></span><span class="step-state is-done-mark" title="Companies found">{{ ui.icon("check", 18) }}</span>{% else %}<a class="step-link" href="/discovery"><span class="step-no">02</span><span class="step-text"><strong>Discover companies</strong><small>Search your target area</small></span><span class="step-state" title="Go">{{ ui.icon("arrow-right", 18) }}</span></a>{% endif %}</li>
+          {% if d.has_companies %}
+          <li class="step is-todo"><a class="step-link" href="/companies"><span class="step-no">03</span><span class="step-text"><strong>Review matches</strong><small>{{ kpi.icp.value }} ICP match{{ '' if kpi.icp.value == 1 else 'es' }}</small></span><span class="step-state" title="Go">{{ ui.icon("arrow-right", 18) }}</span></a></li>
+          {% else %}
+          <li class="step is-locked" aria-disabled="true"><span class="step-no">03</span><span class="step-text"><strong>Review matches</strong><small>Unlocks once companies are found</small></span><span class="step-state" title="Locked">{{ ui.icon("lock", 18) }}</span></li>
+          {% endif %}
+        </ol>
+      </section>
+
+      <section class="rail-block" aria-labelledby="attention-title">
+        <h2 class="h-serif h-sm" id="attention-title">Needs attention</h2>
+        <ul class="attn">
+          <li class="{% if a.pending_approvals %}has-work{% endif %}"><span>Pending approvals</span><b>{{ a.pending_approvals }}</b></li>
+          <li class="{% if a.open_follow_ups %}has-work{% endif %}"><span>Open follow-ups</span><b>{{ a.open_follow_ups }}</b></li>
+          <li class="{% if a.missing_evidence %}has-work{% endif %}">{% if a.missing_evidence %}<a href="/companies?filter=missing_evidence">Missing evidence</a>{% else %}<span>Missing evidence</span>{% endif %}<b>{{ a.missing_evidence }}</b></li>
+          <li class="{% if a.needs_verification %}has-work{% endif %}">{% if a.needs_verification %}<a href="/companies?filter=needs_verification">Identity unconfirmed</a>{% else %}<span>Identity unconfirmed</span>{% endif %}<b>{{ a.needs_verification }}</b></li>
+        </ul>
+        {% if not d.has_companies %}<p class="note">Nothing to review until companies are discovered.</p>{% endif %}
+      </section>
+
+      {% if eq.real_total or eq.simulated %}
+      <section class="rail-block" aria-labelledby="evidence-title">
+        <h2 class="h-serif h-sm" id="evidence-title">Evidence quality</h2>
+          {% if eq.real_total > 0 %}
+          <div class="segbar" role="img" aria-label="Evidence by verification status: {% for sgm in eq.segments %}{{ sgm.count }} {{ sgm.key }}{% if not loop.last %}, {% endif %}{% endfor %}">
+            {% for sgm in eq.segments %}{% if sgm.count > 0 %}<span class="seg-{{ sgm.key }}" style="flex: {{ sgm.count }}" title="{{ sgm.key|humanize }}: {{ sgm.count }}"></span>{% endif %}{% endfor %}
+          </div>
+          {% endif %}
+          <ul class="legend">
+            {% for sgm in eq.segments %}
+            <li><i class="seg-{{ sgm.key }}"></i><span>{{ sgm.key|humanize }}</span><span class="val">{{ sgm.count }}</span><span class="pct">{% if sgm.percent is not none %}{{ sgm.percent }}%{% else %}&ndash;{% endif %}</span></li>
+            {% endfor %}
+          </ul>
+          <div class="sim-note"><span>Simulated records (not included above)</span><span class="badge badge-simulated">{{ eq.simulated }}</span></div>
+
+
+      </section>
+      {% endif %}
+
+      {% if d.activity %}
+      <section class="rail-block" aria-labelledby="activity-title">
+        <h2 class="h-serif h-sm" id="activity-title">Recent activity</h2>
+        {% if d.activity %}
+        <ol class="timeline">
+          {% for e in d.activity %}
+          <li>
+            <span class="tl-dot{% if e.simulated %} sim{% endif %}">{{ ui.icon(kind_icon.get(e.kind, "activity"), 14) }}</span>
+            <div class="tl-main">
+              <div class="tl-title">{{ e.label }}{% if e.simulated %} <span class="badge badge-simulated">simulated</span>{% endif %}</div>
+              <div class="tl-sub">{% if e.href %}<a href="{{ e.href }}">{{ e.title }}</a>{% else %}{{ e.title }}{% endif %}</div>
+              <time class="tl-time" datetime="{{ e.at.isoformat() }}">{{ e.at|dt }}</time>
+            </div>
+          </li>
+          {% endfor %}
+        </ol>
+        {% else %}
+        <p class="note">Discovery runs, enrichment, approvals and other events are listed here as they happen.</p>
+        {% endif %}
+      </section>
+      {% endif %}
+    </aside>
+  </div>
+</div>
