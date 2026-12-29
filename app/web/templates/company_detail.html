@@ -53,7 +53,7 @@
         {{ ui.icp_states(evaluation) }}
         <dt>Named buyer</dt><dd>{{ BUYER_GATE_LABELS.get(evaluation.decision_maker_gate, evaluation.decision_maker_gate|plain) }}</dd>
         <dt>Genuine interest</dt><dd>{{ INTEREST_GATE_LABELS.get(evaluation.interest_gate, evaluation.interest_gate|plain) }}</dd>
-        <dt>Lead score</dt><dd>{% if company.lead_score %}<strong class="tabular">{{ company.lead_score.score }}</strong> / 100 <span class="badge badge-{{ company.lead_score.tier.value }}">{{ company.lead_score.tier.value|plain }}</span>{% else %}<span class="muted">Not scored. Scoring is planned for a later phase.</span>{% endif %}</dd>
+        <dt>Lead score</dt><dd>{% if company.lead_score %}<strong class="tabular">{{ company.lead_score.score }}</strong> / 100 <span class="badge badge-{{ company.lead_score.tier.value }}">{{ company.lead_score.tier.value|plain }}</span>{% else %}{{ ui.not_known("Lead scoring has not run for this company. It is planned for a later phase.", "Not scored") }}{% endif %}</dd>
       </dl>
       <p class="note">A managing-director title alone never counts as a verified buyer.</p>
     </section>
@@ -87,7 +87,7 @@
       <tbody role="rowgroup">
       {% for dm in company.decision_makers %}
         <tr role="row">
-          <td role="cell" class="cell-wide"><strong>{{ dm.full_name }}</strong><span class="cell-sub">{{ dm.role or "Role not known" }}</span></td>
+          <td role="cell" class="cell-wide"><strong>{{ dm.full_name }}</strong><span class="cell-sub">{{ dm.role or ui.not_known("No source states the role of this person.", "Role not known") }}</span></td>
           <td role="cell" class="cell-wide" data-label="Relevance">{{ RELEVANCE_LABELS.get(dm.relevance.value) or ui.not_known("Nobody has judged this person's role in the decision.") }}</td>
           <td role="cell" data-label="Verified buyer">{% if dm.is_purchasing_decision_maker %}<span class="state state-verified">{{ ui.icon("circle-check", 16) }}Yes</span>{% else %}<span class="state state-unknown">{{ ui.icon("circle-dashed", 16) }}No</span>{% endif %}</td>
           <td role="cell" data-label="Status">{{ ui.status_badge(dm.verification_status.value) }}</td>
@@ -97,15 +97,28 @@
     {% else %}<p class="section-empty">No decision makers recorded.</p>{% endif %}
   </div></section>
 
-  <section class="data-view detail-section" aria-labelledby="sec-evidence"><div class="data-frame">
+  {% set repeated = evidence_groups|selectattr("rows.1")|list %}
+  <section class="data-view detail-section" aria-labelledby="sec-evidence" x-data="evidenceGroups({{ repeated|length }})"><div class="data-frame">
     {% call section_head("sec-evidence", "Evidence", evidence|length) %}{% if evidence %}<div class="chips" role="group" aria-label="Statements by status">{% for state, n in evidence_counts %}{{ ui.status_badge(state, n ~ " " ~ STATES[state][0]|lower) }}{% endfor %}</div>{% endif %}{% endcall %}
+    {% if repeated %}<p class="ev-note"><span>Similar records are grouped. All {{ evidence|length }} are kept.</span> <button type="button" class="text-link" @click="toggleAll()" x-text="allOpen ? 'Close all groups' : 'Open all groups'">Open all groups</button></p>{% endif %}
     {% if evidence %}
     <table class="data-table fixed-table evidence-table" role="table" aria-labelledby="sec-evidence">
       <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col" style="width:17%">Fact</th><th role="columnheader" scope="col" style="width:18%">Value</th><th role="columnheader" scope="col" style="width:30%">What the source says</th><th role="columnheader" scope="col" style="width:16%">Source</th><th role="columnheader" scope="col" style="width:19%">Status</th></tr></thead>
       <tbody role="rowgroup">
-      {% for ev in evidence %}
-        <tr role="row"{% if ev.state == "withdrawn" %} class="is-withdrawn"{% endif %}>
-          <td role="cell" class="cell-wide"><strong>{{ ev.label }}</strong></td>
+      {% set n = namespace(group=-1) %}
+      {% for g in evidence_groups %}
+        {% if g.rows|length > 1 %}
+        {% set n.group = n.group + 1 %}
+        <tr role="row" class="ev-group{% if g.state == "withdrawn" %} is-withdrawn{% endif %}" :class="{ 'is-open': open[{{ n.group }}] }">
+          <td role="cell" class="cell-wide"><button type="button" class="ev-group-btn" @click="toggle({{ n.group }})" :aria-expanded="open[{{ n.group }}].toString()" aria-expanded="false"><strong>{{ g.label }}</strong><span class="ev-toggle"><span x-text="open[{{ n.group }}] ? 'Hide' : 'Show'">Show</span> {{ g.rows|length }} records{{ ui.icon("chevron-down", 14) }}</span></button></td>
+          <td role="cell" class="cell-wide" colspan="2" data-label="Values"><span class="ev-value">{{ g.summary }}</span><span class="cell-sub">{{ g.rows|length }} records{% if g.values|length > 1 %}, {{ g.values|length }} different values{% endif %}</span></td>
+          <td role="cell" data-label="Sources">{{ g.sources[0][0] }}{% if g.sources|length > 1 %}<span class="cell-sub" title="{{ g.sources|map("first")|join(", ") }}">and {{ g.sources|length - 1 }} other source{{ "" if g.sources|length == 2 else "s" }}</span>{% endif %}</td>
+          <td role="cell" data-label="Status">{{ ui.status_badge(g.state) }}<span class="cell-sub">{% if g.confidences %}{{ g.confidences|join(" to ")|plain }} confidence{% else %}Confidence not stated{% endif %}</span></td>
+        </tr>
+        {% endif %}
+        {% for ev in g.rows %}
+        <tr role="row" data-evidence="{{ ev.id }}" class="{% if ev.state == "withdrawn" %}is-withdrawn{% endif %}{% if g.rows|length > 1 %} ev-member{% endif %}"{% if g.rows|length > 1 %} x-show="open[{{ n.group }}]" x-cloak{% endif %}>
+          <td role="cell" class="cell-wide"><strong>{{ ev.label }}</strong>{% if g.rows|length > 1 %}<span class="cell-sub">{{ loop.index }} of {{ g.rows|length }}</span>{% endif %}</td>
           <td role="cell" class="cell-wide" data-label="Value"><span class="ev-value">{% if ev.value.startswith(("http://", "https://")) %}{{ ui.source_link(ev.value) }}{% elif ev.value %}{{ ev.value }}{% else %}{{ ui.missing("The statement was stored without a separate value.") }}{% endif %}</span></td>
           <td role="cell" class="cell-wide" data-label="What the source says">
             <details class="excerpt">
@@ -122,6 +135,7 @@
           <td role="cell" data-label="Source">{{ ui.source_link(ev.url, ev.source) }}<span class="cell-sub">{{ ev.method }}</span></td>
           <td role="cell" data-label="Status">{{ ui.status_badge(ev.state) }}<span class="cell-sub">{% if ev.confidence %}{{ ev.confidence|plain }} confidence{% else %}Confidence not stated{% endif %}</span></td>
         </tr>
+        {% endfor %}
       {% endfor %}
       </tbody></table>
     {% else %}<p class="section-empty">No evidence recorded. Without evidence this company stays at Discovered.</p>{% endif %}

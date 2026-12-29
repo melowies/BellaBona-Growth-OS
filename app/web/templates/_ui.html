@@ -86,6 +86,16 @@
 <span class="state state-missing" title="{{ reason }}">{{ label }}<span class="visually-hidden">. {{ reason }}</span></span>
 {%- endmacro %}
 
+{# Whether a company is confirmed: icon and words, the same on every list. #}
+{% macro verification(status, label) -%}
+<span class="state state-{{ status }}">{{ icon({"verified": "circle-check", "inferred": "circle-minus"}.get(status, "circle-dashed"), 16) }}{{ label }}</span>
+{%- endmacro %}
+
+{# How well a site headcount is supported, in the words of the tables. #}
+{% macro site_quality(quality) -%}
+{{ {"verified": "On site, verified", "estimated": "On site, estimated"}.get(quality, "On site, unsupported estimate") }}
+{%- endmacro %}
+
 {# How reliable a statement is: verified, estimated, inferred, unverified, simulated or withdrawn. Icon, word and colour. #}
 {% macro status_badge(state, label="") -%}
 {% set s = STATES.get(state, STATES["unknown"]) %}<span class="badge badge-{{ state }}" title="{{ s[2] }}">{{ icon(s[1], 13) }}{{ label or s[0] }}</span>

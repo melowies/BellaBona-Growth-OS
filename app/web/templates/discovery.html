@@ -228,6 +228,7 @@
               <span class="d-tick" x-show="s.state === 'done'">{{ ui.icon("check", 12) }}</span>
               <span class="d-spin" x-show="s.state === 'active'" x-cloak></span>
               <span class="d-pend" x-show="s.state === 'pending'" x-cloak></span>
+              <span class="d-problem" x-show="s.state === 'problem'" x-cloak title="A source did not finish">{{ ui.icon("alert", 18) }}<span class="visually-hidden">Incomplete: a source did not finish</span></span>
             </span>
           </li>
         </template>

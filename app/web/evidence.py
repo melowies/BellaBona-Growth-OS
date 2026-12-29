@@ -183,6 +183,7 @@ class EvidenceRow:
     label: str
     value: str
     short: str
+    text: str
     full: str
     url: str
     source: str
@@ -198,9 +199,10 @@ def evidence_row(row: ResearchEvidence, industry_labels: dict[str, str]) -> Evid
     state = state_of(row.field_name, row.verification_status.value)
     estimated = is_employee_field(row.field_name) and state == VerificationStatus.ESTIMATED.value
     method = headcount.estimation_method(row.excerpt, row.extraction_method) if estimated else None
+    text = readable(row.excerpt)
     return EvidenceRow(
         id=row.id, label=field_label(row.field_name), value=_value(row.field_name, row.value_text, industry_labels),
-        short=shorten(readable(row.excerpt)), full=readable(row.excerpt, full_urls=True),
+        short=shorten(text), text=text, full=readable(row.excerpt, full_urls=True),
         url=row.source_url, source=source_name(row.source_url),
         method=method_label(row.extraction_method.value, row.field_name), state=state,
         confidence=row.confidence_level.value if row.confidence_level else None,
@@ -214,6 +216,68 @@ def evidence_rows(rows: Iterable[ResearchEvidence], industry_labels: dict[str, s
     ordered = sorted(rows, key=lambda r: (
         r.field_name.startswith(REJECTED), _ORDER.get(r.field_name.removeprefix(REJECTED), len(_ORDER)), r.id))
     return [evidence_row(r, industry_labels) for r in ordered]
+
+
+GROUP_FROM = 3  # fewer records of one kind are easier to read one by one, unless they say the same
+SHOWN_VALUES = 3
+
+
+@dataclass(frozen=True)
+class EvidenceGroup:
+    """Records of one kind and one state, shown as one line. It holds every record; nothing is merged or dropped."""
+
+    label: str
+    state: str
+    rows: tuple[EvidenceRow, ...]
+
+    @property
+    def values(self) -> list[str]:
+        """The different values, in reading order."""
+        found: dict[str, str] = {}
+        for row in self.rows:
+            if row.value:
+                found.setdefault(_same(row.value), _bare(row.value))
+        return list(found.values())
+
+    @property
+    def sources(self) -> list[tuple[str, int]]:
+        return Counter(r.source for r in self.rows).most_common()
+
+    @property
+    def confidences(self) -> list[str]:
+        return [c for c in ("high", "medium", "low") if any(r.confidence == c for r in self.rows)]
+
+    @property
+    def summary(self) -> str:
+        """What the records say together, without hiding that they differ."""
+        values = self.values
+        if not values:
+            return "No separate values"
+        if len(values) == 1:
+            return f"All {len(self.rows)} say: {shorten(values[0])}"
+        more = len(values) - SHOWN_VALUES
+        return "; ".join(shorten(v, 60) for v in values[:SHOWN_VALUES]) + (f" and {more} more" if more > 0 else "")
+
+
+def _bare(value: str) -> str:
+    """A web address without the parts that do not make it a different one; any other value as it is."""
+    return re.sub(r"^https?://(www\.)?", "", value).rstrip("/") if value.startswith(("http://", "https://")) else value
+
+
+def _same(value: str) -> str:
+    return _bare(value).casefold()
+
+
+def evidence_groups(rows: Iterable[EvidenceRow]) -> list[EvidenceGroup]:
+    """Repeated records together, single ones as groups of one. The order is that of each group's first record."""
+    kinds: dict[tuple[str, str], list[EvidenceRow]] = {}
+    for row in rows:
+        kinds.setdefault((row.label, row.state), []).append(row)
+    out = []
+    for (label, state), found in kinds.items():
+        repeated = len(found) >= GROUP_FROM or (len(found) > 1 and len({_same(r.value) for r in found}) == 1)
+        out += [EvidenceGroup(label, state, tuple(found))] if repeated else [EvidenceGroup(label, state, (r,)) for r in found]
+    return out
 
 
 def state_counts(rows: Iterable[EvidenceRow]) -> list[tuple[str, int]]:

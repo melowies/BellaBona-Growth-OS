@@ -24,10 +24,12 @@
     Alpine.store("toast", {
       items: [],
       _id: 0,
-      push: function (message, type) {
+      /* success, info, warning or error. Problems stay long enough to be read. */
+      push: function (message, type, title) {
         var self = this, id = ++this._id;
-        this.items.push({ id: id, message: message, type: type || "info" });
-        setTimeout(function () { self.dismiss(id); }, 5000);
+        type = type || "info";
+        this.items.push({ id: id, message: message, type: type, title: title || "" });
+        setTimeout(function () { self.dismiss(id); }, type === "warning" || type === "error" ? 15000 : 5000);
       },
       dismiss: function (id) { this.items = this.items.filter(function (t) { return t.id !== id; }); },
     });
@@ -69,7 +71,12 @@
           this.sortDir = this.sortKey === key && this.sortDir === "desc" ? "asc" : "desc";
           this.sortKey = key; this.apply();
         },
-        ariaSort: function (key) { return this.sortKey === key ? (this.sortDir === "asc" ? "ascending" : "descending") : "none"; },
+        ariaSort: function (key) { return this.sortKey === key ? (this.sortDir === "asc" ? "ascending" : "descending") : null; },
+        /* As in the other company tables, a click anywhere on the row opens the company. */
+        openRow: function (e) {
+          var row = e.target.closest("tr[data-row]");
+          if (row && !e.target.closest("a, button") && !String(window.getSelection())) row.querySelector("[data-drawer]").click();
+        },
         apply: function () {
           var body = this.$refs.body; if (!body) return; var rows = Array.prototype.slice.call(body.querySelectorAll("tr[data-row]"));
           var key = this.sortKey, dir = this.sortDir === "asc" ? 1 : -1, q = this.q.trim().toLowerCase();
@@ -90,6 +97,16 @@
           });
           this.visibleCount = shown;
         },
+      };
+    });
+
+    /* Repeated evidence: one line per group, opened one by one or all together. */
+    Alpine.data("evidenceGroups", function (count) {
+      return {
+        open: Array(count).fill(false),
+        get allOpen() { return this.open.every(Boolean); },
+        toggle: function (i) { this.open[i] = !this.open[i]; },
+        toggleAll: function () { this.open = Array(count).fill(!this.allOpen); },
       };
     });
 

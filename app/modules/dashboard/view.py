@@ -36,7 +36,7 @@ from app.db.models.enums import (
     PipelineStage,
     VerificationStatus,
 )
-from app.discovery.headcount import site_counts
+from app.discovery.headcount import SiteCount, site_counts
 from app.modules.dashboard.service import build_summary
 
 FUNNEL_STAGES: tuple[PipelineStage, ...] = (
@@ -143,8 +143,8 @@ def _confidence_label(evidence: list[ResearchEvidence]) -> str | None:
     return "low" if mean < 1.67 else "medium" if mean < 2.34 else "high"
 
 
-def _onsite_employees(company: Company, campaign_city: str | None) -> tuple[int, str] | None:
-    """(site headcount, its quality in words): the campaign-city site when recorded, otherwise the largest site."""
+def _onsite_employees(company: Company, campaign_city: str | None) -> SiteCount | None:
+    """The site headcount to show, with its quality: the campaign-city site when recorded, otherwise the largest site."""
     counted = [loc for loc in company.locations if loc.location_employee_count is not None]
     if not counted:
         return None
@@ -153,8 +153,7 @@ def _onsite_employees(company: Company, campaign_city: str | None) -> tuple[int,
     pool = local or counted
     largest = max(pool, key=lambda loc: loc.location_employee_count)
     known = site_counts(company, company.research_evidence)
-    label = next(c.quality_label for c in known if (c.location_id, c.count) == (largest.id, largest.location_employee_count))
-    return largest.location_employee_count, label
+    return next(c for c in known if (c.location_id, c.count) == (largest.id, largest.location_employee_count))
 
 
 def _top_companies(
@@ -192,10 +191,15 @@ def _top_companies(
             {
                 "id": company.id,
                 "name": company.name,
-                "industry": labels.get(company.industry, company.industry.replace("_", " ").title()),
-                "location": ", ".join(p for p in [place["postal_code"], place["city"]] if p) or "Unknown",
-                "onsite_employees": onsite[0] if onsite else None,
-                "onsite_employees_label": onsite[1] if onsite else None,
+                "domain": company.domain,
+                "industry": None if company.industry in (None, "", "unknown") else labels.get(company.industry, company.industry.replace("_", " ").title()),
+                "postal_code": place["postal_code"],
+                "city": place["city"],
+                "onsite_employees": onsite.count if onsite else None,
+                "onsite_employees_quality": onsite.quality if onsite else None,
+                "onsite_employees_label": onsite.quality_label if onsite else None,
+                "employees_company_wide": company.company_wide_employee_count,
+                "verification_status": company.verification_status.value,
                 "canteen_status": canteen,
                 "signals": len(company.buying_signals),
                 "confidence": _confidence_label([e for e in company.research_evidence if not e.field_name.startswith("verdict:")]),

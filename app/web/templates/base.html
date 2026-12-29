@@ -97,8 +97,9 @@
 <!-- Notifications -->
 <div class="toasts" role="region" aria-label="Notifications" aria-live="polite">
   <template x-for="t in $store.toast.items" :key="t.id">
-    <div class="toast" :class="'toast-' + t.type" role="status">
-      <span x-text="t.message"></span>
+    <div class="toast" :class="'toast-' + t.type" :role="t.type === 'error' || t.type === 'warning' ? 'alert' : 'status'">
+      <span class="toast-icon">{% for type, name in [("success", "circle-check"), ("warning", "alert"), ("error", "circle-slash"), ("info", "info")] %}<span x-show="t.type === '{{ type }}'">{{ ui.icon(name, 18) }}</span>{% endfor %}</span>
+      <span class="toast-text"><strong x-show="t.title" x-text="t.title"></strong><span x-text="t.message"></span></span>
       <button type="button" class="icon-btn" @click="$store.toast.dismiss(t.id)" aria-label="Dismiss notification">{{ ui.icon("x", 14) }}</button>
     </div>
   </template>

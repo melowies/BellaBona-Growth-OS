@@ -25,11 +25,11 @@
 {%- elif key == "distance" -%}
 {% if r.distance_km is not none %}{% if r.distance_approx %}<span title="Approximate position: the distance is not reliable">about {{ "%.1f"|format(r.distance_km) }} km</span>{% else %}{{ "%.1f"|format(r.distance_km) }} km{% endif %}{% else %}{{ ui.missing("No map position is recorded.") }}{% endif %}
 {%- elif key == "employees" -%}
-{% if r.employees_onsite is not none %}{{ "{:,}".format(r.employees_onsite) }}<span class="cell-sub" title="{{ r.employees_onsite_label }}">{{ {"verified": "On site, verified", "estimated": "On site, estimated"}.get(r.employees_onsite_quality, "On site, unsupported estimate") }}</span>
+{% if r.employees_onsite is not none %}{{ "{:,}".format(r.employees_onsite) }}<span class="cell-sub" title="{{ r.employees_onsite_label }}">{{ ui.site_quality(r.employees_onsite_quality) }}</span>
 {%- elif r.employees_company_wide is not none %}{{ "{:,}".format(r.employees_company_wide) }}<span class="cell-sub">Company-wide</span>
 {%- else %}{{ ui.missing("No source states a headcount.") }}{% endif %}
 {%- elif key == "verification" -%}
-<span class="state state-{{ r.verification_status }}">{{ ui.icon({"verified": "circle-check", "inferred": "circle-minus"}.get(r.verification_status, "circle-dashed"), 16) }}{{ verification_labels.get(r.verification_status, r.verification_status|humanize) }}</span>
+{{ ui.verification(r.verification_status, verification_labels.get(r.verification_status, r.verification_status|humanize)) }}
 {%- elif key == "completeness" -%}
 <span class="meter"{% if r.missing %} title="Missing: {{ r.missing|join(', ') }}"{% endif %}><i style="--value: {{ r.completeness }}%"></i>{{ r.completeness }}%</span>
 {%- elif key == "stage" -%}

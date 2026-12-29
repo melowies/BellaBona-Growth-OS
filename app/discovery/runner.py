@@ -441,7 +441,7 @@ class _RunExecution:
                 f"Discovery finished: {self.counters['inserted']} new and {self.counters['updated']} updated companies"
                 f"{', ' + str(self.counters['deferred']) + ' deferred' if self.counters['deferred'] else ''}; "
                 + ("all enabled sources completed." if exhausted else "the search is incomplete (see source status)."),
-                phase="completed", level="info" if status.startswith("completed") else "error",
+                phase="completed", level={"completed": "info", "completed_with_errors": "warning"}.get(status, "error"),
                 inserted=self.counters["inserted"], updated=self.counters["updated"], deferred=self.counters["deferred"],
             )
         self.flush(status=status, force=True, finished=True)

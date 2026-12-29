@@ -7,6 +7,7 @@ from typing import Any
 from fastapi import HTTPException, APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import __version__
@@ -15,7 +16,7 @@ from app.api.deps import get_config_dep, get_db, get_settings_dep
 from app.core.config_loader import AppConfig, sanitize_providers
 from app.core.safety import describe_simulation
 from app.db.migrations import current_schema_version
-from app.db.models import Campaign
+from app.db.models import Campaign, ResearchEvidence
 from app.db.models.enums import PipelineStage
 from app.modules.capabilities.service import MODULES, _dialect
 from app.modules.companies.service import get_company
@@ -35,7 +36,7 @@ from app.web.context import (
 from app.web.company_list import (
     COMPLETENESS_LABELS, PAGE_SIZES, VERIFICATION_LABELS, ListState, company_initials, company_logo, list_companies,
 )
-from app.web.evidence import TEMPLATE_FILTERS, TEMPLATE_GLOBALS, evidence_rows, state_counts
+from app.web.evidence import TEMPLATE_FILTERS, TEMPLATE_GLOBALS, evidence_groups, evidence_rows, state_counts
 
 WEB_DIR = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=str(WEB_DIR / "templates"))
@@ -202,7 +203,8 @@ def overview(
 ) -> HTMLResponse:
     campaign = resolve_campaign(request, session)
     data = build_dashboard(session, config, campaign.id if campaign else None)
-    return render(request, settings, "overview.html", "overview", "Overview", d=data, summary=data["summary"])
+    return render(request, settings, "overview.html", "overview", "Overview", d=data, summary=data["summary"],
+                  verification_labels=VERIFICATION_LABELS)
 
 
 @router.get("/partials/overview", response_class=HTMLResponse)
@@ -215,7 +217,8 @@ def overview_partial(
     campaign = resolve_campaign(request, session)
     data = build_dashboard(session, config, campaign.id if campaign else None)
     return render(
-        request, settings, "partials/overview_content.html", "overview", "Overview", d=data, summary=data["summary"]
+        request, settings, "partials/overview_content.html", "overview", "Overview", d=data, summary=data["summary"],
+        verification_labels=VERIFICATION_LABELS,
     )
 
 
@@ -292,6 +295,7 @@ def company_detail(
         verification_labels=VERIFICATION_LABELS,
         location_labels=LOCATION_LABELS,
         evidence=evidence,
+        evidence_groups=evidence_groups(evidence),
         evidence_counts=state_counts(evidence),
     )
 
@@ -339,9 +343,14 @@ def _industry_options(request: Request, config: AppConfig) -> list[tuple[str, st
 def _render_discovery_drawer(request, settings, session, config, company_id: int) -> HTMLResponse:
     from app.discovery.service import company_detail
 
+    detail = company_detail(session, config, company_id)
+    # The same records as before: internal classification verdicts belong to the full profile.
+    kept = [e["id"] for e in detail["evidence"]]
+    rows = session.scalars(select(ResearchEvidence).where(ResearchEvidence.id.in_(kept)))
+    groups = evidence_groups(evidence_rows(rows, {i.key: i.label_en for i in config.industries.industries}))
     return render(
         request, settings, "partials/discovery_drawer.html", "discovery", "Company",
-        c=company_detail(session, config, company_id), verification_labels=VERIFICATION_LABELS,
+        c=detail, evidence_groups=groups, verification_labels=VERIFICATION_LABELS,
         industry_options=_industry_options(request, config),
     )
 

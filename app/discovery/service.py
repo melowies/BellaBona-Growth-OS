@@ -24,6 +24,7 @@ from app.discovery.geo import ResolvedCity
 from app.discovery.normalize import has_complete_address
 from app.discovery.employees import SCOPE_LABELS, field_name as employee_field, is_employee_field, scope_of_field
 from app.discovery.pipeline import CONFIDENCE_RANK, Criteria
+from app.discovery.snapshot import cached
 from app.discovery.stats import campaign_stats, run_stats
 from app.discovery.status import refresh_company_status, restore_note
 from app.modules.qualification.service import REASON_LABELS, evaluate_company
@@ -326,17 +327,27 @@ def company_row(
     }
 
 
-def load_company_rows(
-    session: Session, config: AppConfig, campaign_id: int, *, where: Sequence[Any] = (), include_manual: bool = False,
-) -> list[dict[str, Any]]:
-    """Rows of a campaign, narrowed by extra SQL conditions. Companies entered by hand have no discovery status."""
-    stmt = select(Company).where(Company.campaign_id == campaign_id, *where).options(selectinload(Company.locations))
-    if not include_manual:
-        stmt = stmt.where(Company.discovery_status.is_not(None))
-    companies = list(session.scalars(stmt))
+def _build_rows(session: Session, config: AppConfig, campaign_id: int) -> list[dict[str, Any]]:
+    companies = list(session.scalars(
+        select(Company).where(Company.campaign_id == campaign_id).order_by(Company.id).options(selectinload(Company.locations))))
     sources = _sources_for(session, [c.id for c in companies])
     statements = _site_statements(session, campaign_id)
     return [company_row(c, config, sources.get(c.id, []), statements.get(c.id, ())) for c in companies]
+
+
+def load_company_rows(
+    session: Session, config: AppConfig, campaign_id: int, *, where: Sequence[Any] = (), include_manual: bool = False,
+) -> list[dict[str, Any]]:
+    """Rows of a campaign, narrowed by extra SQL conditions. Companies entered by hand have no discovery status.
+
+    The rows are shared between requests and must not be changed.
+    """
+    rows = cached(session, ("rows", campaign_id), lambda: _build_rows(session, config, campaign_id))
+    wanted = select(Company.id).where(Company.campaign_id == campaign_id, *where)
+    if not include_manual:
+        wanted = wanted.where(Company.discovery_status.is_not(None))
+    ids = set(session.scalars(wanted))
+    return [r for r in rows if r["id"] in ids]
 
 
 COMPLETENESS_FILTERS = {
@@ -521,9 +532,8 @@ def _cell(value: Any) -> Any:
     return csv_safe(value)
 
 
-def _criteria_states(session: Session, campaign: Campaign, ids: list[int]) -> dict[int, list[str]]:
+def _criteria_states(session: Session, campaign: Campaign) -> dict[int, list[str]]:
     """Per company: pipeline stage, then confirmed criteria, open points and contradicting evidence, kept apart."""
-    wanted = set(ids)
     evidence: dict[int, list[Any]] = defaultdict(list)
     for row in session.execute(
         select(ResearchEvidence.company_id, ResearchEvidence.field_name, ResearchEvidence.value_text, ResearchEvidence.location_id,
@@ -531,19 +541,28 @@ def _criteria_states(session: Session, campaign: Campaign, ids: list[int]) -> di
                ResearchEvidence.source_url, ResearchEvidence.excerpt)
         .join(Company, Company.id == ResearchEvidence.company_id).where(Company.campaign_id == campaign.id)
     ):
-        if row.company_id in wanted:
-            evidence[row.company_id].append(row)
+        evidence[row.company_id].append(row)
     criteria = icp.criteria_lookup(session)
     out = {}
     for company in session.scalars(select(Company).where(Company.campaign_id == campaign.id).options(selectinload(Company.locations))):
-        if company.id in wanted:
-            result = icp.evaluate(company, evidence[company.id], criteria(company))
-            out[company.id] = [
-                company.pipeline_stage.value, "; ".join(icp.CRITERION_LABELS[c] for c in result.confirmed) or "none",
-                "; ".join(REASON_LABELS[r] for r in result.incomplete_reasons) or "none",
-                "; ".join(REASON_LABELS[r] for r in result.negative_reasons) or "none",
-            ]
+        result = icp.evaluate(company, evidence[company.id], criteria(company))
+        out[company.id] = [
+            company.pipeline_stage.value, "; ".join(icp.CRITERION_LABELS[c] for c in result.confirmed) or "none",
+            "; ".join(REASON_LABELS[r] for r in result.incomplete_reasons) or "none",
+            "; ".join(REASON_LABELS[r] for r in result.negative_reasons) or "none",
+        ]
     return out
+
+
+def _evidence_urls(session: Session, campaign: Campaign) -> dict[int, str]:
+    """Every distinct source of a company, in the order the evidence was stored."""
+    urls: dict[int, dict[str, None]] = defaultdict(dict)
+    for cid, url in session.execute(
+        select(ResearchEvidence.company_id, ResearchEvidence.source_url).join(Company, Company.id == ResearchEvidence.company_id)
+        .where(Company.campaign_id == campaign.id).order_by(ResearchEvidence.id)
+    ):
+        urls[cid].setdefault(url)
+    return {cid: " | ".join(found) for cid, found in urls.items()}
 
 
 def _headcount_cells(row: dict[str, Any]) -> list[str]:
@@ -558,16 +577,8 @@ def _headcount_cells(row: dict[str, Any]) -> list[str]:
 
 def export_csv(session: Session, config: AppConfig, campaign: Campaign, rows: list[dict[str, Any]]) -> str:
     """UTF-8 CSV (with BOM, for Excel) of the given rows including evidence URLs."""
-    urls: dict[int, list[str]] = defaultdict(list)
-    ids = [r["id"] for r in rows]
-    if ids:
-        for cid, url in session.execute(
-            select(ResearchEvidence.company_id, ResearchEvidence.source_url)
-            .where(ResearchEvidence.company_id.in_(ids)).order_by(ResearchEvidence.id)
-        ):
-            if url not in urls[cid]:
-                urls[cid].append(url)
-    criteria_states = _criteria_states(session, campaign, ids)
+    urls, criteria_states = cached(
+        session, ("export", campaign.id), lambda: (_evidence_urls(session, campaign), _criteria_states(session, campaign)))
     buffer = io.StringIO()
     writer = csv.writer(buffer, lineterminator="\r\n")
     writer.writerow(CSV_COLUMNS)
@@ -580,7 +591,7 @@ def export_csv(session: Session, config: AppConfig, campaign: Campaign, rows: li
                 r["employee_info"], r["status_label"], r["status_reason"], r["industry_confidence"], r["industry_reason"],
                 r["location_label"], r["verification_status"], r["research_label"], r["exclusion_category"],
                 r["exclusion_reason"] or "none", r["completeness"], "; ".join(r["missing"]),
-                "; ".join(r["source_labels"]), " | ".join(urls.get(r["id"], [])), r["locations"], r["discovered_at"],
+                "; ".join(r["source_labels"]), urls.get(r["id"], ""), r["locations"], r["discovered_at"],
                 *criteria_states[r["id"]], *_headcount_cells(r),
             ]
         ])

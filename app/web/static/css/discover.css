@@ -80,6 +80,7 @@
 .d-runchip { display: inline-flex; align-items: center; min-height: 30px; padding: 3px 14px; border-radius: 999px; background: #FFF6F9; border: 1.5px solid var(--burgundy); font: 500 13px var(--font); color: var(--burgundy); max-width: 100%; }
 .d-runchip.rs-running, .d-runchip.rs-pausing { background: var(--burgundy); color: #fff; }
 .d-runchip.rs-failed, .d-runchip.rs-interrupted { border-color: var(--red-700); color: var(--red-700); }
+.d-runchip.rs-completed_with_errors { border-color: var(--amber-700); background: var(--amber-100); color: #6B3A08; }
 .d-runchip.rs-cancelled, .d-runchip.rs-paused { border-style: dashed; }
 .d-tiers { display: grid; gap: 10px; }
 .d-tier { background: rgba(255, 255, 255, .62); border-radius: 16px; padding: 12px 16px 12px; display: grid; gap: 4px; min-width: 0; }
@@ -104,6 +105,7 @@
 .d-step-state { display: grid; place-items: center; }
 .d-tick { width: 20px; height: 20px; border-radius: 50%; background: var(--raspberry); color: #fff; display: grid; place-items: center; }
 .d-spin { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid rgba(194, 24, 91, .25); border-top-color: var(--raspberry); animation: spin .9s linear infinite; }
+.d-problem { display: grid; color: var(--amber-700); }
 .d-pend { width: 16px; height: 16px; border-radius: 50%; border: 2px dashed rgba(80, 13, 40, .35); }
 .st-pending { color: rgba(80, 13, 40, .65); }
 .d-controls { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -175,6 +177,7 @@
 .dd-ev li { padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; background: #fff; display: grid; gap: 4px; }
 .dd-ev .dd-ev-top { display: flex; justify-content: space-between; gap: 8px; align-items: center; font-weight: 600; font-size: 13.5px; }
 .dd-ev p { font-size: 13px; color: var(--text-2); overflow-wrap: anywhere; }
+.dd-ev-group > ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 8px; } .dd-ev-group > ul > li { border-width: 0 0 0 3px; border-color: var(--blush); border-radius: 0; padding: 4px 0 8px 12px; }
 .dd-ev a { font-size: 13px; overflow-wrap: anywhere; }
 .dd-loc { padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; background: #fff; display: grid; gap: 2px; font-size: 14px; }
 .dd-future { display: grid; gap: 8px; }

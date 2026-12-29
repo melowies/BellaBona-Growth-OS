@@ -5,7 +5,7 @@
   <div class="chips" style="margin-top:12px">
     {% if evaluation.is_excluded %}<span class="badge badge-slate">Excluded by discovery</span>{% else %}<span class="badge">{{ stage_labels.get(evaluation.stage.value, evaluation.stage.value) }}</span>{% endif %}
     {% if company.is_simulated %}{{ ui.status_badge("simulated") }}{% else %}{{ ui.status_badge(company.verification_status.value, verification_labels.get(company.verification_status.value, "")) }}{% endif %}
-    {% if company.lead_score %}<span class="badge badge-{{ company.lead_score.tier.value }}">Score {{ company.lead_score.score|round|int }}</span>{% else %}<span class="badge badge-unknown">Not scored</span>{% endif %}
+    {% if company.lead_score %}<span class="badge badge-{{ company.lead_score.tier.value }}">Score {{ company.lead_score.score|round|int }}</span>{% else %}{{ ui.not_known("Lead scoring has not run for this company.", "Not scored") }}{% endif %}
   </div>
 </div>
 <section class="drawer-section">

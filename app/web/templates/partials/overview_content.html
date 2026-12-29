@@ -49,7 +49,7 @@
       <div class="stat-item"><dt>ICP matches {{ ui.tip("tip-icp", kpi.icp.tip) }}</dt><dd>{{ kpi.icp.value }}</dd></div>
       <div class="stat-item"><dt>Qualified leads {{ ui.tip("tip-qualified", kpi.qualified.tip) }}</dt><dd>{{ kpi.qualified.value }}{% if c %}<small> / {{ c.target_qualified_leads }}</small>{% endif %}</dd></div>
       <div class="stat-item"><dt>Spend {{ ui.tip("tip-cost", kpi.cost.tip) }}</dt><dd>&euro;{{ '%.2f'|format(kpi.cost.value) }}</dd></div>
-      <div class="stat-item"><dt>Cost per lead {{ ui.tip("tip-cpl", kpi.cpl.tip) }}</dt>{% if kpi.cpl.unavailable %}<dd class="is-unavailable" title="Needs at least one qualified lead">&mdash;</dd>{% else %}<dd>&euro;{{ '%.2f'|format(kpi.cpl.value) }}</dd>{% endif %}</div>
+      <div class="stat-item"><dt>Cost per lead {{ ui.tip("tip-cpl", kpi.cpl.tip) }}</dt>{% if kpi.cpl.unavailable %}<dd class="is-unavailable" >{{ ui.missing("Needs at least one qualified lead.") }}</dd>{% else %}<dd>&euro;{{ '%.2f'|format(kpi.cpl.value) }}</dd>{% endif %}</div>
     </dl>
   </section>
 
@@ -113,9 +113,9 @@
             <thead><tr><th scope="col">Stage</th><th scope="col" class="num">Currently at stage</th><th scope="col" class="num">Reached stage or later</th><th scope="col" class="num">Step conversion</th><th scope="col" class="num">Of discovered</th><th scope="col" class="num">Simulated now</th></tr></thead>
             <tbody>
               {% for s in f.stages %}
-              <tr><td class="cell-primary">{{ s.label }}</td><td class="num">{{ s.current }}</td><td class="num">{{ s.reached }}</td><td class="num">{% if s.step_conversion is not none %}{{ s.step_conversion }}%{% else %}<span class="unknown">&ndash;</span>{% endif %}</td><td class="num">{% if s.from_start is not none %}{{ s.from_start }}%{% else %}<span class="unknown">&ndash;</span>{% endif %}</td><td class="num">{{ s.simulated_current }}</td></tr>
+              <tr><td class="cell-primary">{{ s.label }}</td><td class="num">{{ s.current }}</td><td class="num">{{ s.reached }}</td><td class="num">{% if s.step_conversion is not none %}{{ s.step_conversion }}%{% else %}{{ ui.missing("Not available until companies reach this stage.") }}{% endif %}</td><td class="num">{% if s.from_start is not none %}{{ s.from_start }}%{% else %}{{ ui.missing("Not available until companies reach this stage.") }}{% endif %}</td><td class="num">{{ s.simulated_current }}</td></tr>
               {% endfor %}
-              <tr><td>Disqualified</td><td class="num">{{ f.disqualified.real }}</td><td class="num"><span class="unknown">&ndash;</span></td><td class="num"><span class="unknown">&ndash;</span></td><td class="num"><span class="unknown">&ndash;</span></td><td class="num">{{ f.disqualified.simulated }}</td></tr>
+              <tr><td>Disqualified</td><td class="num">{{ f.disqualified.real }}</td><td class="num">{{ ui.missing("Not recorded for disqualified companies.") }}</td><td class="num">{{ ui.missing("Not recorded for disqualified companies.") }}</td><td class="num">{{ ui.missing("Not recorded for disqualified companies.") }}</td><td class="num">{{ f.disqualified.simulated }}</td></tr>
             </tbody>
           </table>
         </div>
@@ -127,49 +127,43 @@
             <a class="link-arrow" href="/companies">View all {{ ui.icon("arrow-right", 14) }}</a>
           </div>
           {% if d.top_companies %}
-    <div class="table-tools">
-      <label class="visually-hidden" for="top-q">Filter by company name</label>
-      <input id="top-q" class="input" type="search" placeholder="Filter by name" x-model="q" @input="apply()">
-      <label class="visually-hidden" for="top-stage">Filter by stage</label>
-      <select id="top-stage" class="select" x-model="stage" @change="apply()">
+    <div class="top-tools">
+      <div class="search-field">{{ ui.icon("search", 16) }}<input id="top-q" class="input" type="search" placeholder="Filter by name" aria-label="Filter by company name" x-model="q" @input="apply()"></div>
+      <select id="top-stage" class="select" aria-label="Filter by stage" x-model="stage" @change="apply()">
         <option value="">All stages</option>
         {% for key, label in stage_labels.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
       </select>
-      <label class="check"><input type="checkbox" x-model="includeSimulated" @change="apply()"> Include simulated records</label>
-      <span class="muted small" aria-live="polite" x-text="visibleCount + ' shown'"></span>
+      <label class="check"><input type="checkbox" x-model="includeSimulated" @change="apply()">Include simulated</label>
+      <span class="list-count" role="status" x-text="visibleCount + (visibleCount === 1 ? ' company' : ' companies')"></span>
     </div>
-    <div class="table-wrap" style="margin-top: 12px">
-      <table class="table-ranked">
+    <div class="data-view top-table" data-last="stage"><div class="data-frame">
+      <table class="data-table fixed-table" role="table" @click="openRow($event)">
         <caption class="visually-hidden">Top companies ranked by lead score</caption>
-        <thead>
-          <tr>
-            {% for key, label, cls in [("name","Company",""),("industry","Industry",""),("location","Location",""),("employees","On-site employees","num"),("canteen","Canteen",""),("signals","Buying signals","num"),("confidence","Confidence",""),("score","Lead score","num"),("stage","Pipeline stage","")] %}
-            <th scope="col" class="{{ cls }}" :aria-sort="ariaSort('{{ key }}')"><button type="button" class="sort-btn" @click="sort('{{ key }}')">{{ label }}{{ ui.icon("sort", 12) }}</button></th>
-            {% endfor %}
-          </tr>
-        </thead>
-        <tbody x-ref="body">
+        <thead role="rowgroup"><tr role="row">
+          {% for key, label, cls in [("company", "Company", ""), ("location", "Location", ""), ("employees", "Employees", "num"), ("verification", "Verification", ""), ("stage", "Stage", "")] %}
+          <th role="columnheader" scope="col" data-col="{{ key }}"{% if cls %} class="{{ cls }}"{% endif %} :aria-sort="ariaSort('{{ key }}')"><button type="button" class="sort-link" @click="sort('{{ key }}')">{{ label }}<span x-show="ariaSort('{{ key }}') === null">{{ ui.icon("sort", 13) }}</span><span x-show="ariaSort('{{ key }}') === 'ascending'" x-cloak>{{ ui.icon("chevron-up", 13) }}</span><span x-show="ariaSort('{{ key }}') === 'descending'" x-cloak>{{ ui.icon("chevron-down", 13) }}</span></button></th>
+          {% endfor %}
+        </tr></thead>
+        <tbody role="rowgroup" x-ref="body">
+          {% set state_rank = {"verified": 3, "inferred": 2} %}
           {% set conf_rank = {"low": 1, "medium": 2, "high": 3} %}
           {% for r in d.top_companies %}
-          <tr data-row data-name="{{ r.name|lower }}" data-stage="{{ r.stage }}" data-simulated="{{ 1 if r.is_simulated else 0 }}"
-              data-sname="{{ r.name }}" data-sindustry="{{ r.industry }}" data-slocation="{{ r.location }}" data-semployees="{{ r.onsite_employees if r.onsite_employees is not none else '' }}"
-              data-scanteen="{{ r.canteen_status if r.canteen_status != 'unknown' else '' }}" data-ssignals="{{ r.signals }}" data-sconfidence="{{ conf_rank.get(r.confidence, '') }}"
-              data-sscore="{{ r.score if r.score is not none else '' }}" data-sstage="{{ r.stage_order }}">
-            <td><button type="button" class="cell-link" data-drawer hx-get="/companies/{{ r.id }}/drawer" hx-target="#drawer-body" hx-swap="innerHTML" @click="$store.drawer.show($el)">{{ r.name }}</button>{% if r.is_simulated %} <span class="badge badge-simulated">simulated</span>{% endif %}</td>
-            <td>{{ r.industry }}</td>
-            <td>{{ r.location or '' }}{% if not r.location %}<span class="unknown">Unknown</span>{% endif %}</td>
-            <td class="num">{% if r.onsite_employees is not none %}{{ r.onsite_employees }} <small class="muted">{{ r.onsite_employees_label }}</small>{% else %}<span class="unknown">Unknown</span>{% endif %}</td>
-            <td>{% if r.canteen_status == 'unknown' %}<span class="unknown">Unknown</span>{% else %}{{ r.canteen_status|humanize }}{% endif %}</td>
-            <td class="num">{{ r.signals }}</td>
-            <td>{% if r.confidence %}<span class="badge badge-{{ 'verified' if r.confidence == 'high' else 'estimated' if r.confidence == 'medium' else 'inferred' }}">{{ r.confidence|capitalize }}</span>{% else %}<span class="unknown">Unknown</span>{% endif %}</td>
-            <td class="num">{% if r.score is not none %}<strong>{{ r.score }}</strong> <span class="badge badge-{{ r.tier }}">{{ r.tier|capitalize }}</span>{% else %}<span class="unknown" title="Lead scoring has not run for this company">Not scored</span>{% endif %}</td>
-            <td><span class="badge">{{ r.stage_label }}</span></td>
+          {% set employees = r.onsite_employees if r.onsite_employees is not none else r.employees_company_wide %}
+          <tr role="row" data-row data-name="{{ r.name|lower }}" data-stage="{{ r.stage }}" data-simulated="{{ 1 if r.is_simulated else 0 }}"
+              data-scompany="{{ r.name }}" data-slocation="{{ r.city or '' }}" data-semployees="{{ employees if employees is not none else '' }}"
+              data-sverification="{{ state_rank.get(r.verification_status, 1) * 10 + conf_rank.get(r.confidence, 0) }}"
+              data-sscore="{{ r.score if r.score is not none else '' }}" data-sstage="{{ r.stage_order * 1000 + (r.score or 0) }}">
+            <td role="cell" data-col="company"><div class="co-who">{{ ui.avatar(r.name, r.id, r.domain) }}<div><button type="button" class="co-name" title="{{ r.name }}" data-drawer hx-get="/companies/{{ r.id }}/drawer" hx-target="#drawer-body" hx-swap="innerHTML" @click="$store.drawer.show($el)">{{ r.name }}</button><span class="cell-sub">{{ r.industry or "Industry not known" }}</span>{% if r.is_simulated %}<span class="badge badge-simulated">simulated</span>{% endif %}</div></div></td>
+            <td role="cell" data-col="location" data-label="Location">{% if r.city %}{{ r.city }}{% if r.postal_code %}<span class="cell-sub">{{ r.postal_code }}</span>{% endif %}{% else %}{{ ui.missing("No source gives the town of this site.") }}{% endif %}</td>
+            <td role="cell" data-col="employees" class="num" data-label="Employees">{% if r.onsite_employees is not none %}{{ "{:,}".format(r.onsite_employees) }}<span class="cell-sub" title="{{ r.onsite_employees_label }}">{{ ui.site_quality(r.onsite_employees_quality) }}</span>{% elif r.employees_company_wide is not none %}{{ "{:,}".format(r.employees_company_wide) }}<span class="cell-sub">Company-wide</span>{% else %}{{ ui.missing("No source states a headcount.") }}{% endif %}</td>
+            <td role="cell" data-col="verification" data-label="Verification">{{ ui.verification(r.verification_status, verification_labels.get(r.verification_status, r.verification_status|humanize)) }}{% if r.confidence %}<span class="cell-sub" title="Average confidence of the evidence">{{ r.confidence|capitalize }} confidence</span>{% endif %}</td>
+            <td role="cell" data-col="stage" data-label="Stage"><span class="badge">{{ r.stage_label }}</span><span class="cell-sub">{% if r.score is not none %}Score {{ r.score }}, {{ r.tier }}{% else %}{{ ui.not_known("Lead scoring has not run for this company.", "Not scored") }}{% endif %}</span></td>
           </tr>
           {% endfor %}
         </tbody>
       </table>
-    </div>
-    <p class="note" style="padding: 0 20px 16px" x-show="visibleCount === 0" x-cloak>No companies match the current filters.</p>
+    </div></div>
+    <p class="note" x-show="visibleCount === 0" x-cloak>No companies match the current filters.</p>
 
           {% else %}
           <p class="note">No companies to rank yet.</p>
@@ -185,7 +179,7 @@
           {% for r in review_rows %}
           <li>
             <button type="button" class="cell-link" data-drawer hx-get="/companies/{{ r.id }}/drawer" hx-target="#drawer-body" hx-swap="innerHTML" @click="$store.drawer.show($el)">{{ r.name }}</button>
-            <span class="muted small">{{ r.industry }}{% if r.location %} &middot; {{ r.location }}{% endif %}</span>
+            <span class="muted small">{{ r.industry or "Industry not known" }} &middot; {{ [r.postal_code, r.city]|select|join(" ") or "Town not known" }}</span>
             <span class="badge">{{ r.stage_label }}</span>
           </li>
           {% endfor %}

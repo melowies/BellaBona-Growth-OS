@@ -1,9 +1,9 @@
 {% import "_ui.html" as ui %}
-{% macro dt(value) %}{% if value %}{{ value[:16]|replace('T', ' ') }} UTC{% else %}—{% endif %}{% endmacro %}
+{% macro dt(value) %}{% if value %}{{ value[:16]|replace('T', ' ') }} UTC{% else %}{{ ui.missing("No date is recorded.") }}{% endif %}{% endmacro %}
 <div class="dd-head">
   <h3>{{ c.name }}</h3>
   {% if c.legal_name and c.legal_name != c.name %}<p class="muted">{{ c.legal_name }}</p>{% endif %}
-  <p class="muted">{% if c.industry != 'unknown' %}{{ c.industry_label }}{% else %}Industry unknown{% endif %}{% if c.business_category %} &middot; {{ c.business_category }}{% endif %}</p>
+  <p class="muted">{% if c.industry != 'unknown' %}{{ c.industry_label }}{% else %}Industry not known{% endif %}{% if c.business_category %} &middot; {{ c.business_category }}{% endif %}</p>
   <div class="dd-chips">
     <span class="d-status s-{{ c.status }}"><span class="d-dot s-{{ c.status }}"></span>{{ c.status_label }}</span>
     {{ ui.status_badge(c.verification_status, verification_labels.get(c.verification_status, "")) }}
@@ -45,15 +45,15 @@
   <div style="display:grid; gap:10px">
     {% for l in c.location_list %}
     <div class="dd-loc">
-      <strong>{{ l.street or l.label or 'Address unknown' }}{% if l.is_headquarters %} <span class="badge badge-neutral">Headquarters</span>{% endif %}</strong>
-      <span>{% if l.postal_code or l.city %}{{ l.postal_code or '' }} {{ l.city or '' }}{% else %}<span class="unknown">Postcode and city unknown</span>{% endif %}</span>
+      <strong>{{ l.street or l.label or ui.not_known("No source gives an address for this site.", "Address not known") }}{% if l.is_headquarters %} <span class="badge badge-neutral">Headquarters</span>{% endif %}</strong>
+      <span>{% if l.postal_code or l.city %}{{ l.postal_code or '' }} {{ l.city or '' }}{% else %}{{ ui.not_known("No source gives a postcode or town for this site.", "Town not known") }}{% endif %}</span>
       <span class="small">{{ ui.status_badge(LOCATION_STATES.get(l.confidence, "unknown")) }} {{ l.confidence_label }}{% if l.note %} &middot; {{ l.note|replace("overpass", "OpenStreetMap")|replace("wikidata", "Wikidata") }}{% endif %}</span>
-      <span class="muted small">{% if l.latitude is not none %}{{ '%.5f'|format(l.latitude) }}, {{ '%.5f'|format(l.longitude) }}{% if l.distance_km is not none %} &middot; {{ '%.1f'|format(l.distance_km) }} km from the search centre{% endif %}{% else %}Coordinates unknown{% endif %}{% if l.source %} &middot; {{ l.source }}{% endif %}</span>
+      <span class="muted small">{% if l.latitude is not none %}{{ '%.5f'|format(l.latitude) }}, {{ '%.5f'|format(l.longitude) }}{% if l.distance_km is not none %} &middot; {{ '%.1f'|format(l.distance_km) }} km from the search centre{% endif %}{% else %}{{ ui.not_known("No map position is recorded for this site.", "Map position not known") }}{% endif %}{% if l.source %} &middot; {{ l.source }}{% endif %}</span>
       {% if l.employees is not none %}<span class="small">{{ l.employees }} employees at this site{% if l.employees_label %} ({{ l.employees_label }}){% endif %}</span>{% endif %}
     </div>
     {% endfor %}
   </div>
-  {% else %}<p class="unknown">No location recorded.</p>{% endif %}
+  {% else %}<p>{{ ui.not_known("No source gives an address or map position.", "No location recorded") }}</p>{% endif %}
 </section>
 
 <section class="drawer-section">
@@ -86,18 +86,36 @@
 <section class="drawer-section">
   <h3>Evidence and sources ({{ c.evidence|length }})</h3>
   {% if c.evidence %}
+  {% set repeated = evidence_groups|selectattr("rows.1")|list %}
+  <div x-data="evidenceGroups({{ repeated|length }})">
+  {% if repeated %}<p class="ev-note"><span>Similar records are grouped. All {{ c.evidence|length }} are kept.</span> <button type="button" class="text-link" @click="toggleAll()" x-text="allOpen ? 'Close all groups' : 'Open all groups'">Open all groups</button></p>{% endif %}
+  {% macro record(ev, title) %}
+    <div class="dd-ev-top"><span>{{ title }}</span>{{ ui.status_badge(ev.state) }}</div>
+    <p>{{ ev.text }}</p>
+    {% if ev.reason %}<p>Not used: {{ ev.reason }}</p>{% endif %}
+    <div>{{ ui.source_link(ev.url, ev.source) }}</div>
+    <span class="muted small">Retrieved {{ ev.retrieved_at|dt }}</span>
+  {% endmacro %}
+  {% set n = namespace(group=-1) %}
   <ul class="dd-ev">
-    {% for e in c.evidence %}
-    <li>
-      <div class="dd-ev-top"><span>{{ e.field|field_label }}</span>{{ ui.status_badge(state_of(e.field, e.verification)) }}</div>
-      <p>{{ e.excerpt|readable }}</p>
-      {% if withdrawn_reason(e.excerpt) %}<p>Not used: {{ withdrawn_reason(e.excerpt) }}</p>{% endif %}
-      <div>{{ ui.source_link(e.url, source_name(e.url)) }}</div>
-      <span class="muted small">Retrieved {{ dt(e.retrieved_at) }}</span>
+    {% for g in evidence_groups %}
+    {% if g.rows|length > 1 %}
+    {% set n.group = n.group + 1 %}
+    <li class="dd-ev-group">
+      <div class="dd-ev-top"><span>{{ g.label }}</span>{{ ui.status_badge(g.state) }}</div>
+      <p>{{ g.summary }}</p>
+      <button type="button" class="ev-group-btn" @click="toggle({{ n.group }})" :aria-expanded="open[{{ n.group }}].toString()" aria-expanded="false" :class="{ 'is-open': open[{{ n.group }}] }"><span class="ev-toggle"><span x-text="open[{{ n.group }}] ? 'Hide' : 'Show'">Show</span> {{ g.rows|length }} records<span class="visually-hidden"> of {{ g.label }}</span>{{ ui.icon("chevron-down", 14) }}</span></button>
+      <ul x-show="open[{{ n.group }}]" x-cloak>
+        {% for ev in g.rows %}<li data-evidence="{{ ev.id }}">{{ record(ev, loop.index ~ " of " ~ g.rows|length) }}</li>{% endfor %}
+      </ul>
     </li>
+    {% else %}
+    <li data-evidence="{{ g.rows[0].id }}">{{ record(g.rows[0], g.label) }}</li>
+    {% endif %}
     {% endfor %}
   </ul>
-  {% else %}<p class="unknown">No evidence recorded.</p>{% endif %}
+  </div>
+  {% else %}<p>{{ ui.not_known("Nothing has been found about this company yet.", "No evidence recorded") }}</p>{% endif %}
 </section>
 
 <section class="drawer-section">
@@ -108,7 +126,7 @@
     <li><span class="tl-dot">{{ ui.icon("activity", 14) }}</span><div class="tl-main"><div class="tl-sub">{{ h.text|readable }}</div><div class="tl-time">{{ dt(h.at) }}</div></div></li>
     {% endfor %}
   </ol>
-  {% else %}<p class="unknown">No activity yet.</p>{% endif %}
+  {% else %}<p>{{ ui.not_known("Nothing has happened with this company yet.", "No activity yet") }}</p>{% endif %}
 </section>
 
 <section class="drawer-section">
@@ -126,10 +144,10 @@
 <section class="drawer-section">
   <h3>Further research</h3>
   <div class="dd-future">
-    <div><strong>Decision makers</strong><span>{% if c.decision_makers %}{{ c.decision_makers }} recorded{% else %}Not researched yet{% endif %}</span></div>
-    <div><strong>Canteen information</strong><span>{% if c.canteen_status != 'unknown' %}{{ CANTEEN_LABELS.get(c.canteen_status, c.canteen_status|plain) }}{% else %}Not researched yet{% endif %}</span></div>
-    <div><strong>Buying signals</strong><span>{% if c.buying_signals %}{{ c.buying_signals }} recorded{% else %}Not researched yet{% endif %}</span></div>
-    <div><strong>Lead scoring</strong><span>{% if c.lead_score is not none %}{{ c.lead_score|round|int }} / 100{% else %}Not researched yet{% endif %}</span></div>
+    <div><strong>Decision makers</strong><span>{% if c.decision_makers %}{{ c.decision_makers }} recorded{% else %}{{ ui.not_known("Research into this belongs to a later phase.", "Not researched") }}{% endif %}</span></div>
+    <div><strong>Canteen information</strong><span>{% if c.canteen_status != 'unknown' %}{{ CANTEEN_LABELS.get(c.canteen_status, c.canteen_status|plain) }}{% else %}{{ ui.not_known("Research into this belongs to a later phase.", "Not researched") }}{% endif %}</span></div>
+    <div><strong>Buying signals</strong><span>{% if c.buying_signals %}{{ c.buying_signals }} recorded{% else %}{{ ui.not_known("Research into this belongs to a later phase.", "Not researched") }}{% endif %}</span></div>
+    <div><strong>Lead scoring</strong><span>{% if c.lead_score is not none %}{{ c.lead_score|round|int }} / 100{% else %}{{ ui.not_known("Research into this belongs to a later phase.", "Not researched") }}{% endif %}</span></div>
   </div>
   <p class="muted small" style="margin-top:10px">Detailed enrichment belongs to a later phase. Discovery never marks a company as a qualified lead.</p>
 </section>

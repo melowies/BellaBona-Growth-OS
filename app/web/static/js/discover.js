@@ -214,7 +214,8 @@
             }
             if (wasActive && !self.runActive) {
               self.fitResults();
-              Alpine.store("toast").push(d.status === "cancelled" ? "Search cancelled. Saved companies were kept." : "Discovery finished: " + ((d.counters && d.counters.inserted) || 0) + " new and " + ((d.counters && d.counters.updated) || 0) + " updated companies.", d.status === "failed" ? "error" : "success");
+              var o = self.outcome();
+              Alpine.store("toast").push(o.message, o.type, o.title);
             }
             if (self.runActive) self.poll = setTimeout(go, 1000);
           }).catch(function () { if (ctx === self._pollCtx) self.poll = setTimeout(go, 3000); });
@@ -249,6 +250,20 @@
         return Object.keys(p).filter(function (k) { return ["failed", "partial", "cancelled"].indexOf(p[k].status) >= 0; });
       },
       failedProviders: function () { return this.incompleteProviders(); },
+      /* The notice for a run that just ended. Green only when every enabled source was searched completely. */
+      outcome: function () {
+        var r = this.run, c = r.counters || {}, p = r.providers || {}, bad = this.incompleteProviders();
+        var saved = this.fmt(c.inserted) + " new and " + this.fmt(c.updated) + " updated companies were saved.";
+        if (r.status === "failed") return { type: "error", title: "Search failed", message: (bad.length ? this.completeness().text.replace("Search incomplete: ", "") + " " : "") + saved };
+        if (r.status === "interrupted") return { type: "error", title: "Search interrupted", message: "It stopped before all sources were searched. " + saved };
+        if (r.status === "cancelled") return { type: "info", title: "Search cancelled", message: "Saved companies were kept." };
+        if (bad.length || r.status === "completed_with_errors") {
+          var names = bad.map(function (k) { return (p[k].label || k) + " " + p[k].status; }).join("; ") || "some sources did not finish";
+          return { type: "warning", title: "Search incomplete", message: names + ". " + saved + " You can retry the incomplete sources." };
+        }
+        if (!r.sources_exhausted) return { type: "info", title: "Search finished, more to check", message: saved + (c.deferred ? " " + this.fmt(c.deferred) + " records are deferred." : " Some records or websites are still pending.") };
+        return { type: "success", title: "Search complete", message: saved };
+      },
       completeness: function () {
         var r = this.run; if (!r) return { ok: false, text: "" };
         var p = r.providers || {}, bad = [], off = [];
@@ -288,7 +303,8 @@
       steps: function () {
         var r = this.run, c = (r && r.counters) || {}, cur = r ? (PHASE_ORDER[r.phase] != null ? PHASE_ORDER[r.phase] : 0) : -1;
         var finished = r && !this.runActive && r.status !== "queued";
-        var f = this.fmt, site = (r && r.providers && r.providers.website) || {};
+        var f = this.fmt, providers = (r && r.providers) || {}, site = providers.website || {}, bad = this.incompleteProviders();
+        var problem = { sources: bad.some(function (k) { return k !== "website"; }), sites: bad.indexOf("website") >= 0 };
         // A rerun may find every website already checked recently: that step is complete, not pending.
         var sitesCurrent = finished && !c.websites_checked && site.status === "succeeded";
         var defs = [
@@ -301,7 +317,7 @@
         return defs.map(function (d) {
           var state = "pending";
           if (r) {
-            if (finished) state = d.done ? "done" : "pending";
+            if (finished) state = problem[d.key] ? "problem" : d.done ? "done" : "pending";
             else if (cur === d.at) state = "active";
             else if (d.done) state = "done";
           }
