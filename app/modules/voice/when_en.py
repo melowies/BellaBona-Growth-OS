@@ -122,6 +122,9 @@ def read_day(text: str, today: date) -> date | None:
     return today + timedelta(days=ahead)
 
 
+_HOUR_SAID = re.compile(r"\bat \d{1,2}(?::\d\d)?\b(?!\s*(?:people|employees|staff|colleagues|persons))")
+
+
 def names_weekday_only(text: str) -> bool:
     """"Tuesday" without a date or a week."""
     low = digits(text).lower()
@@ -130,6 +133,8 @@ def names_weekday_only(text: str) -> bool:
 
 def read_people(text: str) -> int | None:
     text = re.sub(r"(?<=\d),(?=\d{3}\b)", "", digits(text))
+    # A date or a time of day is no headcount: "the 5th of January at 11".
+    text = _HOUR_SAID.sub(" ", _MONTH_DAY.sub(" ", _DAY_MONTH.sub(" ", text.lower())))
     named = re.search(r"\b(\d{1,5})\s+(?:people|employees|staff|colleagues|persons)\b", text, re.I)
     found = [named[1]] if named else re.findall(r"(?<![\d:.])\b\d{1,5}\b(?![\d:%]|\.\d|\s*(?:percent|[ap]\.?\s?m\b|o'?\s?clock|euros?))", text, re.I)
     return next((int(n) for n in found if int(n) > 0), None)
