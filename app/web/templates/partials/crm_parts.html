@@ -1,0 +1,20 @@
+{% import "_ui.html" as ui %}
+{% macro kind(simulated) -%}
+{% if simulated %}<span class="badge badge-simulated">{{ ui.icon("sparkles", 13) }}Simulated</span>{% else %}<span class="badge badge-green">{{ ui.icon("circle-check", 13) }}Genuine</span>{% endif %}
+{%- endmacro %}
+
+{% macro task_table(tasks, now, label, with_company) -%}
+<table class="data-table fixed-table" role="table" aria-label="{{ label }}">
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col" style="width:40%">Task</th><th role="columnheader" scope="col" style="width:26%">Due, German time</th><th role="columnheader" scope="col" style="width:16%">Type</th><th role="columnheader" scope="col" style="width:18%"><span class="visually-hidden">Action</span></th></tr></thead>
+  <tbody role="rowgroup">
+  {% for t in tasks %}
+    <tr role="row">
+      <td role="cell" class="cell-wide"><strong>{{ t.title }}</strong>{% if with_company %}<span class="cell-sub"><a href="/crm/companies/{{ t.company_id }}">{{ t.company.name }}</a></span>{% endif %}</td>
+      <td role="cell" data-label="Due">{{ t.due_at|berlin }}{% if t.due_at < now %} <span class="badge badge-red">Overdue</span>{% endif %}</td>
+      <td role="cell" data-label="Type">{{ kind(t.is_simulated) }}</td>
+      <td role="cell" class="cell-wide"><button type="button" class="btn" id="task-{{ t.id }}" x-data="crmTask({{ t.id }})" @click="done()" :disabled="busy" aria-label="Mark as done: {{ t.title }}">{{ ui.icon("check", 16) }}<span>Done</span></button></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{%- endmacro %}

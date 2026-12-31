@@ -1,0 +1,136 @@
+{% import "_ui.html" as ui %}
+{# All texts of websites arrive cleaned and are escaped here. Never use |safe for them. #}
+{% from "partials/_evidence_macros.html" import address, quotation, check, statement %}
+{% macro jump(ref, what) -%}{% if ref %}<a class="fact-link" href="#{{ ref }}" data-fact>Evidence<span class="visually-hidden"> for: {{ what }}</span></a>{% endif %}{%- endmacro %}
+{% macro undo(d) -%}<button type="button" class="btn" id="undo-{{ d.key }}" data-decide="/decisions/{{ d.id }}/undo" data-key="{{ d.key }}">Undo<span class="visually-hidden"> the decision on {{ d.field }}: {{ d.value }}</span></button>{%- endmacro %}
+{% macro decision(f) -%}
+{% set d = f.decision %}
+{% if d and d.elsewhere %}<p class="muted">Decide about this number under &ldquo;People at the site&rdquo;.</p>
+{% elif d and d.made %}<div class="decision"><p><strong>{{ d.made.state }}</strong> by {{ d.made.by }} on {{ d.made.on }}.{% if d.made.replaced %} It replaced: {{ d.made.replaced }}.{% endif %}</p>{{ undo(d.made) }}</div>
+{% elif d %}<div class="decision">
+  {% if d.refused %}<p class="muted">{{ d.refused }} It cannot be accepted.</p>{% else %}{% if d.conflict %}<p>The company record says: {{ d.conflict }}. Accepting replaces it.</p>{% endif %}{% if d.look %}<p>Open the source and compare it: {{ d.look }}.</p>{% endif %}
+  <button type="button" class="btn btn-primary" id="accept-{{ d.key }}" data-decide="/facts/{{ d.key }}/accept" data-key="{{ d.key }}"{% if d.conflict %} data-conflict="{{ d.conflict }}" data-value="{{ f.value }}"{% endif %}>Accept<span class="visually-hidden"> {{ f.field }}: {{ f.value }}</span></button>{% endif %}
+  <button type="button" class="btn" id="reject-{{ d.key }}" data-decide="/facts/{{ d.key }}/reject" data-key="{{ d.key }}">Reject<span class="visually-hidden"> {{ f.field }}: {{ f.value }}</span></button>
+</div>{% endif %}
+{%- endmacro %}
+
+{% if problem %}
+<section class="data-view detail-section" id="proposed-research" aria-labelledby="sec-research"><div class="data-frame">
+  <div class="section-head"><h2 id="sec-research">Proposed research</h2></div>
+  <div class="section-empty"><div class="error-state" role="alert">{{ ui.icon("alert", 20) }}<div><strong>Research is not available.</strong><p>{{ problem|trim(".") }}. The company record above is not affected.</p></div></div></div>
+</div></section>
+{% elif not found %}
+<section class="data-view detail-section" id="proposed-research" aria-labelledby="sec-research"><div class="data-frame">
+  <div class="section-head"><h2 id="sec-research">Proposed research</h2></div>
+  <p class="section-empty">Not researched yet. Research reads the public pages of this company and proposes facts with their sources. It never changes the record.</p>
+</div></section>
+{% else %}
+<section class="data-view detail-section research-results" id="proposed-research" aria-labelledby="sec-research"><div class="data-frame">
+  <div class="section-head"><h2 id="sec-research" tabindex="-1">Proposed research{% if found.count %} <span class="section-count">{{ found.count }}</span>{% endif %}</h2><span class="badge badge-proposed">{{ ui.icon("file-search", 13) }}Proposed</span></div>
+  <div class="research-top">
+    <p>{{ found.summary }}{% if found.decided.accepted or found.decided.rejected %} <strong>{{ found.decided.accepted }} accepted, {{ found.decided.rejected }} rejected.</strong>{% endif %}</p>
+    {% if found.count %}<p class="muted">Open the evidence of a fact to accept or reject it, or select several facts and review them together. Only accepted facts enter the company record.</p>{% endif %}
+    {% if found.open %}<div class="research-actions"><button type="button" class="btn" id="pick-simple" data-pick-simple>Select facts without open questions</button><span class="small muted">Leaves out what is marked &ldquo;Check needed&rdquo;, differs from the record or cannot be accepted.</span></div>{% endif %}
+    {% for n in found.notices %}<div class="research-notice" role="note">{{ ui.icon("alert", 20) }}<div>{{ n }}</div></div>{% endfor %}
+    {% if found.check %}<p class="muted">Headcounts, people and buying signals were partly wrong in tests. Compare those marked &ldquo;Check needed&rdquo; with their source.</p>{% endif %}
+    {% for w in found.websites %}<p><strong>Possible website:</strong> {{ address(w.link, w.url) }} <span class="muted">{{ w.evidence }}. To use it, enter it in the company record.</span></p>{% endfor %}
+    {% if found.empty %}<p{% if found.failed %} class="research-error"{% endif %}><strong>{{ found.empty }}</strong></p>{% endif %}
+  </div>
+  {% if found.groups %}
+  <table class="data-table fixed-table evidence-table results-table" role="table" aria-labelledby="sec-research">
+    <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col" style="width:15%">Fact</th><th role="columnheader" scope="col" style="width:26%">Proposed value</th><th role="columnheader" scope="col" style="width:14%">Confidence</th><th role="columnheader" scope="col" style="width:14%">Date</th><th role="columnheader" scope="col" style="width:31%">Source</th></tr></thead>
+    <tbody role="rowgroup">
+    {% for g in found.groups %}
+      <tr role="row" class="group-row"><td role="cell" colspan="5" class="cell-wide"><h3>{{ g.title }}</h3></td></tr>
+      {% for f in g.facts %}
+      <tr role="row"{% if f.outdated %} class="is-outdated"{% endif %}>
+        <td role="cell" class="cell-wide">{% if f.decision and f.decision.refused is defined %}<label class="fact-pick"><input type="checkbox" data-pick="{{ f.decision.key }}"{% if f.decision.simple %} data-simple{% endif %}><strong>{{ f.field }}</strong><span class="visually-hidden">: select {{ f.value }} for review</span></label>{% else %}<strong>{{ f.field }}</strong>{% endif %}</td>
+        <td role="cell" class="cell-wide" data-label="Proposed value">
+          <span class="ev-value">{{ f.value }}</span>{% if f.sub %}<span class="cell-sub">{{ f.sub }}</span>{% endif %}
+          {% set made = f.decision and f.decision.made %}
+          {% if f.headcount or f.check or made %}<span class="chips">{% if made %}<span class="badge {{ "badge-count-person" if made.accepted else "badge-slate" }}">{{ ui.icon("circle-check" if made.accepted else "circle-slash", 13) }}{{ made.state }}</span>{% endif %}{% if f.headcount %}<span class="badge badge-count-{{ f.headcount.key }}">{{ ui.icon(f.headcount.icon, 13) }}{{ f.headcount.label }}</span>{% endif %}{% if f.check %}{{ check() }}{% endif %}</span>{% endif %}
+          {% if f.record %}<span class="cell-sub">{{ f.record }}</span>{% endif %}
+        </td>
+        <td role="cell" data-label="Confidence">{% if f.unknown or not f.confidence %}<span class="muted">None</span>{% else %}<span class="state conf-{{ f.level }}">{{ ui.icon(f.icon, 16) }}{{ f.confidence }}</span>{% endif %}</td>
+        <td role="cell" data-label="Date">{% if f.unknown %}<span class="muted">None</span>{% else %}{% if f.date == "Undated" and f.freshness %}{{ f.freshness }}{% else %}{{ f.date }}{% if f.freshness %}<span class="cell-sub">{{ f.freshness }}</span>{% endif %}{% endif %}{% endif %}</td>
+        <td role="cell" class="cell-wide" data-label="Source">
+          {% if f.statements or f.notes %}
+          <details class="excerpt" id="{{ f.ref }}">
+            <summary><span>{% if f.sources %}{{ f.sources[:2]|join(", ") }}{% if f.sources|length > 2 %} and {{ f.sources|length - 2 }} more{% endif %}{% else %}Why it is unknown{% endif %}</span> <span class="excerpt-toggle"><span class="when-closed">{{ "Evidence" if f.statements else "Show" }}</span><span class="when-open">Hide</span><span class="visually-hidden"> for {{ f.field }}: {{ f.value }}</span>{{ ui.icon("chevron-down", 14) }}</span></summary>
+            {% if f.contested %}<h4>Sources disagree</h4><p>{{ f.disagreement }} Not used for eligibility or score.</p>{% endif %}
+            {% for i in f.statements %}
+            {{ statement(i) }}
+            {% endfor %}
+            {% if f.confidence and not f.contested %}<p><strong>{{ f.confidence }} confidence:</strong> {{ f.why }}</p>{% endif %}
+            {% for n in f.notes %}<p>{{ n }}</p>{% endfor %}
+            {{ decision(f) }}
+          </details>
+          {% else %}<span class="muted">{{ "No statement was found." if f.unknown else "No source is stored." }}</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    {% endfor %}
+    </tbody></table>
+  {% endif %}
+  <div class="pick-bar" id="review-bar" data-limit="{{ max_review }}" hidden><strong class="pick-count" aria-live="polite" data-pick-count></strong><button type="button" class="btn btn-primary" id="review-open" data-review-open>Review selected</button><button type="button" class="btn" data-pick-none>Clear</button></div>
+  <div class="results-foot">
+    {% if found.unknown %}<p><strong>Unknown:</strong> {{ found.unknown|join(", ") }}. <span class="muted">Not found on {{ found.pages_read }} read, which does not mean that it does not exist.</span></p>{% endif %}
+    {% if found.earlier_decisions %}
+    <details class="fold" id="earlier-decisions"><summary>Your decisions on facts no longer listed above ({{ found.earlier_decisions|length }}){{ ui.icon("chevron-down", 14) }}</summary>
+      <p class="muted">Rejected facts are not used for score and ranking. An accepted fact stays in the company record until you undo it.</p>
+      <ul>{% for d in found.earlier_decisions %}<li><strong>{{ d.state }}: {{ d.field }}, {{ d.value }}</strong>{% if d.quote %}<blockquote class="quote">{{ d.quote }}</blockquote>{% endif %}<p class="small">{{ address(d.link, d.url) }}, decided by {{ d.by }} on {{ d.on }}</p>{{ undo(d) }}</li>{% endfor %}</ul>
+    </details>{% endif %}
+    {% if found.history %}
+    <details class="fold" id="decision-history"><summary>Decision history ({{ found.history|length }}){{ ui.icon("chevron-down", 14) }}</summary>
+      <p class="muted">Every decision about this company, newest first. An undone decision stays in this list.</p>
+      <ul>{% for d in found.history %}<li><strong>{{ d.state }}: {{ d.field }}, {{ d.value }}</strong>{% if d.undone %} <span class="badge badge-slate">Undone</span>{% endif %}
+        <p class="small">{{ d.state }} by {{ d.by }} on {{ d.at }}{% if d.together %}, in a review of {{ d.together }} facts{% endif %}.{% if d.replaced %} It replaced: {{ d.replaced }}.{% endif %}{% if d.to_compare %} To compare at that time: {{ d.to_compare }}.{% endif %}{% if d.undone %} Undone by {{ d.undone_by }} on {{ d.undone_at }}.{% endif %}</p>
+        <p class="small">{{ address(d.link, d.url) }}{% if d.date %} <span class="muted">Statement: {{ d.date }}</span>{% endif %}</p></li>{% endfor %}</ul>
+    </details>{% endif %}
+    {% if found.rejected %}
+    <details class="fold"><summary>Rejected claims ({{ found.rejected|length }}){{ ui.icon("chevron-down", 14) }}</summary>
+      <p class="muted">Statements the checks did not accept. They are not used. Look here if something you know is missing.</p>
+      <ul>{% for r in found.rejected %}<li><strong>{{ r.field }}:</strong> {{ r.value or "no value" }}<p>Rejected because: {{ r.reason }}</p>{{ quotation(r) }}<p class="small">{{ address(r.link, r.url, r.title) }}{% if r.page %}, page {{ r.page }}{% endif %}</p></li>{% endfor %}</ul>
+    </details>{% endif %}
+    {% if found.pages %}
+    <details class="fold"><summary>Pages and sources ({{ found.pages|length }}){{ ui.icon("chevron-down", 14) }}</summary>
+      <ul>{% for p in found.pages %}<li>{{ address(p.link, p.url, p.title) }}<p class="small muted">{{ p.source }}, {{ p.seen }}: {{ p.status }}{% if p.reason %} ({{ p.reason }}){% endif %}</p></li>{% endfor %}</ul>
+    </details>{% endif %}
+  </div>
+</div></section>
+
+<section class="data-view detail-section research-results" id="proposed-score" aria-labelledby="sec-score"><div class="data-frame">
+  <div class="section-head"><h2 id="sec-score" tabindex="-1">Proposed score</h2>{% if score %}<span class="badge badge-prospect-{{ score.state }}">{{ ui.icon({"icp_match": "circle-check", "estimated_fit": "circle-approx", "excluded": "circle-slash"}.get(score.state, "circle-dashed"), 13) }}{{ score.label }}</span>{% endif %}</div>
+  {% if score_problem %}<div class="section-empty"><div class="error-state" role="alert">{{ ui.icon("alert", 20) }}<div><strong>No score can be calculated.</strong><p>{{ score_problem|trim(".") }}.</p></div></div></div>
+  {% elif not score %}<p class="section-empty">No score yet.</p>
+  {% else %}
+  <div class="research-top">
+    <p>{{ score.meaning }}{% if score.by_sources %} Here &ldquo;confirmed&rdquo; means that sources say so. No person has confirmed the headcount.{% endif %}</p>
+    {% if score.excluded %}<p><strong>No points, because the company is excluded.</strong></p>
+    {% elif score.level %}<p class="score-line"><strong>{{ score.total }}</strong> of 100, {{ score.level }}. Up to {{ score.possible }} possible.</p>
+    {% else %}<p class="score-line"><strong>{{ score.total }}</strong> points so far, up to {{ score.possible }} possible. No level and no rank while something is open.</p>{% endif %}
+    <ul class="criteria">{% for c in score.criteria %}
+      <li class="criterion {{ {"confirmed": "is-confirmed", "estimated": "is-estimated", "negative": "is-against"}.get(c.state, "is-open") }}">{{ ui.icon({"confirmed": "circle-check", "estimated": "circle-approx", "negative": "alert"}.get(c.state, "circle-dashed"), 16) }}<div><strong>{{ c.label }}, {{ {"confirmed": "met", "estimated": "met by an estimate", "negative": "not met"}.get(c.state, "open") }}:</strong> {{ c.text }} {{ jump(c.ref, c.label) }}
+        {% for e in c.evidence %}{{ quotation(e) }}<p class="small">{{ address(e.link, e.url) }}, {{ e.date }}</p>{% endfor %}
+        {% for h in c.hints %}<p class="small">{{ h.text }}{% if h.source %} {{ address(h.source.link, h.source.url) }}, {{ h.source.date }}{% endif %} {{ jump(h.ref, h.text) }}</p>{% endfor %}</div></li>
+    {% endfor %}</ul>
+  </div>
+  {% if score.components %}
+  <table class="data-table fixed-table evidence-table results-table" role="table" aria-labelledby="sec-score">
+    <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col" style="width:26%">Component</th><th role="columnheader" scope="col" class="num" style="width:12%">Points</th><th role="columnheader" scope="col" class="num" style="width:12%">Maximum</th><th role="columnheader" scope="col" style="width:50%">Because</th></tr></thead>
+    <tbody role="rowgroup">
+    {% for c in score.components %}
+      <tr role="row"><td role="cell" class="cell-wide"><strong>{{ c.label }}</strong></td><td role="cell" class="num" data-label="Points" data-points>{{ c.points }}</td><td role="cell" class="num" data-label="Maximum">{{ c.maximum }}</td>
+        <td role="cell" class="cell-wide" data-label="Because">{% for f in c.facts %}<div class="because">{{ f.text }} {{ jump(f.ref, f.text) }}{% if f.check %} {{ check() }}{% endif %}</div>{% else %}<span class="muted">{{ c.none }}</span>{% endfor %}</td></tr>
+    {% endfor %}
+      <tr role="row" class="sum-row"><td role="cell" class="cell-wide"><strong>Total</strong></td><td role="cell" class="num" data-label="Points" data-total><strong>{{ score.sum }}</strong></td><td role="cell" class="num" data-label="Maximum">100</td><td role="cell" class="cell-wide"></td></tr>
+    </tbody></table>
+  {% endif %}
+  <div class="results-foot">
+    {% if score.missing %}<div><strong>What is missing</strong><ul class="plain">{% for m in score.missing %}<li>{{ m.text }} <span class="muted">{{ m.where }}.</span></li>{% endfor %}</ul></div>{% endif %}
+    {% if score.notes %}<div><strong>Notes</strong><ul class="plain">{% for n in score.notes %}<li>{{ n.text|trim(".") }}. {{ jump(n.ref, n.text) }}</li>{% endfor %}</ul></div>{% endif %}
+    <p class="small muted">Calculated for {{ score.day }} by rules version {{ score.rules_version }}. No AI gives points, and the lead score of the company record is not changed.</p>
+  </div>
+  {% endif %}
+</div></section>
+{% endif %}

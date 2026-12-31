@@ -1,0 +1,92 @@
+default_target_industries:
+  - technology
+  - professional_services
+  - finance_insurance
+  - media
+  - pharma
+  - industrial
+  - manufacturing
+  - logistics
+  - healthcare
+  - it_services
+industries:
+  - key: manufacturing
+    label_en: Manufacturing
+    label_de: Fertigung
+    description: Production companies and plants with on-site canteens or shift operations.
+    discovery_hints:
+      - industrial parks
+      - production plants
+      - shift schedules
+  - key: logistics
+    label_en: Logistics
+    label_de: Logistik
+    description: Warehouses, distribution centres and transport operators with shift and 24/7 teams.
+    discovery_hints:
+      - logistics parks
+      - distribution centres
+      - warehouse hubs
+  - key: healthcare
+    label_en: Healthcare
+    label_de: Gesundheitswesen
+    description: Hospitals, clinics and care facilities with staff catering needs.
+    discovery_hints:
+      - hospitals
+      - clinics
+      - care homes
+  - key: it_services
+    label_en: IT Services
+    label_de: IT-Dienstleistungen
+    description: Software companies and IT consultancies with office-based teams.
+    discovery_hints:
+      - software campuses
+      - tech parks
+      - IT consultancies
+  - key: professional_services
+    label_en: Professional Services
+    label_de: Unternehmensberatung
+    description: Consulting, legal, engineering and other knowledge-intensive offices.
+    discovery_hints:
+      - consulting firms
+      - engineering offices
+      - law firms
+  - key: finance_insurance
+    label_en: Finance & Insurance
+    label_de: Finanzen & Versicherungen
+    description: Banks, insurers and financial back offices with large office populations.
+    discovery_hints:
+      - bank branches
+      - insurance headquarters
+      - shared service centres
+  - key: technology
+    label_en: Technology
+    label_de: Technologie
+    description: Software, platform and hardware companies with large office-based teams.
+    discovery_hints:
+      - tech campuses
+      - software headquarters
+      - scale-up offices
+  - key: media
+    label_en: Media
+    label_de: Medien
+    description: Publishers, broadcasters, agencies and digital media companies.
+    discovery_hints:
+      - publishing houses
+      - media agencies
+      - production studios
+  - key: pharma
+    label_en: Pharma
+    label_de: Pharma
+    description: Pharmaceutical, biotech and medtech companies with on-site research and office staff.
+    discovery_hints:
+      - pharma sites
+      - biotech campuses
+      - medtech headquarters
+  - key: industrial
+    label_en: Industrial
+    label_de: Industrie
+    description: Industrial and engineering companies with large on-site workforces.
+    discovery_hints:
+      - industrial sites
+      - engineering plants
+      - technical campuses

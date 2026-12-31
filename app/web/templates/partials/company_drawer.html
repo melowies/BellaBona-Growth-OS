@@ -1,0 +1,44 @@
+{% import "_ui.html" as ui %}
+<div>
+  <h3 style="font-size:18px; margin-bottom:4px">{{ company.name }}</h3>
+  <p class="muted">{{ industry_labels.get(company.industry, company.industry|plain) if company.industry != 'unknown' else 'Industry not known' }} &middot; {{ company.city if company.city and company.city != 'Unknown' else 'Town not known' }}</p>
+  <div class="chips" style="margin-top:12px">
+    {% if evaluation.is_excluded %}<span class="badge badge-slate">Excluded by discovery</span>{% else %}<span class="badge">{{ stage_labels.get(evaluation.stage.value, evaluation.stage.value) }}</span>{% endif %}
+    {% if company.is_simulated %}{{ ui.status_badge("simulated") }}{% else %}{{ ui.status_badge(company.verification_status.value, verification_labels.get(company.verification_status.value, "")) }}{% endif %}
+    {% if company.lead_score %}<span class="badge badge-{{ company.lead_score.tier.value }}">Score {{ company.lead_score.score|round|int }}</span>{% else %}{{ ui.not_known("Lead scoring has not run for this company.", "Not scored") }}{% endif %}
+  </div>
+</div>
+<section class="drawer-section">
+  <h3>Profile</h3>
+  <dl class="kv">
+    <dt>Website</dt><dd>{% if company.website %}{{ ui.source_link(company.website) }}{% else %}{{ ui.not_known("No source names a website.") }}{% endif %}</dd>
+    <dt>Employees (company-wide)</dt><dd>{% if company.company_wide_employee_count is not none %}{{ "{:,}".format(company.company_wide_employee_count) }}{% else %}{{ ui.not_known("No source states a company-wide headcount.") }}{% endif %}</dd>
+    <dt>Employees (at a site)</dt><dd>{% if evaluation.site_counts %}{% for h in evaluation.site_counts %}<div class="criterion">{{ ui.icon({"verified": "circle-check", "estimated": "circle-approx"}.get(h.quality, "circle-dashed"), 16) }}<span>{{ h.count }} ({{ h.quality_label }})</span></div>{% endfor %}{% else %}{{ ui.not_known("No source states a headcount for one site.") }}{% endif %}</dd>
+    <dt>Canteen</dt><dd>{{ CANTEEN_LABELS.get(company.canteen_status.value) or ui.not_known("No source says whether there is a canteen.") }}</dd>
+    <dt>Source</dt><dd>{% if company.source_url %}{{ ui.source_link(company.source_url, source_name(company.source_url)) }}{% else %}{{ ui.not_known("The company was entered without a source.", "None recorded") }}{% endif %}</dd>
+  </dl>
+</section>
+<section class="drawer-section">
+  <h3>Qualification gates</h3>
+  <dl class="kv">
+    <dt>ICP fit</dt><dd>{{ evaluation.icp_label }}</dd>
+    {% if evaluation.is_excluded or not evaluation.has_evidence %}<dt>Reason</dt><dd>{% for label in evaluation.reason_labels %}<div>{{ label|readable }}</div>{% endfor %}</dd>{% endif %}
+    {{ ui.icp_states(evaluation) }}
+    <dt>Named buyer</dt><dd>{{ BUYER_GATE_LABELS.get(evaluation.decision_maker_gate, evaluation.decision_maker_gate|plain) }}</dd>
+    <dt>Genuine interest</dt><dd>{{ INTEREST_GATE_LABELS.get(evaluation.interest_gate, evaluation.interest_gate|plain) }}</dd>
+  </dl>
+</section>
+<section class="drawer-section">
+  <h3>Records</h3>
+  <dl class="kv">
+    <dt>Locations</dt><dd>{{ company.locations|length }}</dd>
+    <dt>Decision makers</dt><dd>{{ company.decision_makers|length }}</dd>
+    <dt>Evidence records</dt><dd>{{ company.research_evidence|length }}</dd>
+    <dt>Buying signals</dt><dd>{{ company.buying_signals|length }}</dd>
+  </dl>
+</section>
+<section class="drawer-section">
+  <h3>Research</h3>
+  <div hx-get="/partials/research/company/{{ company.id }}" hx-trigger="load"></div>
+</section>
+<a class="btn btn-primary" href="/companies/{{ company.id }}" style="justify-self:start">Open full record {{ ui.icon("arrow-right", 14) }}</a>

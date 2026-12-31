@@ -1,0 +1,6 @@
+{% if problem %}<p class="research-error" role="alert">{{ problem }}</p>
+{% else %}<div data-left="{{ left }}" data-count="{{ count }}">
+  <p x-show="!search">{% if names %}<strong>Next {{ names|length if names|length > 1 else "company" }}:</strong> {{ names|join(", ") }}.{% if without_website %} {{ without_website }} of them without a known website.{% endif %}{% else %}<strong>No company left to research in {{ city.name }}.</strong> Search for new companies first.{% endif %}</p>
+  <p x-show="search"><strong>The best {{ count if count > 1 else "company" }}</strong> after the search {{ "are" if count > 1 else "is" }} researched, new and known companies together.</p>
+  <p>{% if left %}{{ "{:,}".format(left) }} {{ "company" if left == 1 else "companies" }} in {{ city.name }} not researched yet. {% endif %}Research usually takes {{ time.text }}{% if not time.measured %} (from a test run, not yet measured here){% endif %}.</p>
+</div>{% endif %}

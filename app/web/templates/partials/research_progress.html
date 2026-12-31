@@ -1,0 +1,55 @@
+{% import "_ui.html" as ui %}
+<div class="stack" data-ask-again="{{ job.ask_again if job else 0 }}" data-active="{{ (job.active if job else false)|tojson }}" data-announce="{{ job.announce if job else '' }}">
+{% if problem %}
+  <div class="error-state" role="alert">{{ ui.icon("alert", 20) }}<div><strong>Research is not available.</strong><p>{{ problem }}. All other pages work as before.</p></div></div>
+{% elif not job %}
+  <section class="card card-body">{{ ui.empty_state("Nothing researched yet.", "Start with a city above, or choose companies in the list. Each result names its source and stays a proposal.", "evidence", [{"label": "Choose companies", "href": "/companies", "primary": True}]) }}</section>
+{% else %}
+  <section class="data-view detail-section" aria-labelledby="sec-job"><div class="data-frame">
+    <div class="section-head"><h2 id="sec-job" tabindex="-1">Job {{ job.id }}{% if job.city_name %}: {{ job.city_name }}{% endif %}</h2><span class="badge{% if job.state == 'finished' %} badge-green{% elif job.state in ('paused', 'pausing') %} badge-amber{% endif %}">{{ job.label }}</span></div>
+    <div class="research-top">
+      {% if job.message %}<p>{{ job.message }}{% if job.state == "searching" and job.city %} <a href="/discovery?city={{ job.city|urlencode }}">Follow the search</a>{% endif %}</p>{% endif %}
+      {% if job.finished %}{{ ui.progress(job.percent, "Companies finished") }}{% endif %}
+      <div class="research-actions">
+        <span>{% if job.finished %}<strong class="tabular">{{ job.finished }}</strong>{% endif %}{% if job.time_left %} <span class="muted">{{ job.time_left }}{% if job.time_is_projected %} (from a test run, not yet measured here){% endif %}</span>{% endif %}</span>
+        {% if job.controls %}<div class="research-actions" role="group" aria-label="Job controls">
+          {% if "pause" in job.controls %}<button type="button" class="btn" id="job-pause" data-control :disabled="busy" @click="control('/jobs/{{ job.id }}/pause')">{{ ui.icon("pause", 16) }}Pause</button>{% endif %}
+          {% if "resume" in job.controls %}<button type="button" class="btn btn-primary" id="job-resume" data-control :disabled="busy" @click="control('/jobs/{{ job.id }}/resume')">{{ ui.icon("play", 16) }}Resume</button>{% endif %}
+          <button type="button" class="btn" id="job-cancel" data-control :disabled="busy" @click="cancel({{ job.id }}, {{ (job.state == 'searching')|tojson }})">{{ ui.icon("x", 16) }}Cancel</button>
+        </div>{% endif %}
+      </div>
+      {% if job.notice %}<div class="research-notice" role="note">{{ ui.icon("alert", 20) }}<div><strong>{{ job.notice.title }}</strong> {{ job.notice.text }}{% if job.notice.command %} <code>{{ job.notice.command }}</code>{% endif %}</div></div>{% endif %}
+    </div>
+    {% if job.rows %}
+    <table class="data-table fixed-table" role="table" aria-labelledby="sec-job">
+      <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col" style="width:27%">Company</th><th role="columnheader" scope="col" style="width:18%">Step</th><th role="columnheader" scope="col" style="width:17%">State</th><th role="columnheader" scope="col" style="width:11%">Time</th><th role="columnheader" scope="col" style="width:27%">Result</th></tr></thead>
+      <tbody role="rowgroup">
+      {% for r in job.rows %}
+        <tr role="row">
+          <td role="cell" class="cell-wide"><a class="co-name" id="co-{{ r.id }}" href="/companies/{{ r.id }}">{{ r.name }}</a></td>
+          <td role="cell" data-label="Step">{{ r.stage }}</td>
+          <td role="cell" data-label="State"><span class="state state-{{ r.state }}">{{ ui.icon(r.icon, 16) }}{{ r.label }}</span></td>
+          <td role="cell" class="tabular" data-label="Time">{{ r.worked or "–" }}</td>
+          <td role="cell" class="cell-wide" data-label="Result">{% for line in r.lines %}<div>{{ line }}</div>{% else %}<span class="muted">Nothing yet</span>{% endfor %}
+            {% if r.code %}<details id="why-{{ r.id }}" class="small muted"><summary>Technical reason</summary>{{ r.code }}</details>{% endif %}
+            {% if r.retry %}<button type="button" class="text-link" id="retry-{{ r.id }}" :disabled="busy" @click="{% if r.retry_here %}control('/jobs/{{ job.id }}/companies/{{ r.id }}/retry'){% else %}bbResearch([{{ r.id }}], $el){% endif %}">Try again<span class="visually-hidden">: {{ r.name }}</span></button>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody></table>
+    {% endif %}
+  </div></section>
+  {% if earlier %}
+  <section class="data-view detail-section" aria-labelledby="sec-earlier"><div class="data-frame">
+    <div class="section-head"><h2 id="sec-earlier">Other jobs <span class="section-count">{{ earlier|length }}</span></h2></div>
+    <table class="data-table fixed-table" role="table" aria-labelledby="sec-earlier">
+      <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col" style="width:30%">Job</th><th role="columnheader" scope="col" style="width:26%">Started</th><th role="columnheader" scope="col" style="width:18%">State</th><th role="columnheader" scope="col" style="width:26%">Companies</th></tr></thead>
+      <tbody role="rowgroup">
+      {% for j in earlier %}
+        <tr role="row"><td role="cell" class="cell-wide"><a class="co-name" id="job-{{ j.id }}" href="/research?job={{ j.id }}">Job {{ j.id }}{% if j.city_name %}: {{ j.city_name }}{% endif %}</a></td>
+          <td role="cell" data-label="Started">{{ j.created_at|dt }}</td><td role="cell" data-label="State">{{ j.label }}</td><td role="cell" data-label="Companies">{{ j.result }}</td></tr>
+      {% endfor %}
+      </tbody></table>
+  </div></section>
+  {% endif %}
+{% endif %}
+</div>

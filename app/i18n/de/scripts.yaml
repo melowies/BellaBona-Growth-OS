@@ -1,0 +1,148 @@
+# Texts of static/js. The browser gets this file as it is.
+Loading: Wird geladen
+Confirm: Bestätigen
+Cancel: Abbrechen
+Switch: Wechseln
+"Switch the language now?": Sprache jetzt wechseln?
+"Reset interface preferences?": Auswahl zurücksetzen?
+This clears the saved campaign and language for this browser. No stored data is changed.: Die gespeicherte Kampagne und Sprache dieses Browsers werden gelöscht. Gespeicherte Daten ändern sich nicht.
+Reset: Zurücksetzen
+Saved. New texts start in this language.: Gespeichert. Neue Texte beginnen in dieser Sprache.
+The language could not be saved.: Die Sprache konnte nicht gespeichert werden.
+Data refreshed: Daten aktualisiert
+Refresh failed. Showing the last loaded data.: Aktualisieren fehlgeschlagen. Sie sehen die zuletzt geladenen Daten.
+Could not load company details.: Die Details zum Unternehmen konnten nicht geladen werden.
+"Table, scrollable": Tabelle, seitlich verschiebbar
+
+Stopped. The one in work is still finished.: Angehalten. Die laufende Anzeige wird
+  noch fertiggestellt.
+Sample figures entered. They are marked as sample figures.: Beispielzahlen eingetragen
+  und entsprechend gekennzeichnet.
+'{count} creatives exported to {folder}': '{count} Anzeigen nach {folder} exportiert'
+It is produced again.: Die Anzeige wird erneut erstellt.
+Approved.: Freigegeben.
+Rejected. It stays out of the export.: Abgelehnt. Die Anzeige wird beim Export ausgelassen.
+Figures saved.: Zahlen gespeichert.
+Started. The creatives appear in the library one after the other.: Gestartet. Die
+  Anzeigen erscheinen nacheinander in der Bibliothek.
+The application does not answer. Check that it is running.: Die Anwendung antwortet
+  nicht. Prüfen Sie, ob sie läuft.
+Something in the form is not valid. Check the numbers.: Eine Eingabe ist ungültig.
+  Prüfen Sie die Zahlen.
+"The request was refused ({n})": "Die Anfrage wurde abgelehnt ({n})"
+"This could not be loaded. Close the panel and try again.": "Das konnte nicht geladen werden. Schließen Sie das Fenster und versuchen Sie es erneut."
+"The next companies could not be loaded. Check the number of companies, or reload the page.": "Die nächsten Unternehmen konnten nicht geladen werden. Prüfen Sie die Anzahl oder laden Sie die Seite neu."
+"The research results could not be loaded. Reload the page to try again.": "Die Rechercheergebnisse konnten nicht geladen werden. Laden Sie die Seite neu."
+"Start research": "Recherche starten"
+"Review facts": "Angaben prüfen"
+"Replace what the company record says?": "Den Wert im Unternehmenseintrag ersetzen?"
+"Now: {old}. New: {new}. Undo brings the old value back.": "Jetzt: {old}. Neu: {new}. „Rückgängig“ stellt den alten Wert wieder her."
+"Replace": "Ersetzen"
+"Keep the record": "Eintrag behalten"
+"Accepted and copied to the company record": "Angenommen und in den Unternehmenseintrag übernommen"
+"Rejected. It is no longer used": "Abgelehnt. Die Angabe wird nicht mehr verwendet"
+"Decision undone": "Entscheidung zurückgenommen"
+"The page could not be brought up to date. Reload it.": "Die Seite konnte nicht aktualisiert werden. Laden Sie sie neu."
+"Every open fact needs a closer look. Select the facts one by one.": "Jede offene Angabe braucht einen genaueren Blick. Wählen Sie die Angaben einzeln."
+"1 fact selected": "1 Angabe gewählt"
+"{n} facts selected": "{n} Angaben gewählt"
+", the most for one review": ", mehr geht in einer Prüfung nicht"
+"Checking and accepting…": "Wird geprüft und angenommen…"
+"Rejecting…": "Wird abgelehnt…"
+"1 fact accepted": "1 Angabe angenommen"
+"{n} facts accepted": "{n} Angaben angenommen"
+"1 fact rejected": "1 Angabe abgelehnt"
+"{n} facts rejected": "{n} Angaben abgelehnt"
+", but the score could not be calculated again": ", aber der Score konnte nicht neu berechnet werden"
+"{n} left undecided:": "{n} nicht entschieden:"
+"Close": "Schließen"
+"1 score calculated again": "1 Score neu berechnet"
+"{n} scores calculated again": "{n} Scores neu berechnet"
+"Cancel this job?": "Diesen Auftrag abbrechen?"
+"Cancel job": "Auftrag abbrechen"
+"Keep the job": "Auftrag behalten"
+"The search for companies stops too. Companies saved so far are kept.": "Auch die Suche nach Unternehmen endet. Bisher gespeicherte Unternehmen bleiben."
+"Finished results are kept.": "Fertige Ergebnisse bleiben."
+"Keep them": "Behalten"
+"Written from templates. {reason}": "Aus Vorlagen geschrieben. {reason}"
+"Written from a template. {reason}": "Aus einer Vorlage geschrieben. {reason}"
+"Drafts written": "Entwürfe geschrieben"
+"Writing with the local model. This can take a minute.": "Das lokale Modell schreibt. Das kann eine Minute dauern."
+"Writing": "Wird geschrieben"
+"Writing one step": "Ein Schritt wird geschrieben"
+"Replace approved or edited drafts?": "Freigegebene oder bearbeitete Entwürfe ersetzen?"
+"All six {t_language} messages for this persona are written again and need a new approval. The old texts stay in the history.": "Alle sechs Nachrichten ({t_language}) für diese Rolle werden neu geschrieben und brauchen eine neue Freigabe. Die alten Texte bleiben im Verlauf."
+"Write again": "Neu schreiben"
+"Every company in this list has {t_language} drafts": "Jedes Unternehmen dieser Liste hat Entwürfe ({t_language})"
+"{n} of {m} companies could not be written": "Bei {n} von {m} Unternehmen konnten keine Entwürfe geschrieben werden"
+"Drafts written for 1 company": "Entwürfe für 1 Unternehmen geschrieben"
+"Drafts written for {n} companies": "Entwürfe für {n} Unternehmen geschrieben"
+"Writing {n} of {m}": "Schreibe {n} von {m}"
+"German": "Deutsch"
+"English": "Englisch"
+"Replace this text?": "Diesen Text ersetzen?"
+"The step is written again and needs a new approval. The old text stays in the history.": "Der Schritt wird neu geschrieben und braucht eine neue Freigabe. Der alte Text bleibt im Verlauf."
+"Step written again": "Schritt neu geschrieben"
+"Approved. It stays a draft and is not sent": "Freigegeben. Es bleibt ein Entwurf und wird nicht gesendet"
+"Rejected": "Abgelehnt"
+"Days saved": "Tage gespeichert"
+"Text saved. It needs a new approval": "Text gespeichert. Er braucht eine neue Freigabe"
+"Nothing was changed": "Nichts geändert"
+"This answer could not be processed. Try again.": "Diese Antwort konnte nicht verarbeitet werden. Versuchen Sie es erneut."
+"The recording cannot be read.": "Die Aufnahme kann nicht gelesen werden."
+"The call has ended.": "Der Anruf ist beendet."
+"Ready to start.": "Bereit."
+"Connecting.": "Verbindung wird aufgebaut."
+"The agent is speaking.": "Der Agent spricht."
+"Your turn. Speak now.": "Sie sind dran. Sprechen Sie jetzt."
+"The agent is thinking.": "Der Agent überlegt."
+"Your turn. Type your answer.": "Sie sind dran. Tippen Sie Ihre Antwort."
+"The microphone cannot be used. Allow it in the browser, or type your answers.": "Das Mikrofon kann nicht verwendet werden. Erlauben Sie es im Browser oder tippen Sie die Antworten."
+"The agent cannot be heard. Read its words below.": "Der Agent ist nicht zu hören. Lesen Sie seine Worte unten."
+"Nothing was understood. Say it again.": "Nichts verstanden. Sagen Sie es noch einmal."
+"Something in the form is not valid. Check dates and texts.": "Eine Eingabe ist ungültig. Prüfen Sie Datum und Text."
+"Saved. The next step is under open tasks.": "Gespeichert. Der nächste Schritt steht unter den offenen Aufgaben."
+"Task done.": "Aufgabe erledigt."
+"Queued": "Eingereiht"
+"Running": "Läuft"
+"Pausing": "Wird angehalten"
+"Paused": "Angehalten"
+"Cancelling": "Wird abgebrochen"
+"Cancelled": "Abgebrochen"
+"Completed": "Abgeschlossen"
+"Completed with errors": "Mit Fehlern abgeschlossen"
+"Failed": "Fehlgeschlagen"
+"Interrupted": "Unterbrochen"
+"No run": "Kein Lauf"
+"Partial": "Teilweise"
+"Not enabled": "Nicht aktiv"
+"Skipped": "Übersprungen"
+"Pending": "Ausstehend"
+"None selected": "Nichts gewählt"
+"All {n}": "Alle {n}"
+"{n} selected": "{n} gewählt"
+"Start search": "Suche starten"
+"Resume search": "Suche fortsetzen"
+"Pausing…": "Wird angehalten…"
+"Cancelling…": "Wird abgebrochen…"
+"Pause search": "Suche anhalten"
+"Select at least one industry.": "Wählen Sie mindestens eine Branche."
+"Cancel this search?": "Diese Suche abbrechen?"
+"Companies saved so far are kept. The run stops and can be repeated later.": "Bisher gespeicherte Unternehmen bleiben. Der Lauf endet und lässt sich später wiederholen."
+"Cancel search": "Suche abbrechen"
+"Run #{n}": "Lauf Nr. {n}"
+"No run yet": "Noch kein Lauf"
+"No search has been run for this city yet.": "Für diese Stadt wurde noch nicht gesucht."
+"No companies with reliable coordinates yet.": "Noch keine Unternehmen mit verlässlichen Koordinaten."
+"No companies saved yet.": "Noch keine Unternehmen gespeichert."
+"Industry not known": "Branche nicht bekannt"
+"Including excluded": "Mit ausgeschlossenen"
+" of ": " von "
+"{n} company": "{n} Unternehmen"
+"{n} companies": "{n} Unternehmen"
+"Showing {from} to {to} of {all}": "{from} bis {to} von {all}"
+"On site, verified": "Vor Ort, bestätigt"
+"On site, estimated": "Vor Ort, geschätzt"
+"On site, unsupported estimate": "Vor Ort, ungestützte Schätzung"
+"Only a map position is known, not an address.": "Nur eine Kartenposition ist bekannt, keine Anschrift."
+"No address or map position is recorded.": "Weder Anschrift noch Kartenposition erfasst."

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% import "partials/creative_parts.html" as parts %}
+{% block head_extra %}<link rel="stylesheet" href="{{ asset('css/crm.css') }}"><link rel="stylesheet" href="{{ asset('css/creative.css') }}"><script src="{{ asset('js/creative.js') }}"></script>{% endblock %}
+{% block content %}
+<div id="creative-detail-live" class="stack company-page crm-page creative-page"{% if c.state not in ('done', 'failed') %} hx-get="{{ request_path }}" hx-select="#creative-detail-live" hx-swap="outerHTML" hx-trigger="every 4s"{% endif %}>
+  <div class="creative-steps"><a class="breadcrumb-back" href="/creative">{{ ui.icon("arrow-right", 14, "flip") }}<span>Back to the library</span></a>
+    <span>{% if previous_id %}<a class="btn" href="/creative/{{ previous_id }}">{{ ui.icon("chevron-left", 16) }}<span>Previous</span></a>{% endif %}{% if next_id %}<a class="btn" href="/creative/{{ next_id }}"><span>Next</span>{{ ui.icon("chevron-right", 16) }}</a>{% endif %}</span></div>
+  <div class="page-head"><div><h2 lang="{{ c.language }}">{{ c.headline }}</h2><p>{{ _(c.angle) }}, {{ _(c.hook) }}, {{ _(c.persona) }}</p></div>
+    <div class="chips"><span class="badge">{{ _(c.format) }}</span><span class="badge">{{ LANGUAGES[c.language] }}</span>{% if c.state == "done" %}<span class="badge{% if c.status == 'approved' %} badge-green{% elif c.status == 'rejected' %} badge-red{% endif %}">{{ _(c.decision) }}</span>{% else %}<span class="badge{% if c.state == 'failed' %} badge-red{% endif %}">{{ _(c.state_label) }}</span>{% endif %}</div></div>
+
+  {% if c.state == "failed" %}<div class="honest" role="alert">{{ ui.icon("alert", 16) }}<span>{{ _(c.error) }} <button type="button" class="btn" x-data="creativeAction('/assets/{{ c.id }}/retry', {}, 'It is produced again.')" @click="run()" :disabled="busy">Produce again</button></span></div>{% endif %}
+
+  <div class="creative-detail">
+    <div class="creative-files">{% for f in c.files %}
+      {% if f.kind == "video" %}<video controls loop playsinline preload="metadata" src="{{ parts.url(c, f) }}" width="{{ f.width }}" height="{{ f.height }}"></video>
+      {% elif f.name.endswith((".png", ".jpg")) and f.kind != "cover" %}<a href="{{ parts.url(c, f) }}" target="_blank" rel="noopener"><img src="{{ parts.url(c, f) }}" width="{{ f.width }}" height="{{ f.height }}" alt="{{ f.name }}" loading="lazy"></a>{% endif %}
+      {% else %}<p class="section-empty">There are no files yet.</p>{% endfor %}</div>
+
+    <div class="stack">
+      {% if c.state == "done" %}<section class="card detail-card" aria-labelledby="sec-decision"><h2 id="sec-decision">Decision</h2>
+        <div class="research-actions"><button type="button" class="btn btn-primary" x-data="creativeAction('/assets/{{ c.id }}/decision', { approved: true }, 'Approved.')" @click="run()" :disabled="busy{% if not c.passed %} || true{% endif %}">Approve</button>
+        <button type="button" class="btn" x-data="creativeAction('/assets/{{ c.id }}/decision', { approved: false }, 'Rejected. It stays out of the export.')" @click="run()" :disabled="busy">Reject</button></div>
+        <p class="muted small">Approving publishes nothing. It marks the creative as ready for the advertising account.</p></section>{% endif %}
+
+      <section class="card detail-card" aria-labelledby="sec-text"><h2 id="sec-text">Text</h2>
+        <dl class="kv" >
+          <dt>Text of the advert</dt><dd lang="{{ c.language }}">{{ c.text.primary_text }}</dd>
+          <dt>Advert headline</dt><dd lang="{{ c.language }}">{{ c.text.ad_headline }}</dd>
+          <dt>Line below the headline</dt><dd lang="{{ c.language }}">{{ c.text.subline }}</dd>
+          <dt>Facts</dt><dd lang="{{ c.language }}">{% for f in c.text.facts or [] %}<strong>{{ f.title }}.</strong> {{ f.text }}{% if not loop.last %}<br>{% endif %}{% endfor %}</dd>
+          <dt>Written by</dt><dd>{% if c.copy_source == "model" %}The local model, checked against the offer facts{% elif c.copy_source %}Prepared text from the angle library{% if c.copy_note %}<span class="cell-sub">{{ _(c.copy_note) }}</span>{% endif %}{% else %}Not written yet{% endif %}</dd>
+          {% if angle %}<dt>Idea</dt><dd lang="{{ c.language }}">{{ angle.scenario }}</dd>{% endif %}
+        </dl></section>
+
+      {% if c.checks %}<section class="card detail-card" aria-labelledby="sec-checks"><h2 id="sec-checks">Checks</h2>
+        <ul class="creative-checks">{% for k in c.checks %}<li class="{{ 'is-ok' if k.ok else 'is-bad' }}">{{ ui.icon("circle-check" if k.ok else "circle-slash", 18) }}<span><strong>{{ _(k.name) }}</strong><span class="cell-sub">{{ _(k.detail) }}</span></span></li>{% endfor %}</ul></section>{% endif %}
+
+      {% if c.state == "done" %}<section class="card detail-card" aria-labelledby="sec-figures"><h2 id="sec-figures">Test figures {% if c.figures_simulated and c.impressions is not none %}<span class="badge badge-simulated">Sample figures</span>{% endif %}</h2>
+        <form class="crm-form" x-data="creativeForm('/assets/{{ c.id }}/figures', '{{ c.language }}')" @submit.prevent="send($el)">
+          <div class="creative-three">{% for key, label in (("impressions", "Impressions"), ("clicks", "Clicks"), ("leads", "Leads")) %}<label class="field" for="g-{{ key }}">{{ _(label) }}<input class="input" type="number" min="0" id="g-{{ key }}" name="{{ key }}" value="{{ c[key] if c[key] is not none else '' }}" required></label>{% endfor %}</div>
+          <label class="check"><input type="checkbox" name="is_simulated"{% if c.figures_simulated or c.impressions is none %} checked{% endif %}><span>Sample figures, not from a real campaign</span></label>
+          <p class="research-error" role="alert" x-show="error" x-text="error" x-cloak></p>
+          <div class="research-actions"><button type="submit" class="btn" :disabled="busy">Save the figures</button></div>
+        </form></section>{% endif %}
+
+      {% if c.files %}<section class="card detail-card" aria-labelledby="sec-files"><h2 id="sec-files">Files</h2>
+        <ul class="creative-downloads">{% for f in c.files %}<li><a href="{{ parts.url(c, f) }}" download="{{ f.name }}">{{ f.name }}</a><span class="cell-sub">{{ f.width }} x {{ f.height }}, {{ (f.bytes / 1024)|number }} KB, {{ f.networks|join(", ") }}</span></li>{% endfor %}</ul></section>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

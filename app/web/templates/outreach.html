@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block head_extra %}<script src="{{ asset('js/outreach.js') }}"></script>{% endblock %}
+{% block content %}
+<div class="stack outreach-page">
+  <div class="page-head">
+    <div>
+      <h2>Outreach</h2>
+      <p>Email and LinkedIn drafts in German or English, written from facts a person accepted. Everything stays a draft: this application cannot send messages.</p>
+    </div>
+  </div>
+  <div id="outreach-view">{% include "partials/outreach_view.html" %}</div>
+</div>
+{% endblock %}

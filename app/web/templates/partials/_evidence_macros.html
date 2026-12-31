@@ -1,0 +1,24 @@
+{% import "_ui.html" as ui %}
+{# Evidence of a proposed fact, the same in the table and in the review. All texts of websites are escaped here. #}
+{% macro address(link, url, title="") -%}
+{% if link %}<a class="source-link" href="{{ link.href }}" target="_blank" rel="noopener noreferrer">{% if title %}{{ title }}, {% endif %}{{ link.site }}{{ ui.icon("external", 12) }}<span class="visually-hidden"> (opens in a new tab)</span></a>{% else %}{% if title %}{{ title }}{% endif %}{% if url %} <span class="muted">{{ url|truncate(200, True) }}</span>{% endif %}{% endif %}
+{%- endmacro %}
+{% macro quotation(item) -%}
+{% if item.short %}<blockquote class="quote">{{ item.short|verbatim }}</blockquote><details class="quote-all"><summary>Show all</summary><blockquote class="quote">{{ item.quote|verbatim }}</blockquote></details>
+{% elif item.quote %}<blockquote class="quote">{{ item.quote|verbatim }}</blockquote>
+{% else %}<p class="muted">No quotation is stored for this source.</p>{% endif %}
+{%- endmacro %}
+{% macro check() -%}<span class="badge badge-amber" title="Statements of this kind were partly wrong in tests. Compare it with the source before you use it.">{{ ui.icon("alert", 13) }}Check needed</span>{%- endmacro %}
+{% macro statement(i) -%}
+<div class="evidence-item">
+  {% if i.role %}<p class="evidence-role">{{ i.role }}{% if i.value %}: {{ i.value }}{% endif %}</p>{% endif %}
+  {{ quotation(i) }}
+  <dl>
+    <dt>Page</dt><dd>{{ address(i.link, i.url, i.title) }}{% if i.page %}, page {{ i.page }}{% endif %}</dd>
+    <dt>Date of the statement</dt><dd>{% if i.date == "Undated" and i.state %}{{ i.state }}{% else %}{{ i.date }}{% if i.state %} ({{ i.state|lower }}){% endif %}{% endif %}</dd>
+    {% if i.seen %}<dt>Retrieved</dt><dd>{{ i.seen }}</dd>{% endif %}
+    {% if i.scope %}<dt>Applies to</dt><dd>{{ i.scope }}</dd>{% endif %}
+    <dt>Method</dt><dd>{{ i.method }}</dd>
+  </dl>
+</div>
+{%- endmacro %}

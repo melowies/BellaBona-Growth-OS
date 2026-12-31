@@ -1,0 +1,29 @@
+{% import "_ui.html" as ui %}
+{% from "partials/_evidence_macros.html" import address, quotation, check, statement %}
+{% set n = facts|length %}
+<div class="stack review-panel" data-review="{{ company_id }}">
+{% if problem %}<div class="error-state" role="alert">{{ ui.icon("alert", 20) }}<div><strong>Research is not available.</strong><p>{{ problem|trim(".") }}.</p></div></div>
+{% elif not selected %}<p>No facts are selected.</p>
+{% elif not facts %}<p>None of the selected facts is open any more. Close this panel and reload the page.</p>
+{% else %}
+  <p>Compare each fact with its quotation. Accepting copies it to the company record, and you can undo every decision.</p>
+  {% if gone %}<p>{{ gone }} selected {{ "fact is" if gone == 1 else "facts are" }} no longer open and left out.</p>{% endif %}
+  <ul class="fact-review">{% for f in facts %}
+    <li data-review-key="{{ f.decision.key }}"{% if f.decision.left_out %} data-left-out{% endif %}>
+      <h3>{{ f.field }}: {{ f.value }}</h3>
+      {% if f.sub %}<p class="small muted">{{ f.sub }}</p>{% endif %}
+      {% if f.headcount or f.check %}<p class="chips">{% if f.headcount %}<span class="badge badge-count-{{ f.headcount.key }}">{{ ui.icon(f.headcount.icon, 13) }}{{ f.headcount.label }}</span>{% endif %}{% if f.check %}{{ check() }}{% endif %}</p>{% endif %}
+      {% if f.decision.left_out %}<p class="review-out">{{ ui.icon("alert", 16) }}<span><strong>Will not be accepted here.</strong> {{ f.decision.left_out }}</span></p>{% endif %}
+      {% if f.contested %}<p>{{ f.disagreement }}</p>{% endif %}
+      {% for i in f.statements %}{{ statement(i) }}{% endfor %}
+      {% if f.confidence and not f.contested %}<p class="small"><strong>{{ f.confidence }} confidence:</strong> {{ f.why }}</p>{% endif %}
+      {% for x in f.notes %}<p class="small">{{ x }}</p>{% endfor %}
+    </li>{% endfor %}</ul>
+{% endif %}
+  <div class="review-result" role="status" data-review-result></div>
+  <div class="research-actions review-actions">
+    {% if facts and acceptable %}<button type="button" class="btn btn-primary" data-review-do="accept">{{ "Accept 1 fact" if acceptable == 1 else "Accept %d facts"|format(acceptable) }}</button>{% endif %}
+    {% if facts %}<button type="button" class="btn" data-review-do="reject">{{ "Reject 1 fact" if n == 1 else "Reject all %d facts"|format(n) }}</button>{% endif %}
+    <button type="button" class="btn" @click="$store.drawer.close()" data-review-close>{{ "Cancel" if facts else "Close" }}</button>
+  </div>
+</div>

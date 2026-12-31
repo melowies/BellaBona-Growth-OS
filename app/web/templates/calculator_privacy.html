@@ -1,0 +1,103 @@
+{% macro need(value, label) %}{% if value %}{{ value }}{% else %}<mark>[{{ label }}]</mark>{% endif %}{% endmacro -%}
+{% macro imprint(heading, basis, note, labels) -%}
+<h1>{{ heading }}</h1>
+<p>{{ basis }}</p>
+<p>{{ need(c.controller_name, labels[0]) }}<br>{% if c.controller_address or c.established_in_germany %}{{ need(c.controller_address, labels[1]) }}<br>{% endif %}{{ need(c.controller_email, labels[2]) }}</p>
+<p>{{ note }}</p>
+{%- endmacro -%}
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Impressum und Datenschutzhinweise / Legal notice and privacy notice</title>
+<style>{{ css|safe }}
+.text { max-width: 46em; padding: 32px 20px 56px; margin: 0 auto; }
+.text h1 { font-size: 34px; margin: 0 0 8px; } .text h2 { font-size: 22px; margin: 28px 0 8px; }
+.text hr { border: 0; border-top: 1px solid var(--line); margin: 48px 0; }
+</style>
+</head>
+<body>
+<div class="notice"><div class="wrap">Eigenständige Demo im Rahmen einer Bewerbungs-Fallstudie, keine offizielle Seite von Bella&amp;Bona. / Independent recruitment case study demo, not an official Bella&amp;Bona page.</div></div>
+<div class="text">
+<p><a href="./">← Zum Rechner</a> · <a href="#en">English</a></p>
+{{ imprint("Impressum", "Angaben nach § 18 Abs. 1 MStV.", "Eigenständige Demo im Rahmen einer Bewerbungs-Fallstudie, keine offizielle Seite von Bella&Bona.", ["Name", "Postanschrift", "E-Mail-Adresse"]) }}
+<hr>
+<h1>Datenschutzhinweise zum Rechner für Essenszuschüsse</h1>
+{% if c.demo_only %}<h2>1. Wer ist verantwortlich?</h2>
+<p>{{ need(c.controller_name, "Name") }}, {% if c.controller_address or c.established_in_germany %}{{ need(c.controller_address, "Postanschrift") }}, {% endif %}{{ need(c.controller_email, "E-Mail-Adresse") }}.<br>Diese Seite ist eine eigenständige Demo im Rahmen einer Bewerbungs-Fallstudie. Sie ist keine offizielle Seite von Bella&amp;Bona.</p>
+<h2>2. Nur erfundene Testdaten</h2>
+<p><strong>Bitte geben Sie keine echten Daten ein</strong>, weder über sich noch über andere. Die Berechnung läuft in Ihrem Browser. Wenn Sie das Formular absenden, werden der eingegebene Name, das Unternehmen, die E-Mail-Adresse, die Zahl der Mitarbeitenden, die Berechnung und der Zeitpunkt gespeichert. Angenommen werden nur E-Mail-Adressen bei example.com, example.org, example.net oder mit der Endung .test, .example, .invalid.</p>
+<p>Die Einträge liegen in einer Datenbank bei Cloudflare, die auf die Europäische Union beschränkt ist. Sie werden in ein Demo-CRM auf einem Computer der verantwortlichen Person übertragen, dort als Test mit einer Aufgabe gespeichert und danach bei Cloudflare gelöscht. Cloudflare kann gelöschte Datenbankstände noch bis zu 7 Tage lang wiederherstellen. Die Seite setzt keine Cookies, speichert nichts auf Ihrem Gerät, zählt keine Besuche und lädt nichts von anderen Anbietern. Es wird keine E-Mail verschickt.</p>
+<h2>3. Hosting</h2>
+<p>Die Seite läuft bei Cloudflare, Inc., 101 Townsend Street, San Francisco, CA 94107, USA. Cloudflare verarbeitet technisch notwendige Daten wie Ihre IP-Adresse, den Zeitpunkt und die aufgerufene Seite, um die Seite auszuliefern und zu schützen (berechtigtes Interesse, Art. 6 Abs. 1 Buchst. f DSGVO). Die Demo selbst speichert keine IP-Adresse. Dabei können Daten in die USA gelangen; Cloudflare ist nach dem EU-US Data Privacy Framework zertifiziert, und sein Vertrag zur Auftragsverarbeitung enthält die Standardvertragsklauseln der EU.</p>
+<h2>4. Speicherdauer und Rechte</h2>
+<p>Die Einträge werden nach der Übertragung bei Cloudflare gelöscht. Spätestens am {{ c.delete_by.strftime("%d.%m.%Y") }} werden alle Einträge gelöscht und das Formular geschlossen. Haben Sie doch echte Daten eingegeben, schreiben Sie uns, dann werden sie früher gelöscht. Sie haben das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung und Widerspruch und können sich bei einer Datenschutzbehörde beschweren. Kontakt: {{ need(c.controller_email, "E-Mail-Adresse") }}.</p>
+<p>Stand: {{ need(c.approved_on, "Datum der Freigabe") }}</p>
+<hr>
+<div lang="en" id="en">
+{{ imprint("Legal notice", "Information under § 18(1) of the German Interstate Media Treaty (MStV).", "Independent recruitment case study demo, not an official Bella&Bona page.", ["name", "postal address", "email address"]) }}
+<hr>
+<h1>Privacy notice for the meal subsidy calculator</h1>
+<h2>1. Who is responsible?</h2>
+<p>{{ need(c.controller_name, "name") }}, {% if c.controller_address or c.established_in_germany %}{{ need(c.controller_address, "postal address") }}, {% endif %}{{ need(c.controller_email, "email address") }}.<br>This page is an independent recruitment case study demo. It is not an official Bella&amp;Bona page.</p>
+<h2>2. Fictional test data only</h2>
+<p><strong>Please do not enter real data</strong>, neither about yourself nor about anyone else. The calculation runs in your browser. If you send the form, the name, company, email address and number of employees you typed, the calculation and the time are stored. Only email addresses at example.com, example.org, example.net or ending in .test, .example, .invalid are accepted.</p>
+<p>The entries are held in a database at Cloudflare that is restricted to the European Union. They are transferred to a demo CRM on a computer of the person responsible, stored there as a test with a task, and then deleted at Cloudflare. Cloudflare can still restore deleted database states for up to 7 days. The page sets no cookies, stores nothing on your device, counts no visits and loads nothing from other providers. No email is sent.</p>
+<h2>3. Hosting</h2>
+<p>The page runs at Cloudflare, Inc., 101 Townsend Street, San Francisco, CA 94107, USA. Cloudflare processes technically necessary data such as your IP address, the time and the page requested, to deliver and protect the page (legitimate interest, Art. 6(1)(f) GDPR). The demo itself stores no IP address. Data may reach the USA in the process; Cloudflare is certified under the EU-US Data Privacy Framework, and its data processing addendum contains the EU Standard Contractual Clauses.</p>
+<h2>4. Retention and your rights</h2>
+<p>Entries are deleted at Cloudflare after the transfer. By {{ c.delete_by.strftime("%d %B %Y") }} at the latest all entries are deleted and the form is closed. If you entered real data after all, write to us and they are deleted earlier. You have the right to access, correction, deletion, restriction and objection, and you can complain to a data protection authority. Contact: {{ need(c.controller_email, "email address") }}.</p>
+<p>Last updated: {{ need(c.approved_on, "date of approval") }}</p>
+</div>
+{% else %}<h2>1. Wer ist verantwortlich?</h2>
+<p>{{ need(c.controller_name, "Name") }}, {{ need(c.controller_address, "Postanschrift") }}, {{ need(c.controller_email, "E-Mail-Adresse") }}.<br>Diese Seite ist eine eigenständige Demo im Rahmen einer Bewerbungs-Fallstudie. Sie ist keine offizielle Seite von Bella&amp;Bona.</p>
+<h2>2. Den Rechner benutzen</h2>
+<p>Sie können rechnen, ohne etwas über sich anzugeben. Die Berechnung läuft in Ihrem Browser, Ihre Eingaben werden dabei nicht übertragen. Die Seite setzt keine Cookies, speichert nichts auf Ihrem Gerät, zählt keine Besuche und lädt nichts von anderen Anbietern, auch keine Schriftarten.</p>
+<h2>3. Das Formular absenden</h2>
+<p>Wenn Sie das Formular absenden, werden Ihr Name, der Name Ihres Unternehmens, Ihre E-Mail-Adresse, die Zahl der Mitarbeitenden, Ihre Berechnung, Ihre Einwilligung und der Zeitpunkt gespeichert. Zweck: Ihre Anfrage beantworten. Aus der Anfrage entsteht eine Aufgabe für die verantwortliche Person. Es gibt keinen Newsletter, keine Werbung, keine automatische E-Mail und keine automatische Entscheidung über Sie.</p>
+<p>Rechtsgrundlage: Ihre Einwilligung, Art. 6 Abs. 1 Buchst. a DSGVO. Die Angaben sind freiwillig. Ohne sie kann niemand antworten.</p>
+<h2>4. Hosting und Schutz vor Missbrauch</h2>
+<p>Die Seite und das Formular laufen bei Cloudflare, Inc., 101 Townsend Street, San Francisco, CA 94107, USA. Die Datenbank für die Anfragen ist auf die Europäische Union beschränkt. Cloudflare verarbeitet technisch notwendige Daten, zum Beispiel Ihre IP-Adresse, den Zeitpunkt und die aufgerufene Seite. Damit niemand das Formular massenhaft ausfüllt, speichert es für höchstens 24 Stunden eine verschlüsselte Prüfsumme Ihrer IP-Adresse, nicht die Adresse selbst. Rechtsgrundlage ist das berechtigte Interesse an einer sicheren Seite, Art. 6 Abs. 1 Buchst. f DSGVO.</p>
+<p>Dabei können Daten in die USA gelangen. Cloudflare ist nach dem EU-US Data Privacy Framework zertifiziert, und sein Vertrag zur Auftragsverarbeitung enthält die Standardvertragsklauseln der EU.</p>
+<h2>5. Wo Ihre Anfrage gelesen wird</h2>
+<p>Ihre Anfrage wird auf einen Computer der verantwortlichen Person in {{ need(c.reading_country_de, "Land") }} übertragen und danach aus der Datenbank bei Cloudflare gelöscht. Cloudflare kann gelöschte Datenbankstände noch bis zu 7 Tage lang wiederherstellen; danach sind sie dort entfernt.</p>
+{% if c.reading_outside_eu %}<p>Für {{ need(c.reading_country_de, "Land") }} gibt es keinen Beschluss der EU-Kommission, dass das Datenschutzniveau dem der EU entspricht. Es kann schwieriger sein, dort Ihre Rechte durchzusetzen. Mit dem Absenden willigen Sie auch in diese Übermittlung ein, Art. 49 Abs. 1 Buchst. a DSGVO.</p>{% endif %}
+<h2>6. Wer die Daten bekommt</h2>
+<p>Nur die verantwortliche Person und der Hosting-Anbieter. Ihre Anfrage wird nicht an Bella&amp;Bona oder andere weitergegeben, es sei denn, Sie stimmen vorher zu.</p>
+<h2>7. Wie lange gespeichert wird</h2>
+<p>Bis Ihre Anfrage erledigt ist, längstens bis {{ c.delete_by.strftime("%d.%m.%Y") }}. Danach werden alle Anfragen gelöscht und das Formular ist geschlossen. Wenn Sie Ihre Einwilligung widerrufen, wird früher gelöscht.</p>
+<h2>8. Ihre Rechte</h2>
+<p>Sie können Ihre Einwilligung jederzeit widerrufen, eine E-Mail an {{ need(c.controller_email, "E-Mail-Adresse") }} genügt. Was bis dahin geschehen ist, bleibt rechtmäßig. Sie haben außerdem das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und Datenübertragbarkeit. Der Verarbeitung nach Nummer 4 können Sie widersprechen. Sie können sich bei einer Datenschutzbehörde beschweren, zum Beispiel an Ihrem Wohnort.</p>
+<p>Stand: {{ need(c.approved_on, "Datum der Freigabe") }}</p>
+<hr>
+<div lang="en" id="en">
+{{ imprint("Legal notice", "Information under § 18(1) of the German Interstate Media Treaty (MStV).", "Independent recruitment case study demo, not an official Bella&Bona page.", ["name", "postal address", "email address"]) }}
+<hr>
+<h1>Privacy notice for the meal subsidy calculator</h1>
+<h2>1. Who is responsible?</h2>
+<p>{{ need(c.controller_name, "name") }}, {{ need(c.controller_address, "postal address") }}, {{ need(c.controller_email, "email address") }}.<br>This page is an independent recruitment case study demo. It is not an official Bella&amp;Bona page.</p>
+<h2>2. Using the calculator</h2>
+<p>You can calculate without telling us anything about yourself. The calculation runs in your browser and your entries are not transmitted. The page sets no cookies, stores nothing on your device, counts no visits and loads nothing from other providers, not even fonts.</p>
+<h2>3. Sending the form</h2>
+<p>If you send the form, your name, your company's name, your email address, the number of employees, your calculation, your consent and the time are stored. Purpose: to answer your enquiry. The enquiry creates a task for the person responsible. There is no newsletter, no advertising, no automatic email and no automated decision about you.</p>
+<p>Legal basis: your consent, Art. 6(1)(a) GDPR. The details are voluntary. Without them nobody can reply.</p>
+<h2>4. Hosting and protection against abuse</h2>
+<p>The page and the form run at Cloudflare, Inc., 101 Townsend Street, San Francisco, CA 94107, USA. The database of enquiries is restricted to the European Union. Cloudflare processes technically necessary data, such as your IP address, the time and the page requested. So that nobody can fill in the form in bulk, it stores a keyed hash of your IP address, not the address itself, for at most 24 hours. The legal basis is the legitimate interest in a secure page, Art. 6(1)(f) GDPR.</p>
+<p>Data may reach the USA in the process. Cloudflare is certified under the EU-US Data Privacy Framework, and its data processing addendum contains the EU Standard Contractual Clauses.</p>
+<h2>5. Where your enquiry is read</h2>
+<p>Your enquiry is transferred to a computer of the person responsible in {{ need(c.reading_country_en, "country") }} and then deleted from the database at Cloudflare. Cloudflare can still restore deleted database states for up to 7 days; after that they are gone there.</p>
+{% if c.reading_outside_eu %}<p>There is no decision of the EU Commission that data protection in {{ need(c.reading_country_en, "country") }} matches that of the EU. It can be harder to enforce your rights there. By sending the form you also consent to this transfer, Art. 49(1)(a) GDPR.</p>{% endif %}
+<h2>6. Who receives the data</h2>
+<p>Only the person responsible and the hosting provider. Your enquiry is not passed on to Bella&amp;Bona or anyone else unless you agree first.</p>
+<h2>7. How long it is kept</h2>
+<p>Until your enquiry is settled, at the latest until {{ c.delete_by.strftime("%d %B %Y") }}. Then all enquiries are deleted and the form is closed. If you withdraw your consent, deletion happens earlier.</p>
+<h2>8. Your rights</h2>
+<p>You can withdraw your consent at any time by email to {{ need(c.controller_email, "email address") }}. What happened before then remains lawful. You also have the right to access, correction, deletion, restriction of processing and data portability. You can object to the processing described in point 4. You can complain to a data protection authority, for example where you live.</p>
+<p>Last updated: {{ need(c.approved_on, "date of approval") }}</p>
+</div>
+{% endif %}</div>
+</body>
+</html>

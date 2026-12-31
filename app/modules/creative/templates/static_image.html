@@ -1,0 +1,21 @@
+{% import "_art.html" as a %}{% from "_brand.html" import head, fit with context %}
+<!doctype html><html lang="{{ config.language }}" class="theme-{{ theme }}"><head>{{ head(width, height) }}
+<style>
+{% set u = width / 100 %}{% set tall = height > width %}{% set flip = tall and first == 'art' %}
+.sheet { --brand: {{ 5.4 * u }}px; }
+.top { position: absolute; left: {{ 6.5 * u }}px; right: {{ 6.5 * u }}px; top: {{ 6 * u }}px; display: flex; justify-content: space-between; align-items: center; }
+.fiction { font-size: {{ 2.3 * u }}px; }
+h1 { position: absolute; left: {{ 6.5 * u }}px; top: {{ (55 if flip else 16) * u }}px; width: {{ 87 * u }}px; height: {{ ((25 if flip else 35) if tall else 27) * u }}px; font-size: {{ ((10.4 if flip else 11.6) if tall else 9.6) * u }}px; line-height: 1; }
+.sub { position: absolute; left: {{ 6.5 * u }}px; top: {{ ((82.5 if flip else 53) if tall else 44.5) * u }}px; width: {{ (87 if tall else 44) * u }}px; height: {{ (10 if tall else 16) * u }}px; font-size: {{ 3.7 * u }}px; line-height: 1.32; }
+.scene { position: absolute; {% if tall %}left: {{ (18 if flip else 21) * u }}px; width: {{ (64 if flip else 58) * u }}px; top: {{ (14 if flip else 63) * u }}px; height: {{ (38 if flip else 34) * u }}px;{% else %}right: {{ 4 * u }}px; width: {{ 43 * u }}px; top: {{ 42 * u }}px; height: {{ 35 * u }}px;{% endif %} }
+.foot { position: absolute; left: 0; right: 0; bottom: 0; height: {{ (28 if tall else 23) * u }}px; padding: 0 {{ 6.5 * u }}px; background: var(--foot); color: var(--burgundy); display: grid; grid-template-columns: 1fr auto; align-items: center; gap: {{ 4 * u }}px; }
+.fact-title { height: {{ 6.5 * u }}px; width: {{ 54 * u }}px; font-size: {{ 5 * u }}px; line-height: 1.2; color: var(--raspberry); }
+.fact-text { height: {{ 8.6 * u }}px; width: {{ 54 * u }}px; margin-top: {{ 0.8 * u }}px; font-size: {{ 2.9 * u }}px; line-height: 1.35; }
+.cta { height: {{ 8.4 * u }}px; padding: 0 {{ 4.4 * u }}px; font-size: {{ 3.2 * u }}px; }
+</style></head><body><main class="sheet">
+  <div class="top"><span class="brand" data-brand>Bella&amp;Bona</span>{% if fictional %}<span class="fiction">{{ config.fiction_label }}</span>{% endif %}</div>
+  <h1 class="serif" data-fit="headline">{{ copy.headline }}</h1>
+  <p class="sub" data-fit="subline">{{ copy.subline }}</p>
+  <div class="scene">{{ a.art(art) }}</div>
+  <div class="foot"><div><p class="serif fact-title" data-fit="fact title">{{ copy.facts[0].title }}</p><p class="fact-text" data-fit="fact text">{{ copy.facts[0].text }}</p></div><span class="cta">{{ config.cta }}</span></div>
+</main>{{ fit() }}</body></html>

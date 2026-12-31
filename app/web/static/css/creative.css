@@ -1,0 +1,32 @@
+/* Creative Studio. Forms come from crm.css, everything else from app.css. */
+.creative-page .check { display: flex; align-items: flex-start; gap: 8px; }
+.creative-work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(120px, 260px) auto; align-items: center; gap: 12px 24px; }
+.creative-work > div { display: grid; gap: 2px; } .creative-work strong { font: 500 22px/1.2 var(--serif); }
+.creative-work progress { width: 100%; height: 10px; border: 0; border-radius: 9px; overflow: hidden; background: var(--rose); accent-color: var(--raspberry); }
+.creative-work progress::-webkit-progress-bar { background: var(--rose); } .creative-work progress::-webkit-progress-value { background: var(--raspberry); border-radius: 9px; }
+.creative-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 0; }
+.creative-filter { display: grid; gap: 8px; margin: 16px 0 20px; } .creative-filter > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.creative-filter .muted { min-width: 76px; font-size: 13px; }
+.creative-filter a { padding: 5px 12px; border-radius: 999px; font: 500 13px var(--font); color: var(--burgundy); } .creative-filter a:hover { background: var(--rose); text-decoration: none; } .creative-filter a[aria-current] { background: var(--burgundy); color: #fff; }
+.creative-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 28px 20px; align-items: start; }
+.creative-grid .section-empty { grid-column: 1 / -1; }
+.creative-cover { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 5; border-radius: 14px; overflow: hidden; background: var(--rose); border: 1px solid var(--border); color: var(--raspberry); }
+.creative-cover img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.creative-play { position: absolute; right: 10px; top: 10px; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: rgba(80, 13, 40, .88); color: #fff; }
+.creative-card.is-rejected .creative-cover img { opacity: .4; }
+.creative-card a:hover .creative-cover { border-color: var(--raspberry); }
+.creative-meta { display: grid; gap: 6px; margin-top: 10px; font-size: 13px; } .creative-title { font: 500 17px/1.25 var(--serif); color: var(--burgundy); }
+.creative-page .chips { display: flex; flex-wrap: wrap; gap: 6px; } .creative-page .badge { gap: 4px; }
+.creative-podium { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin: 16px 0 24px; }
+.creative-place { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 14px; align-items: center; color: var(--burgundy); } .creative-place > span:last-child { display: grid; gap: 6px; justify-items: start; font-size: 14px; } .creative-place strong { font: 500 18px/1.2 var(--serif); } .creative-place .creative-play { width: 28px; height: 28px; right: 6px; top: 6px; }
+.creative-tests { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px 32px; margin-bottom: 16px; } .creative-tests h3 { font: 500 14px var(--font); color: var(--text-2); }
+.creative-tests ol { list-style: none; margin: 6px 0 0; padding: 0; } .creative-tests li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--border); font-size: 14px; }
+.creative-steps { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; } .creative-steps > span { display: flex; gap: 8px; }
+.creative-detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.creative-files { display: grid; gap: 16px; position: sticky; top: calc(var(--topbar-h) + 20px); max-height: calc(100vh - var(--topbar-h) - 40px); overflow: auto; } .creative-files img, .creative-files video { width: 100%; height: auto; display: block; border-radius: 14px; border: 1px solid var(--border); }
+.creative-checks, .creative-downloads { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; } .creative-checks li { display: flex; gap: 10px; } .creative-checks .icon { flex: none; margin-top: 2px; color: var(--green-600); } .creative-checks .is-bad .icon { color: var(--red-700); }
+.creative-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 860px) {
+  .creative-work, .creative-detail { grid-template-columns: minmax(0, 1fr); } .creative-files { position: static; max-height: none; }
+  .creative-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; } .creative-filter a { padding: 9px 12px; }
+}

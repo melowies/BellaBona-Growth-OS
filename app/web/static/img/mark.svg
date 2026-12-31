@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="Bella&amp;Bona">
+  <rect width="32" height="32" rx="8" fill="#16865D"/>
+  <circle cx="16" cy="17" r="8.5" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+  <path d="M16 8.5c4.2 1.6 6.2 5.6 4.4 10.4-4.2-.8-6.2-5-4.4-10.4Z" fill="#F47B4B"/>
+</svg>

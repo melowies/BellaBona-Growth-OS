@@ -1,0 +1,88 @@
+"""German and English speech on this computer: faster-whisper listens, Piper speaks. Both read their models from a folder and never go online."""
+
+from __future__ import annotations
+
+import io
+import logging
+import os
+import re
+import threading
+import wave
+from importlib.util import find_spec
+from typing import Any
+
+from app.core.errors import GrowthOSError, InvalidRequestError
+from app.settings import Settings
+
+log = logging.getLogger(__name__)
+LISTENER = "whisper-small"
+VOICES = {"de": "piper/de_DE-thorsten-medium.onnx", "en": "piper/en_GB-cori-medium.onnx"}
+MAX_SECONDS = 60
+# Words of this call, so that short answers are heard as what they are.
+HINTS = {"de": "Ja Genau Nein Stimmt Passt Kantine Verkostung Online-Demo Bella und Bona", "en": "Yes Correct No Canteen Tasting Online demo Bella and Bona"}
+# How the name is spoken. The English voice needs the sounds, otherwise "Bona" is heard as another word;
+# the space belongs to them, or the name runs into the next word.
+NAME = {"de": "Bella und Bona", "en": "Bella and [[bˈɒnɑː ]]"}
+
+
+class SpeechUnavailable(GrowthOSError):
+    code = "speech_unavailable"
+    http_status = 503
+
+
+class Speech:
+    """Models are loaded with the first call. One request at a time: both parts use most of the processor."""
+
+    def __init__(self, settings: Settings) -> None:
+        self._folder = settings.resolved_speech_dir
+        self._listening, self._speaking = threading.Lock(), threading.Lock()
+        self._listener: Any = None
+        self._voices: dict[str, Any] = {}
+
+    def missing(self, language: str = "de") -> str | None:
+        """Why speech cannot be used, or None. Loads nothing."""
+        if find_spec("faster_whisper") is None or find_spec("piper_tts") is None:
+            return "The speech packages are not installed. Run: pip install -r requirements.txt"
+        if not (self._folder / LISTENER / "model.bin").is_file() or not (self._folder / VOICES[language]).is_file():
+            return "The speech models are not downloaded. Run: python scripts/speech_setup.py"
+        return None
+
+    def load(self, language: str = "de") -> None:
+        if reason := self.missing(language):
+            raise SpeechUnavailable(reason)
+        with self._speaking:
+            if language not in self._voices:
+                from piper_tts import PiperVoice
+
+                self._voices[language] = PiperVoice.load(str(self._folder / VOICES[language]))
+        with self._listening:
+            if self._listener is None:
+                from faster_whisper import WhisperModel
+
+                self._listener = WhisperModel(
+                    str(self._folder / LISTENER), device="cpu", compute_type="int8", cpu_threads=min(12, os.cpu_count() or 4), local_files_only=True)
+
+    def say(self, text: str, language: str = "de") -> bytes:
+        """A WAV file."""
+        self.load(language)
+        buffer = io.BytesIO()
+        with self._speaking, wave.open(buffer, "wb") as file:
+            self._voices[language].synthesize_wav(re.sub(r"Bella\s*(?:&|und|and)\s*Bona", NAME[language], text), file)
+        return buffer.getvalue()
+
+    def listen(self, audio: bytes, language: str = "de") -> str:
+        """The words in a recording of the browser. Empty if nobody spoke."""
+        self.load(language)
+        with self._listening:
+            try:
+                segments, info = self._listener.transcribe(
+                    io.BytesIO(audio), language=language, beam_size=1, vad_filter=True, condition_on_previous_text=False, hotwords=HINTS[language],
+                    without_timestamps=True)
+                if info.duration > MAX_SECONDS:
+                    raise InvalidRequestError(f"One answer may take {MAX_SECONDS} seconds at most")
+                return " ".join(s.text.strip() for s in segments if s.no_speech_prob < 0.8).strip()
+            except GrowthOSError:
+                raise
+            except Exception as exc:  # the decoder has many error types, all of them mean an unreadable file
+                log.warning("Unreadable recording: %s", type(exc).__name__)
+                raise InvalidRequestError("This recording cannot be read") from exc

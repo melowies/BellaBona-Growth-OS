@@ -1,0 +1,22 @@
+{% import "_ui.html" as ui %}
+{% set n = companies|length %}
+<div x-data="researchStart({{ companies|map(attribute='id')|list|tojson|forceescape }})" class="stack">
+{% if not companies %}
+  <p>{{ "This company no longer exists." if gone else "No company is selected." }}</p>
+{% else %}
+  <h3 style="font-size:18px">Research {{ companies[0].name if n == 1 else n ~ " companies" }}?</h3>
+  {% if n > 1 %}<ul class="research-list">{% for c in companies %}<li>{{ c.name }}</li>{% endfor %}</ul>{% endif %}
+  <p>Reads up to {{ budget.pages }} pages and {{ budget.pdfs }} PDFs of {{ "the website" if n == 1 else "each website" }} and looks for further public sources.{% if time %} Usually {{ time.text }}{% if not time.measured %} (from a test run, not yet measured here){% endif %}.{% endif %} Results are proposals and do not change the company {{ "record" if n == 1 else "records" }}.</p>
+  {% if without_website %}<p>{% if n == 1 %}No website known.{% else %}<strong>No website known:</strong> {{ without_website|join(", ") }}.{% endif %} Research first looks for a website whose imprint proves the company. This often finds nothing.</p>{% endif %}
+  {% if gone %}<p>{{ gone }} selected {{ "company no longer exists and is" if gone == 1 else "companies no longer exist and are" }} left out.</p>{% endif %}
+  {% if notice %}<div class="research-notice" role="note">{{ ui.icon("alert", 20) }}<div><strong>{{ notice.title }}</strong> {{ notice.text }}{% if notice.command %} <code>{{ notice.command }}</code>{% endif %}</div></div>{% endif %}
+  {% if problem %}<div class="error-state" role="alert">{{ ui.icon("alert", 20) }}<div><strong>Research is not available.</strong><p>{{ problem }}</p></div></div>
+  {% elif blocking %}<p><strong>Another job is {{ blocking.label }}.</strong> Finish or cancel it first.</p>{% endif %}
+{% endif %}
+  <p class="research-error" role="alert" x-show="error" x-text="error" x-cloak></p>
+  <div class="research-actions">
+    {% if companies and blocking %}<a class="btn btn-primary" href="/research">Open the job</a>
+    {% elif companies and not problem %}<button type="button" class="btn btn-primary" :disabled="busy" @click="start()">Start research</button>{% endif %}
+    <button type="button" class="btn" @click="$store.drawer.close()">{{ "Cancel" if companies and not blocking and not problem else "Close" }}</button>
+  </div>
+</div>

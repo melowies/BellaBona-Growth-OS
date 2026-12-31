@@ -1,0 +1,31 @@
+# Tax values of the lunch benefit calculator. Every value has an official source and the date on which it was read.
+# A new year is one more entry under "years". Without it the page keeps the last confirmed year and says so.
+checked_on: 2026-12-31
+years:
+  2026:
+    meal_value_eur: 4.57        # value of a lunch that the employer provides, per meal
+    source: "§ 2 SvEV; BMF-Schreiben vom 29.12.2025"
+    url: https://www.gesetze-im-internet.de/svev/__2.html
+    guideline: "R 8.1 Abs. 7 LStR (LStH 2026)"
+    guideline_url: https://lsth.bundesfinanzministerium.de/lsth/2026/A-Einkommensteuergesetz/II-Einkommen-2-24b/4-Ueberschuss-d-Einnahmen-ueber-die-Werbungsk-8-9a/Paragraf-8/inhalt.html
+  2027:
+    meal_value_eur: 4.70
+    source: "BMF-Schreiben vom 11.12.2026"
+    url: https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Lohnsteuer/2026-12-11-lohnsteuerliche-behandlung-mahlzeiten-2027.html
+    # The amendment for 2027 changes only paragraph 1 of R 8.1, so the margin of paragraph 7 stays.
+    guideline: "R 8.1 Abs. 7 LStR, für 2027 unverändert (BR-Drs. 549/26)"
+    guideline_url: https://dserver.bundestag.de/brd/2026/0549-26.pdf
+subsidy_margin_eur: 3.10        # a subsidy may exceed the meal value by this much, R 8.1 Abs. 7 LStR
+flat_tax_percent: 25            # § 40 Abs. 2 Satz 1 Nr. 1 EStG
+flat_tax_source: "§ 40 Abs. 2 Satz 1 Nr. 1 EStG"
+flat_tax_url: https://www.gesetze-im-internet.de/estg/__40.html
+solidarity_percent: 5.5         # of the flat tax, § 4 SolzG 1995
+solidarity_source: "§ 4 SolzG 1995"
+solidarity_url: https://www.gesetze-im-internet.de/solzg_1995/__4.html
+# What the form shows at first. Examples, not recommendations. The meal price range comes from offer.yaml.
+start:
+  people: 120
+  days_per_month: 12
+  participation_percent: 60
+  meal_price_eur: 8.90
+  subsidy_eur: 4.00

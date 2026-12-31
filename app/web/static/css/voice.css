@@ -1,0 +1,17 @@
+/* The practice call. Fields and frames come from crm.css. */
+.voice-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; } .voice-head h2 { margin: 0; } .voice-head a { margin-left: auto; }
+.voice-state { display: flex; align-items: center; gap: 12px; margin: 16px 0; font: 500 18px/1.4 var(--font); }
+.voice-dot { width: 14px; height: 14px; flex: none; border-radius: 50%; background: var(--slate-700); transition: transform .08s linear; }
+.voice-state[data-phase="listening"] .voice-dot { background: var(--raspberry); } .voice-state[data-phase="speaking"] .voice-dot { background: var(--violet-700); }
+.voice-error { margin: 0 0 16px; color: var(--red-700); } .voice-buttons { display: flex; flex-wrap: wrap; gap: 12px; }
+.voice-turns { list-style: none; margin: 20px 0; padding: 0; display: grid; gap: 12px; }
+.voice-turns li { max-width: 68ch; padding: 12px 16px; border-radius: var(--radius); background: var(--violet-100); line-height: 1.5; overflow-wrap: anywhere; }
+.voice-turns .voice-prospect { justify-self: end; background: var(--rose); }
+.voice-who { display: block; margin-bottom: 2px; font: 500 12px var(--font); color: var(--text-2); }
+.voice-past { border-top: 1px solid var(--border); padding: 0 16px; } .voice-past summary { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 14px 0; cursor: pointer; } .voice-past summary .muted { margin-left: auto; }
+@media (max-width: 720px) { .voice-past { padding: 0; } .voice-past summary .muted { margin-left: 0; } .voice-head a { margin-left: 0; } .voice-buttons .btn { flex: 1 1 100%; } }
+@media (prefers-reduced-motion: reduce) { .voice-dot { transform: none !important; } }
+.voice-after { margin-top: 20px; } .voice-after h3 { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; } .voice-page audio { display: block; width: 100%; max-width: 480px; margin: 12px 0; }
+.voice-past { scroll-margin-top: calc(var(--topbar-h) + 16px); }
+.voice-language { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin: 0 0 16px; padding: 0; border: 0; } .voice-language legend { float: left; margin-right: 20px; padding: 0; font-weight: 600; } .voice-language label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; } .voice-language input { width: 18px; height: 18px; accent-color: var(--raspberry); }
+@media (max-width: 480px) { .voice-language legend { float: none; } }

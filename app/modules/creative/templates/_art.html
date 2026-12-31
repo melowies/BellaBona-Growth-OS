@@ -1,0 +1,79 @@
+{# Drawn scenes in the style of the application. No photos: nothing here can be taken for a real dish, person or office. #}
+{% macro art(name) %}
+<svg class="art" viewBox="0 0 800 640" preserveAspectRatio="xMidYMax meet" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
+<ellipse class="stage" cx="400" cy="312" rx="390" ry="292"/><ellipse cx="400" cy="604" rx="350" ry="22" fill="#F3A9C2"/>
+{% if name == "clock" %}
+  <circle cx="400" cy="300" r="250" fill="#FFFAF6" stroke="#500D28" stroke-width="16"/>
+  <circle cx="400" cy="300" r="205" fill="#FFB9D1"/>
+  <g stroke="#500D28" stroke-width="12"><path d="M400 78v34M622 300h-34M400 522v-34M178 300h34"/></g>
+  <path d="M400 300 L413 168" stroke="#500D28" stroke-width="24"/><path d="M400 300 L522 215" stroke="#C2185B" stroke-width="16"/>
+  <circle cx="400" cy="300" r="22" fill="#500D28"/>
+  <g fill="none" stroke="#500D28" stroke-width="14"><path d="M72 170v400M44 170v90a28 28 0 0 0 56 0v-90"/><path d="M728 570V170c-44 40-48 130-34 200h34"/></g>
+{% elif name == "notes" %}
+  <g stroke="#500D28" stroke-width="12">
+    <path d="M70 250l210-34 34 210-210 34z" fill="#FFFAF6"/><path d="M500 90l200 40-40 200-200-40z" fill="#FFB9D1"/>
+    <path d="M290 60l190-8 8 190-190 8z" fill="#FFD5E3"/><path d="M540 370l190-20 20 190-190 20z" fill="#FFFAF6"/>
+    <path d="M300 300h210v250H300z" fill="#C2185B"/></g>
+  <g fill="none" stroke="#500D28" stroke-width="10"><path d="M112 300l130-21M118 340l96-16M124 380l128-21M330 110l110-4M332 150l76-3M548 170l110 22M540 212l78 16M580 420l108-11M584 460l70-7"/></g>
+  <text x="405" y="475" text-anchor="middle" font-family="Newsreader" font-style="italic" font-weight="600" font-size="170" fill="#FFFAF6">?</text>
+{% elif name == "table" %}
+  <path d="M40 330h720l-46 90H86z" fill="#FFFAF6" stroke="#500D28" stroke-width="14"/><path d="M130 420v176M670 420v176" stroke="#500D28" stroke-width="18"/>
+  <g stroke="#500D28" stroke-width="12">
+  {% for x, skin, shirt in ((150, "#FFFAF6", "#C2185B"), (316, "#F3A9C2", "#FFFAF6"), (484, "#FFFAF6", "#500D28"), (650, "#F3A9C2", "#C2185B")) %}
+    <path d="M{{ x - 62 }} 330v-46a62 62 0 0 1 124 0v46z" fill="{{ shirt }}"/><circle cx="{{ x }}" cy="164" r="48" fill="{{ skin }}"/>
+  {% endfor %}</g>
+  <g stroke="#500D28" stroke-width="9">{% for x, a in ((180, "#C2185B"), (330, "#FFB9D1"), (480, "#500D28"), (625, "#F3A9C2")) %}<ellipse cx="{{ x }}" cy="374" rx="56" ry="20" fill="#FFD5E3"/><ellipse cx="{{ x }}" cy="370" rx="28" ry="9" fill="{{ a }}"/>{% endfor %}</g>
+{% elif name == "receipt" %}
+  <path d="M220 40h360v540l-45-34-45 34-45-34-45 34-45-34-45 34-45-34-45 34z" fill="#FFFAF6" stroke="#500D28" stroke-width="14"/>
+  <g stroke="#500D28" stroke-width="12"><path d="M275 130h150M275 190h110M275 250h170"/></g><g stroke="#C2185B" stroke-width="12"><path d="M490 130h40M490 190h40M490 250h40"/></g>
+  <path d="M275 320h255" stroke="#500D28" stroke-width="8" stroke-dasharray="2 22"/>
+  <circle cx="402" cy="430" r="66" fill="#C2185B"/><text x="402" y="468" text-anchor="middle" font-family="Newsreader" font-weight="600" font-size="110" fill="#FFFAF6">€</text>
+{% elif name == "sandwich" %}
+  <ellipse cx="400" cy="500" rx="330" ry="78" fill="#FFFAF6" stroke="#500D28" stroke-width="14"/><ellipse cx="400" cy="492" rx="230" ry="46" fill="#FFD5E3"/>
+  <g stroke="#500D28" stroke-width="13"><path d="M170 420l460 0 20 56H150z" fill="#F3A9C2"/><path d="M150 396c40-26 76 26 116 0s76 26 116 0 76 26 116 0 76 26 116 0 36 10 40 6v28H146z" fill="#FFB9D1"/>
+  <path d="M164 352h472l-34 46-44-30-60 34-70-36-70 36-64-36-60 34z" fill="#FFFAF6"/><path d="M160 350c0-110 104-170 240-170s240 60 240 170z" fill="#F3A9C2"/></g>
+  <g fill="none" stroke="#500D28" stroke-width="10"><path d="M270 262l22-16M356 226l26-8M450 224l26 8M536 266l18 14M400 290l24 0"/></g>
+  <g font-family="Newsreader" font-weight="600" font-size="78" fill="#C2185B"><path d="M610 40h130v130H610z" fill="#FFFAF6" stroke="#500D28" stroke-width="12"/><text x="675" y="132" text-anchor="middle">4</text></g>
+{% elif name == "badge" %}
+  <g stroke="#500D28" stroke-width="14"><path d="M290 20l92 170M510 20l-92 170" stroke="#C2185B" stroke-width="30"/><rect x="190" y="180" width="420" height="390" rx="34" fill="#FFFAF6"/><rect x="350" y="150" width="100" height="56" rx="18" fill="#FFB9D1"/>
+  <circle cx="400" cy="330" r="56" fill="#F3A9C2"/><path d="M290 470c0-60 48-86 110-86s110 26 110 86z" fill="#C2185B"/></g>
+  <g stroke="#500D28" stroke-width="12"><path d="M280 520h240"/></g><g fill="none" stroke="#500D28" stroke-width="9"><path d="M382 336c8 12 28 12 36 0M380 318v2M420 318v2"/></g>
+  <g fill="#C2185B"><path d="M676 200l14 40 42 2-33 26 12 40-35-23-35 23 12-40-33-26 42-2z"/><path d="M116 330l10 28 30 2-24 18 9 29-25-17-25 17 9-29-24-18 30-2z"/></g>
+{% elif name == "lift" %}
+  <rect x="180" y="50" width="440" height="550" fill="#FFB9D1" stroke="#500D28" stroke-width="14"/><rect x="230" y="150" width="340" height="450" fill="#500D28"/>
+  <path d="M230 150h70v450h-70zM500 150h70v450h-70z" fill="#FFFAF6" stroke="#500D28" stroke-width="12"/>
+  <g stroke="#500D28" stroke-width="10">{% for x, skin, shirt, y in ((340, "#FFFAF6", "#C2185B", 330), (400, "#F3A9C2", "#FFD5E3", 290), (460, "#FFFAF6", "#FFB9D1", 340)) %}<path d="M{{ x - 44 }} 600v-{{ 600 - y - 60 }}a44 44 0 0 1 88 0v{{ 600 - y - 60 }}z" fill="{{ shirt }}"/><circle cx="{{ x }}" cy="{{ y }}" r="36" fill="{{ skin }}"/>{% endfor %}</g>
+  <rect x="320" y="76" width="160" height="50" rx="10" fill="#500D28"/><text x="400" y="116" text-anchor="middle" font-family="DM Sans" font-weight="500" font-size="40" fill="#FFB9D1">12:00</text>
+  <g stroke="#500D28" stroke-width="12">{% for x, skin, shirt in ((80, "#F3A9C2", "#C2185B"), (720, "#FFFAF6", "#C2185B")) %}<path d="M{{ x - 56 }} 600v-120a56 56 0 0 1 112 0v120z" fill="{{ shirt }}"/><circle cx="{{ x }}" cy="376" r="44" fill="{{ skin }}"/>{% endfor %}<circle cx="652" cy="330" r="13" fill="#FFFAF6" stroke-width="8"/></g>
+{% elif name == "umbrella" %}
+  <g stroke="#C2185B" stroke-width="12">{% for x, y in ((90, 60), (190, 20), (300, 50), (520, 30), (630, 70), (730, 30), (60, 260), (740, 250), (110, 420), (700, 430)) %}<path d="M{{ x }} {{ y }}l-18 56"/>{% endfor %}</g>
+  <path d="M120 330C130 180 250 90 400 90s270 90 280 240c-34-34-82-34-112 0-34-38-88-38-112 0-10-14-32-26-56-26s-46 12-56 26c-24-38-78-38-112 0-30-34-78-34-112 0z" fill="#C2185B" stroke="#500D28" stroke-width="14"/>
+  <path d="M400 60v30M400 304v210a44 44 0 0 1-88 0" fill="none" stroke="#500D28" stroke-width="18"/><path d="M288 330C300 210 350 120 400 90M512 330C500 210 450 120 400 90" fill="none" stroke="#500D28" stroke-width="10"/>
+  <g stroke="#500D28" stroke-width="12"><path d="M480 480h210c0 70-44 110-105 110s-105-40-105-110z" fill="#FFFAF6"/><ellipse cx="585" cy="480" rx="105" ry="24" fill="#FFD5E3"/></g><g fill="none" stroke="#500D28" stroke-width="9"><path d="M556 430c-14-18 14-28 0-46M612 430c-14-18 14-28 0-46"/></g>
+{% elif name == "fridge" %}
+  <rect x="150" y="40" width="330" height="560" rx="26" fill="#FFFAF6" stroke="#500D28" stroke-width="14"/><path d="M480 60l170 50v470l-170 14z" fill="#FFD5E3" stroke="#500D28" stroke-width="14"/><path d="M510 270v90" stroke="#500D28" stroke-width="14"/>
+  <g stroke="#500D28" stroke-width="10"><path d="M157 190h316M157 330h316M157 470h316"/>
+  {% for x, y, w, c in ((176, 122, 120, "#C2185B"), (310, 100, 140, "#F3A9C2"), (180, 262, 90, "#FFB9D1"), (284, 242, 170, "#C2185B"), (176, 400, 150, "#F3A9C2"), (340, 412, 110, "#FFB9D1"), (190, 532, 240, "#C2185B")) %}<rect x="{{ x }}" y="{{ y }}" width="{{ w }}" height="{{ {122: 62, 100: 84, 262: 62, 242: 82, 400: 64, 412: 52, 532: 58}[y] }}" rx="10" fill="{{ c }}"/>{% endfor %}</g>
+  <path d="M330 268h80v36h-80z" fill="#FFFAF6"/><text x="370" y="297" text-anchor="middle" font-family="Newsreader" font-style="italic" font-weight="600" font-size="34" fill="#500D28">?</text>
+  <g fill="none" stroke="#C2185B" stroke-width="10"><path d="M200 82c-12-14 10-20 0-34M236 82c-12-14 10-20 0-34"/></g>
+{% elif name == "returning" %}
+  <g fill="none" stroke="#C2185B" stroke-width="26"><path d="M150 380a260 260 0 0 1 430-230"/><path d="M650 270a260 260 0 0 1-430 230"/></g>
+  <path d="M530 70l74 98-120 22z" fill="#C2185B" stroke="#C2185B" stroke-width="10"/><path d="M270 580l-74-98 120-22z" fill="#C2185B" stroke="#C2185B" stroke-width="10"/>
+  <path d="M250 300h300c0 100-60 160-150 160s-150-60-150-160z" fill="#F3A9C2" stroke="#500D28" stroke-width="14"/><ellipse cx="400" cy="300" rx="150" ry="36" fill="#FFFAF6" stroke="#500D28" stroke-width="14"/><path d="M300 376c30 14 170 14 200 0" fill="none" stroke="#500D28" stroke-width="10"/>
+{% elif name == "tastes" %}
+  <path d="M40 440h720v40H40z" fill="#F3A9C2" stroke="#500D28" stroke-width="14"/><path d="M130 480v116M670 480v116" stroke="#500D28" stroke-width="18"/>
+  <g stroke="#500D28" stroke-width="12"><path d="M70 330h260c0 74-50 108-130 108S70 404 70 330z" fill="#C2185B"/><ellipse cx="200" cy="330" rx="130" ry="30" fill="#FFB9D1"/><path d="M470 330h260c0 74-50 108-130 108s-130-34-130-108z" fill="#FFFAF6"/><ellipse cx="600" cy="330" rx="130" ry="30" fill="#FFD5E3"/></g>
+  <path d="M150 316c-10-90 40-150 120-170-10 80-40 150-90 176z" fill="#C2185B" stroke="#500D28" stroke-width="12"/><path d="M270 146c4-26 20-40 44-42" fill="none" stroke="#500D28" stroke-width="14"/>
+  <path d="M600 320c-70-40-70-130 0-190 70 60 70 150 0 190z" fill="#F3A9C2" stroke="#500D28" stroke-width="12"/><path d="M600 170v140M600 220l-26-22M600 260l28-24" fill="none" stroke="#500D28" stroke-width="9"/>
+  <g fill="none" stroke="#C2185B" stroke-width="11"><path d="M90 280c-16-22 16-34 0-58M120 230c-14-18 14-28 0-48"/></g><path d="M400 90v340" stroke="#500D28" stroke-width="8" stroke-dasharray="2 24"/>
+{% elif name == "skyline" %}
+  <circle cx="620" cy="140" r="66" fill="#C2185B"/>
+  <path d="M40 440c120-90 230-130 380-120 130 8 250 50 340 120v160H40z" fill="#F3A9C2" stroke="#500D28" stroke-width="14"/>
+  <g fill="#FFFAF6" stroke="#500D28" stroke-width="12"><path d="M290 330V120h86v210z"/><path d="M278 122l55-86 55 86z" fill="#C2185B"/><path d="M376 330V220h150v110z"/><path d="M364 222l40-52h98l40 52z" fill="#C2185B"/><path d="M526 330V200h58v130z"/><path d="M516 202l39-60 39 60z" fill="#C2185B"/><path d="M200 336v-70h90v66z"/></g>
+  <g stroke="#500D28" stroke-width="10"><path d="M333 160v26M333 210v26M410 262v24M450 262v24M490 262v24M555 236v24"/></g>
+  <g stroke="#500D28" stroke-width="12">{% for x, w, h, c in ((60, 110, 110, "#FFFAF6"), (180, 120, 90, "#FFD5E3"), (312, 110, 120, "#FFFAF6"), (434, 130, 96, "#FFD5E3"), (576, 150, 116, "#FFFAF6")) %}<path d="M{{ x }} 600v-{{ h }}h{{ w }}v{{ h }}z" fill="{{ c }}"/><path d="M{{ x - 10 }} {{ 600 - h }}l{{ w / 2 + 10 }}-64 {{ w / 2 + 10 }} 64z" fill="#C2185B"/><path d="M{{ x + w / 2 }} {{ 600 - h / 2 - 12 }}v26" stroke-width="16"/>{% endfor %}</g>
+{% else %}
+  <path d="M130 300h540c0 170-110 280-270 280S130 470 130 300z" fill="#C2185B" stroke="#500D28" stroke-width="14"/><ellipse cx="400" cy="300" rx="270" ry="62" fill="#FFFAF6" stroke="#500D28" stroke-width="14"/>
+{% endif %}
+</svg>
+{% endmacro %}

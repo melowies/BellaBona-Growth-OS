@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block content %}
+<section class="card card-body">
+  <div class="empty-state">
+    {{ ui.art("evidence") }}
+    <h3>{{ status_code }} &middot; {{ error_title }}</h3>
+    <p>{{ message }}</p>
+    <div class="empty-actions"><a class="btn btn-primary" href="/">Back to Overview</a></div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block content %}
+<div class="stack eco-page">
+  <div class="page-head">
+    <div>
+      <h2>Numbers and 30-day plan</h2>
+      <p>What {{ target }} qualified leads in Nuremberg would cost. The forecast is calculated from the assumptions below, not from results. Change one and everything follows.</p>
+    </div>
+  </div>
+  {% include "partials/analytics_kpis.html" %}
+  <div class="eco-grid">
+    <form id="eco-form" novalidate class="card eco-form" hx-get="/analytics" hx-trigger="input delay:200ms, submit" hx-target="#eco-results" hx-sync="this:replace" autocomplete="off">
+      <div class="eco-form-head"><h3>Assumptions</h3><a href="/analytics">Reset</a></div>
+      {% for group, items in eco.groups().items() %}
+      <details{% if loop.index <= 3 %} open{% endif %}>
+        <summary>{{ group }}</summary>
+        {% for i in items %}
+        <div class="eco-input">
+          <label for="eco-{{ i.key }}">{{ i.label }}</label>
+          <span class="eco-value"><input class="input" id="eco-{{ i.key }}" name="{{ i.key }}" type="number" inputmode="decimal" min="{{ '%g' % i.min }}" max="{{ '%.10g' % i.max }}" step="{{ '%g' % i.step }}" value="{{ '%.10g' % values[i.key] }}" aria-describedby="why-{{ i.key }}"><span>{{ i.unit }}</span></span>
+          <p class="small muted" id="why-{{ i.key }}"><strong>{{ kind_labels[i.kind] }}.</strong> {{ i.reason }}
+            {% if i.source %}{% if i.source.url %}{{ ui.source_link(i.source.url, i.source.label) }}{% else %}{{ i.source.label }} ({{ i.source.ref }}){% endif %}, {{ i.source.date.strftime("%d %b %Y") }}{% endif %}</p>
+        </div>
+        {% endfor %}
+      </details>
+      {% endfor %}
+      <p class="small muted">US dollar amounts are taken 1:1 as euros. To change a planned value for good, edit config/economics.yaml.</p>
+    </form>
+    <div id="eco-results" class="stack">{% include "partials/analytics_results.html" %}</div>
+  </div>
+</div>
+{% endblock %}

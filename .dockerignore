@@ -1,0 +1,7 @@
+# Only what the public demo needs enters the image: no data, exports, documents, keys or history.
+*
+!requirements-demo.txt
+!app
+!config
+!deploy/seed
+**/__pycache__

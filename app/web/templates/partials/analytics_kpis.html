@@ -1,0 +1,9 @@
+<section id="eco-kpis" class="eco-kpis" aria-label="Result of the forecast" aria-live="polite"{% if partial %} hx-swap-oob="true"{% endif %}>
+  <dl>
+    <div><dt>Cost per qualified lead</dt><dd>{{ f.cost|euro }}</dd></div>
+    <div><dt>Qualified leads</dt><dd>{{ f.qualified|count }}</dd></div>
+    <div><dt>Budget, {{ eco.horizon_days }} days</dt><dd>{{ f.total|euro }}</dd></div>
+  </dl>
+  {% if problems %}<span class="eco-blocked">Correct the marked entry to export</span>
+  {% else %}<span class="eco-export"><a class="btn" href="/analytics/plan{{ query }}" target="_blank" rel="noopener">Print view</a><a class="btn btn-primary" href="/analytics/plan.pdf{{ query }}" download>One-page PDF</a></span>{% endif %}
+</section>

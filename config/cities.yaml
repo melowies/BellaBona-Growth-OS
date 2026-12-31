@@ -1,0 +1,62 @@
+default_city: nuremberg
+cities:
+  - key: nuremberg
+    name: Nuremberg
+    country: Germany
+    country_code: DE
+    latitude: 49.4521
+    longitude: 11.0767
+    search_radius_km: 25
+    language: de
+    timezone: Europe/Berlin
+    # Research sources of this city that are off, with the reason. A website with a WordPress search can be switched on
+    # under `search_sources` (label, licence, terms_url, terms_checked_on, address, search_url).
+    disabled_sources:
+      wirtschaftsblog_nuernberg:
+        label: Wirtschaftsblog Nürnberg
+        quality: press
+        terms_url: https://wirtschaftsblog.nuernberg.de/impressum/
+        terms_checked_on: 2026-12-29
+        disabled_reason: Permitted and readable, but in a test with 38 companies it had no post about any of them
+      medical_valley:
+        label: Medical Valley EMN
+        quality: press
+        terms_url: https://www.medical-valley-emn.de/impressum/
+        terms_checked_on: 2026-12-29
+        disabled_reason: Permitted and readable, but in a test with 38 companies it had articles about two, and neither proved which company it meant
+      regional_newspapers:
+        label: nn.de, infranken.de and n-land.de
+        quality: press
+        terms_url: https://www.nn.de/robots.txt
+        terms_checked_on: 2026-12-29
+        disabled_reason: All three reserve text and data mining in their robots.txt
+      metropolregion_nuernberg:
+        label: Europäische Metropolregion Nürnberg
+        quality: directory
+        terms_url: https://www.metropolregionnuernberg.de/service/impressum
+        terms_checked_on: 2026-12-29
+        disabled_reason: Storage in databases needs written consent
+      ihk_nuernberg:
+        label: IHK Nürnberg
+        quality: directory
+        terms_url: https://www.ihk-nuernberg.de/impressum/
+        terms_checked_on: 2026-12-29
+        disabled_reason: Commercial use needs written consent
+  - key: berlin
+    name: Berlin
+    country: Germany
+    country_code: DE
+    latitude: 52.5200
+    longitude: 13.4050
+    search_radius_km: 25
+    language: de
+    timezone: Europe/Berlin
+  - key: hamburg
+    name: Hamburg
+    country: Germany
+    country_code: DE
+    latitude: 53.5511
+    longitude: 9.9937
+    search_radius_km: 20
+    language: de
+    timezone: Europe/Berlin

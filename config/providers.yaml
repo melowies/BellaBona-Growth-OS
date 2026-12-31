@@ -1,0 +1,29 @@
+# AI runtime. mode: disabled | local
+#   local     requests go to a runtime on this machine only (base_url must be a loopback address)
+#   disabled  no AI requests at all; set active_provider and active_model to null
+# The application never contacts the runtime on start-up or while rendering a page.
+mode: local
+active_provider: ollama
+# Text-only variant of the published qwen3.5:9b-q4_K_M, created by scripts/ai_setup.py.
+active_model: qwen3.5-text:9b-q4_K_M
+local:
+  base_url: http://127.0.0.1:11434
+  timeout_seconds: 180
+  max_retries: 2
+  context_tokens: 8192
+  keep_alive: 10m
+
+# Cloud providers are an extension point only. None is implemented, and enabling one is rejected.
+providers:
+  - key: gemini
+    label: Google Gemini
+    env_var: GEMINI_API_KEY
+    enabled: false
+  - key: openai
+    label: OpenAI
+    env_var: OPENAI_API_KEY
+    enabled: false
+  - key: anthropic
+    label: Anthropic Claude
+    env_var: ANTHROPIC_API_KEY
+    enabled: false

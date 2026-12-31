@@ -1,0 +1,70 @@
+{% import "_ui.html" as ui %}
+{% if partial %}{% include "partials/analytics_kpis.html" %}{% endif %}
+{% if problems %}<div class="honest" role="alert">{{ ui.icon("alert", 16) }}<div>{% for text in problems.values() %}<p>{{ text }}</p>{% endfor %}</div></div>{% endif %}
+
+<section class="card">
+  <h3>From found to qualified</h3>
+  <div class="table-wrap"><table class="eco-table">
+    <thead><tr><th>Step</th><th class="n">Forecast</th><th class="n">Simulated</th><th class="n">Actual</th></tr></thead>
+    <tbody>
+      {% for key, label, forecast in [("found", "Found", f.found), ("contacted", "Contacted", f.contacted), ("replied", "Replied or left details", f.replied), ("qualified", "Qualified", f.qualified)] %}
+      <tr><td>{{ label }}</td><td class="n">{{ forecast|count }}</td><td class="n">{{ records.simulated[key]|count }}</td><td class="n">{{ records.actual[key]|count }}</td></tr>
+      {% endfor %}
+      <tr><td>Money spent</td><td class="n">{{ f.total|euro }}</td><td class="n">{{ records.simulated.total|euro }}</td><td class="n">{{ records.actual.total|euro }}</td></tr>
+      <tr><td>Cost per qualified lead</td><td class="n">{{ f.cost|euro }}</td>{% for side in (records.simulated, records.actual) %}<td class="n">{% if side.cost is none %}<span class="muted">none yet</span>{% else %}{{ side.cost|euro }}{% endif %}</td>{% endfor %}</tr>
+    </tbody>
+  </table></div>
+  <p class="small muted">Actual counts only real contacts and recorded costs. Drafts are not contacts, and simulated calls never count as actual.</p>
+</section>
+
+<section class="card">
+  <h3>What each channel brings</h3>
+  <div class="table-wrap"><table class="eco-table">
+    <thead><tr><th>Channel</th><th class="n">Direct cost</th><th class="n">Replies or leads</th><th class="n">Qualified</th><th class="n">Per qualified</th></tr></thead>
+    <tbody>{% for c in f.channels %}<tr><td>{{ c.label }}</td><td class="n">{{ c.budget|euro }}</td><td class="n">{{ c.leads|count }}</td><td class="n">{{ c.qualified|count }}</td><td class="n">{{ c.cost|euro }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <p>{% if f.ads_for_target is none %}Ads bring no qualified leads at these rates, so {{ target }} leads cannot be reached.
+    {% else %}Backwards from {{ target }}: letter and call bring {{ f.outbound.qualified|count }}, because the list is limited. The other {{ [target - f.outbound.qualified, 0]|max|count }} need {{ f.ads_for_target|euro }} for ads. Planned are {{ (f.linkedin.budget + f.meta.budget)|euro }}.{% endif %}</p>
+</section>
+
+<section class="card">
+  <h3>Budget for {{ eco.horizon_days }} days</h3>
+  <table class="eco-table">
+    <tbody>{% for row in f.budget %}<tr><td><span class="muted">{{ row.group }}</span></td><td>{{ row.label }}</td><td class="n">€{{ "{:,}".format(row.shown) }}</td></tr>{% endfor %}</tbody>
+    <tfoot><tr><td colspan="2">Total</td><td class="n">{{ f.total|euro }}</td></tr></tfoot>
+  </table>
+  <p class="small muted">Working time comes on top: {{ f.hours|count }} hours. With it, a qualified lead costs {{ f.cost_with_time|euro }}.</p>
+</section>
+
+<section class="card">
+  <h3>If a lead costs twice as much</h3>
+  <table class="eco-table">
+    <thead><tr><th></th><th class="n">Planned</th><th class="n">Twice as high</th></tr></thead>
+    <tbody>
+      <tr><td>Cost per qualified lead</td><td class="n">{{ f.cost|euro }}</td><td class="n">{{ double.double_cost }}</td></tr>
+      <tr><td>Leads for {{ f.total|euro }}</td><td class="n">{{ f.qualified|count }}</td><td class="n">{{ double.double_leads }}</td></tr>
+    </tbody>
+  </table>
+  <p>{{ double.trigger }}</p>
+  <ol class="eco-list">{% for a in double.actions %}<li>{{ a }}</li>{% endfor %}</ol>
+</section>
+
+<section class="card">
+  <h3>Running cost per month</h3>
+  <table class="eco-table"><tbody>{% for key, build in eco.builds.items() %}<tr><td>{{ build.label }}<span class="small muted eco-sub">{{ build.covers }}</span></td><td class="n">{{ f.builds[key]|euro }}</td></tr>{% endfor %}</tbody></table>
+  <p class="small muted">Without ads, tastings, reserve and working time.</p>
+</section>
+
+<section class="card">
+  <h3>30-day plan</h3>
+  <ol class="eco-weeks">{% for w in eco.plan %}<li><strong>Week {{ w.week }}: {{ w.title }}</strong><span>{{ w["items"] }}</span></li>{% endfor %}</ol>
+  <h3>First three experiments, in this order</h3>
+  <ol class="eco-list">{% for e in eco.experiments %}<li><strong>{{ e.title }}.</strong> {{ e.hypothesis }}<span class="small muted eco-sub">Measure: {{ e.measure }}. Stop: {{ e.stop }}.</span></li>{% endfor %}</ol>
+  <p class="small muted">{{ eco.experiments_note }}</p>
+</section>
+
+<section class="card">
+  <h3>What the law allows</h3>
+  <dl class="eco-law">{% for r in eco.compliance %}<div><dt>{{ r.channel }}</dt><dd>{{ r.rule }}<span class="eco-sub">{{ r.handling }}</span></dd></div>{% endfor %}</dl>
+  <p class="small muted">{{ eco.compliance_note }} Official texts: {% for l in eco.laws.values() %}{{ ui.source_link(l.url, l.label) }}{% if not loop.last %}, {% endif %}{% endfor %}, read on {{ eco.laws.uwg7.date.strftime("%d %b %Y") }}.</p>
+</section>

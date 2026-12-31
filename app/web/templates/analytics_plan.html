@@ -1,0 +1,68 @@
+{# One A4 page for print and PDF. It loads nothing: fonts and styles are inside. -#}
+{% macro why(key) %}{% set i = inputs[key] %}<tr><td>{% if i.group.endswith("ads") %}{{ i.group }}: {{ i.label|lower }}{% else %}{{ i.label }}{% endif %}</td><td class="n">{% if i.unit == "€" %}€{{ "%g" % values[key] }}{% else %}{{ "%g" % values[key] }}%{% endif %}</td><td>{% if values[key] != i.value %}Changed by hand; the plan says {{ "%g" % i.value }}.{% else %}{{ i.reason }}{% if i.source and i.source.url %} <a href="{{ i.source.url }}">{{ i.source.label }}</a>{% endif %}{% endif %}</td></tr>{% endmacro -%}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nuremberg: 20 qualified leads in 30 days</title>
+<style>
+@font-face { font-family: PlanSerif; src: url(data:font/woff2;base64,{{ fonts.serif }}); }
+@font-face { font-family: PlanSans; font-weight: 400; src: url(data:font/woff2;base64,{{ fonts.normal }}); }
+@font-face { font-family: PlanSans; font-weight: 700; src: url(data:font/woff2;base64,{{ fonts.bold }}); }
+@page { size: A4; margin: 8mm 9mm; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font: 7.3pt/1.26 PlanSans, sans-serif; color: #3A0A1E; max-width: 192mm; margin: 0 auto; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+h1 { font: 17pt/1.1 PlanSerif, serif; color: #500D28; } h2 { font: 10pt/1.15 PlanSerif, serif; color: #A01049; margin: 5pt 0 2pt; }
+header { display: flex; justify-content: space-between; align-items: end; border-bottom: 1pt solid #500D28; padding-bottom: 4pt; }
+header dl { display: flex; gap: 14pt; } header dt { font-size: 7pt; } header dd { font: 14pt/1 PlanSerif, serif; color: #500D28; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14pt; } .two > div { min-width: 0; }
+table { width: 100%; border-collapse: collapse; } td, th { text-align: left; vertical-align: top; padding: 1pt 5pt 1pt 0; border-bottom: .4pt solid #EFD8E1; } th { font-weight: 700; }
+.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; } tr > :last-child { padding-right: 0; } .total td { font-weight: 700; border-bottom: 0; }
+ol { padding-left: 10pt; } li { margin-bottom: 1pt; } p + p, table + p, ol + p { margin-top: 2pt; } a { color: #A01049; } .weeks p { margin: 0; } .weeks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 10pt; }
+@media screen and (max-width: 440px) { .two, .weeks { grid-template-columns: minmax(0, 1fr); } .n { white-space: normal; } td, th { overflow-wrap: anywhere; } }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Nuremberg: 20 qualified leads in {{ eco.horizon_days }} days</h1><p>Forecast from assumptions, not results. {{ today.strftime("%d %B %Y") }}. Actual so far: {{ records.actual.qualified }} qualified leads, {{ records.actual.total|euro }} spent.</p></div>
+  <dl><div><dt>Per qualified lead</dt><dd>{{ f.cost|euro }}</dd></div><div><dt>Budget</dt><dd>{{ f.total|euro }}</dd></div><div><dt>Leads</dt><dd>{{ f.qualified|count }}</dd></div></dl>
+</header>
+<div class="two">
+  <div>
+    <h2>Funnel</h2>
+    <table>
+      <tr><th>Channel</th><th class="n">Found</th><th class="n">Contacted</th><th class="n">Replied</th><th class="n">Qualified</th><th class="n">Direct cost each</th></tr>
+      <tr><td>{{ f.outbound.label }}</td><td class="n">{{ f.found|count }}</td><td class="n">{{ f.contacted|count }}</td><td class="n">{{ f.outbound.leads|count }}</td><td class="n">{{ f.outbound.qualified|count }}</td><td class="n">{{ f.outbound.cost|euro }}</td></tr>
+      {% for c in (f.linkedin, f.meta) %}<tr><td>{{ c.label }}</td><td class="n" colspan="2">they come to us</td><td class="n">{{ c.leads|count }}</td><td class="n">{{ c.qualified|count }}</td><td class="n">{{ c.cost|euro }}</td></tr>{% endfor %}
+      <tr class="total"><td>All</td><td class="n">{{ f.found|count }}</td><td class="n">{{ f.contacted|count }}</td><td class="n">{{ f.replied|count }}</td><td class="n">{{ f.qualified|count }}</td><td></td></tr>
+    </table>
+  </div>
+  <div>
+    <h2>Budget</h2>
+    <table>{% for row in f.budget %}<tr><td>{{ row.group }}</td><td>{{ row.label }}</td><td class="n">€{{ "{:,}".format(row.shown) }}</td></tr>{% endfor %}
+      <tr class="total"><td colspan="2">Total, without {{ f.hours|count }} hours of work (with them {{ f.cost_with_time|euro }} per lead)</td><td class="n">{{ f.total|euro }}</td></tr></table>
+  </div>
+</div>
+<h2>Assumed rates and why</h2>
+<table>{% for key in ("contactable_share", "letter_reply_rate", "call_share", "call_success_rate", "outbound_qualified_rate", "linkedin_cpl", "linkedin_qualified_rate", "meta_cpl", "meta_qualified_rate") %}{{ why(key) }}{% endfor %}</table>
+<div class="two">
+  <div>
+    <h2>If a lead costs twice as much ({{ double.double_cost }})</h2>
+    <p>{{ double.trigger }}</p>
+    <ol>{% for a in double.actions %}<li>{{ a }}</li>{% endfor %}</ol>
+  </div>
+  <div>
+    <h2>Running cost of the four builds per month</h2>
+    <table>{% for key, build in eco.builds.items() %}<tr><td>{{ build.label }}</td><td>{{ build.covers }}</td><td class="n">{{ f.builds[key]|euro }}</td></tr>{% endfor %}</table>
+  </div>
+</div>
+<h2>30-day plan</h2>
+<div class="weeks">{% for w in eco.plan %}<p><strong>Week {{ w.week }}: {{ w.title }}.</strong> {{ w["items"] }}</p>{% endfor %}</div>
+<h2>First three experiments, in this order</h2>
+<ol>{% for e in eco.experiments %}<li><strong>{{ e.title }}.</strong> {{ e.hypothesis }} Measure: {{ e.measure }}. Stop: {{ e.stop }}.</li>{% endfor %}</ol>
+<p>{{ eco.experiments_note }}</p>
+<h2>GDPR and UWG § 7</h2>
+<table>{% for r in eco.compliance %}<tr><td><strong>{{ r.channel }}</strong></td><td>{{ r.rule }}</td><td>{{ r.handling }}</td></tr>{% endfor %}</table>
+<p>{{ eco.compliance_note }} Official texts: {% for l in eco.laws.values() %}<a href="{{ l.url }}">{{ l.label }}</a>{% if not loop.last %}, {% endif %}{% endfor %}. Dollar prices are taken 1:1 as euros.</p>
+</body>
+</html>

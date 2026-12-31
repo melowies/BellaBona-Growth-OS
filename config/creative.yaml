@@ -1,0 +1,254 @@
+# Creative Studio: what a creative may say, how it is built and which sizes it is produced in.
+# creative.en.yaml holds the same texts in English; everything else comes from this file.
+# Texts with {price_min}, {price_max} and {dishes} take the numbers from offer.yaml.
+version: "1"
+language: de
+cta: Mehr erfahren
+# Shown on every creative with an invented person or situation.
+fiction_label: Erfundene Szene
+fps: 25
+video_seconds: 9
+# Seconds one model answer may take before the prepared text is used, and how often a rejected answer is asked again.
+model_timeout_seconds: 90
+model_retries: 1
+
+# A clear winner needs this many impressions on both sides and non-overlapping 95 % Wilson intervals.
+winner: {min_impressions: 1000}
+
+# Upper limits per text. Meta shows about 27 characters of a headline (20 in a carousel) and 50 to 150 of the primary
+# text; LinkedIn shows 70 and 150. The strictest value applies, so one text fits both networks.
+limits: {headline: 60, subline: 100, primary_text: 150, ad_headline: 20}
+ad_headline: Mittagessen im Büro
+
+# The only statements about the offer. Source: docs/ORIGINAL_CASE_STUDY.md, sections Context and Product.
+facts:
+  - {key: choice, title: Alle wählen selbst, text: Jede Person bestellt ihr Gericht einzeln auf der Plattform.}
+  - {key: menu, title: "Rund {dishes} Gerichte", text: Das Menü wechselt jede Woche.}
+  - {key: price, title: "{price_min} bis {price_max} €", text: Preis pro Gericht. Unternehmen können einen Zuschuss geben.}
+  - {key: delivery, title: Frisch ins Büro, text: Frische Gerichte werden direkt ins Büro geliefert.}
+  - {key: packaging, title: In Mehrweg, text: Geliefert wird in wiederverwendbaren Verpackungen.}
+  - {key: reach, title: Über 300 Unternehmen, text: "Bella&Bona beliefert sie in München, Berlin und NRW."}
+  - {key: launch, title: Bald in Nürnberg, text: "Bella&Bona startet demnächst in Nürnberg."}
+
+# One line per persona of personas.yaml. A persona without a line uses the default, so a new one works at once.
+persona_lines:
+  default: Frische Gerichte im Büro. Alle wählen selbst, was sie essen.
+  office_workplace: Alle bestellen selbst auf der Plattform. Geliefert wird ins Büro.
+  hr_benefits: Ein Mittagessen im Büro, das Sie als Unternehmen bezuschussen können.
+  workplace_facility: Frische Gerichte fürs Büro, geliefert in Mehrwegverpackung.
+  finance_controlling: "{price_min} bis {price_max} € pro Gericht. Über einen Zuschuss entscheiden Sie."
+  ceo_managing_director: Ein Mittagessen im Büro, bei dem alle selbst wählen.
+  procurement: "Eine Plattform, rund {dishes} Gerichte, {price_min} bis {price_max} € pro Gericht."
+
+hooks:
+  - {key: question, label: Question, first: text, instruction: Die Überschrift ist eine kurze Frage aus dem Büroalltag der Zielgruppe.}
+  - {key: scene, label: Scene, first: art, instruction: "Die Überschrift ist ein Moment wie aus einem Film, mit Uhrzeit oder Ort."}
+  - {key: number, label: Number, first: text, instruction: Die Überschrift beginnt mit einer Zahl aus den erlaubten Fakten.}
+  - {key: contrast, label: Contrast, first: art, instruction: "Die Überschrift stellt zwei Dinge gegenüber, zum Beispiel vorher und nachher."}
+
+# art: illustration in app/modules/creative/templates/_art.html. theme: colours in _brand.html.
+# fictional: the scene or person is invented.
+angles:
+  - key: after_the_meeting
+    label: After the meeting
+    character: Ein Team, das hungrig aus einem Meeting kommt
+    scenario: Es ist kurz nach zwölf. Das Meeting hat überzogen, und niemand weiß, wohin zum Essen.
+    art: clock
+    theme: blush
+    fictional: true
+    headlines:
+      question: Meeting vorbei. Und wohin jetzt zum Essen?
+      scene: "12:07 Uhr. Das Meeting ist aus. Der Hunger nicht."
+      number: "{dishes} Gerichte statt einer langen Diskussion"
+      contrast: Erst diskutieren? Oder einfach essen?
+    facts: [choice, menu, delivery]
+    primary_text: Mittagessen direkt im Büro, und alle wählen selbst. Rund {dishes} Gerichte auf einem Menü, das jede Woche wechselt.
+  - key: the_order_list
+    label: The order list
+    character: Jana, erfundene Office Managerin mit einem Zettel voller Essenswünsche
+    scenario: Jana sammelt jeden Mittag Essenswünsche auf Klebezetteln ein, bis alle selbst bestellen.
+    art: notes
+    theme: ivory
+    fictional: true
+    headlines:
+      question: Wer schreibt heute die Essensliste?
+      scene: "11:30 Uhr. Jana sucht Zettel Nummer sieben."
+      number: "{dishes} Gerichte, null Zettel"
+      contrast: Früher Zettel. Heute wählen alle selbst.
+    facts: [choice, delivery, menu]
+    primary_text: Keine Essensliste mehr. Jede Person bestellt ihr Gericht selbst auf der Plattform, geliefert wird ins Büro.
+  - key: the_office_day
+    label: The office day
+    character: Kolleginnen und Kollegen, die sich am Bürotag am langen Tisch treffen
+    scenario: Der gemeinsame Bürotag. Am langen Tisch ist mittags jeder Platz besetzt, und jeder Teller sieht anders aus.
+    art: table
+    theme: pink
+    fictional: true
+    headlines:
+      question: Was macht den Bürotag zum Lieblingstag?
+      scene: Dienstag, langer Tisch, kein Platz mehr frei
+      number: "{dishes} Gerichte, ein Tisch"
+      contrast: Alle am selben Tisch. Alle mit eigenem Gericht.
+    facts: [choice, delivery, packaging]
+    primary_text: Zusammen essen, verschieden wählen. Frische Gerichte kommen direkt ins Büro, in wiederverwendbaren Verpackungen.
+  - key: the_open_price
+    label: The open price
+    character: Die Person, die im Unternehmen das Budget verantwortet
+    scenario: Eine Rechnung, die man auf einen Blick versteht. Der Preis pro Gericht steht vorher fest.
+    art: receipt
+    theme: burgundy
+    fictional: false
+    headlines:
+      question: Was kostet ein Mittagessen im Büro?
+      scene: Budgetrunde, Punkt vier. Das Mittagessen.
+      number: "{price_min} bis {price_max} € pro Gericht"
+      contrast: Kein Rätsel. Ein Preis pro Gericht.
+    facts: [price, choice, menu]
+    primary_text: Gerichte von {price_min} bis {price_max} €. Ob und wie viel Zuschuss es gibt, entscheidet das Unternehmen.
+
+  - key: the_same_sandwich
+    label: The same sandwich
+    character: Kemal, erfundener Kollege aus dem Vertrieb, vor seinem vierten Käsebrot der Woche
+    scenario: Donnerstag. Kemal packt wieder das gleiche Käsebrot aus und schaut auf die Teller am Nachbartisch.
+    art: sandwich
+    theme: rose
+    fictional: true
+    headlines:
+      question: Donnerstag. Schon wieder das gleiche Brot?
+      scene: "12:15 Uhr. Kemal packt Käsebrot Nummer vier aus."
+      number: "{dishes} Gerichte. Und Kemal isst Käsebrot."
+      contrast: Gestern Käsebrot. Heute die Qual der Wahl.
+    facts: [menu, choice, delivery]
+    primary_text: Rund {dishes} Gerichte auf einem Menü, das jede Woche wechselt. Jede Person wählt selbst, geliefert wird ins Büro.
+  - key: the_first_day
+    label: The first day
+    character: Mara, erfundene neue Kollegin an ihrem ersten Tag
+    scenario: Maras erster Tag. Morgens kennt sie niemanden, mittags sitzt sie mit allen am großen Tisch.
+    art: badge
+    theme: blush
+    fictional: true
+    headlines:
+      question: Erster Tag. Mit wem gehe ich essen?
+      scene: Maras erster Tag. Mittags sitzt sie mittendrin.
+      number: "{dishes} Gerichte, ein guter erster Tag"
+      contrast: Morgens neu. Mittags schon am großen Tisch.
+    facts: [delivery, choice, menu]
+    primary_text: Beim Mittagessen lernt man sich kennen. Frische Gerichte kommen direkt ins Büro, und alle wählen selbst.
+  - key: the_lift
+    label: The lift at noon
+    character: Ein ganzes Stockwerk, das um zwölf auf denselben Aufzug wartet
+    scenario: Punkt zwölf. Alle wollen zum Essen nach unten, und der Aufzug hält auf jeder Etage.
+    art: lift
+    theme: ivory
+    fictional: true
+    headlines:
+      question: Stehen Sie auch um zwölf vor dem Aufzug?
+      scene: "12:00 Uhr. Alle wollen in denselben Aufzug."
+      number: "{dishes} Gerichte, null Etagen"
+      contrast: Alle runter zum Essen? Oder das Essen kommt hoch.
+    facts: [delivery, choice, packaging]
+    primary_text: Das Mittagessen kommt ins Büro. Jede Person bestellt ihr Gericht selbst auf der Plattform.
+  - key: the_rainy_noon
+    label: The rainy noon
+    character: Ein Team, das durch die Scheibe in den Regen schaut
+    scenario: Es ist Mittag und es regnet waagerecht. Niemand möchte als Erstes nach draußen.
+    art: umbrella
+    theme: burgundy
+    fictional: true
+    headlines:
+      question: Regen um zwölf. Wer geht freiwillig raus?
+      scene: "12:20 Uhr. Draußen Regen, drinnen Mittag."
+      number: "{dishes} Gerichte, null nasse Schuhe"
+      contrast: Draußen wird es nass. Drinnen wird gegessen.
+    facts: [delivery, choice, menu]
+    primary_text: Zum Mittagessen muss niemand vor die Tür. Frische Gerichte werden direkt ins Büro geliefert, und alle wählen selbst.
+  - key: the_office_fridge
+    label: The office fridge
+    character: Der Bürokühlschrank, voll mit Dosen, die niemandem gehören
+    scenario: Der Kühlschrank im Büro ist voll. Eine Dose steht dort seit letzter Woche, und niemand will es gewesen sein.
+    art: fridge
+    theme: pink
+    fictional: true
+    headlines:
+      question: Wem gehört die Dose von letzter Woche?
+      scene: "Montag, 8:50 Uhr. Im Kühlschrank ist kein Platz."
+      number: "{dishes} Gerichte, null vergessene Dosen"
+      contrast: Früher Dosen stapeln. Heute ein frisches Gericht.
+    facts: [choice, delivery, menu]
+    primary_text: Am Sonntag vorkochen muss niemand mehr. Jede Person wählt ihr Gericht auf der Plattform, geliefert wird ins Büro.
+  - key: the_returning_bowl
+    label: The returning bowl
+    character: Eine Schale, die nach dem Essen wieder gebraucht wird
+    scenario: Das Mittagessen ist gegessen. Die Schale landet nicht im Müll, sondern wird wieder benutzt.
+    art: returning
+    theme: rose
+    fictional: false
+    headlines:
+      question: Wohin mit der Verpackung nach dem Essen?
+      scene: Nach dem Mittag. Die Schale hat noch viel vor.
+      number: "{dishes} Gerichte, geliefert in Mehrweg"
+      contrast: Das Essen ist weg. Die Schale kommt wieder.
+    facts: [packaging, delivery, choice]
+    primary_text: Frische Gerichte fürs Büro, geliefert in wiederverwendbaren Verpackungen. Alle wählen selbst.
+  - key: the_taste_question
+    label: The taste question
+    character: Zwei erfundene Kollegen, die sich beim Essen noch nie einig waren
+    scenario: Einer mag es scharf, die andere mild. Heute sitzen beide am selben Tisch, jeder vor dem eigenen Gericht.
+    art: tastes
+    theme: ivory
+    fictional: true
+    headlines:
+      question: Einer mag es scharf, eine mild. Und jetzt?
+      scene: Mittag am Küchentisch. Links scharf, rechts mild.
+      number: "{dishes} Gerichte für sehr verschiedene Geschmäcker"
+      contrast: Nie einig beim Essen. Trotzdem am selben Tisch.
+    facts: [choice, menu, delivery]
+    primary_text: Einig werden muss sich niemand. Rund {dishes} Gerichte stehen auf dem Menü, und jede Person bestellt ihr eigenes.
+  - key: hello_nuremberg
+    label: Hello Nuremberg
+    character: Nürnberg, mit der Burg über den Dächern
+    scenario: Mittag über den Dächern von Nürnberg. Demnächst startet Bella&Bona auch hier.
+    art: skyline
+    theme: burgundy
+    fictional: false
+    headlines:
+      question: Was isst Nürnberg mittags im Büro?
+      scene: Nürnberg, kurz vor zwölf. Bald mit Bella&Bona.
+      number: Über 300 Unternehmen. Bald auch in Nürnberg.
+      contrast: München kennt uns. Nürnberg lernt uns kennen.
+    facts: [launch, choice, reach]
+    primary_text: Bella&Bona startet demnächst in Nürnberg. Frische Gerichte direkt ins Büro, und jede Person wählt selbst.
+
+# Sizes checked on 2026-12-30 against the official pages below. One file per size fits both networks where possible.
+formats:
+  - key: static_image
+    label: Static image
+    template: static_image
+    outputs:
+      - {name: feed, kind: image, width: 1440, height: 1800, max_mb: 5, networks: [Meta, LinkedIn]}
+      - {name: square, kind: image, width: 1200, height: 1200, max_mb: 5, networks: [LinkedIn, Meta]}
+  - key: carousel
+    label: Carousel
+    template: carousel
+    outputs:
+      # Five cards. The PDF holds the same cards for a LinkedIn document ad.
+      - {name: card, kind: cards, width: 1080, height: 1080, max_mb: 10, networks: [Meta, LinkedIn]}
+      - {name: carousel, kind: pdf, width: 1080, height: 1080, max_mb: 100, networks: [LinkedIn]}
+  - key: short_video
+    label: Short video
+    template: short_video
+    outputs:
+      # LinkedIn allows at most 1080 x 1350 at 4:5, below 30 fps, and at least 75 KB.
+      - {name: video, kind: video, width: 1080, height: 1350, max_mb: 500, min_kb: 75, networks: [Meta, LinkedIn]}
+      - {name: cover, kind: cover, width: 1080, height: 1350, max_mb: 2, networks: [LinkedIn]}
+
+specifications:
+  checked_on: 2026-12-30
+  sources:
+    - {network: Meta, topic: Image, url: "https://www.facebook.com/business/ads-guide/update/image"}
+    - {network: Meta, topic: Video, url: "https://www.facebook.com/business/ads-guide/update/video"}
+    - {network: Meta, topic: Carousel, url: "https://www.facebook.com/business/ads-guide/update/carousel"}
+    - {network: LinkedIn, topic: Image, url: "https://www.linkedin.com/help/lms/answer/a426534"}
+    - {network: LinkedIn, topic: Video, url: "https://www.linkedin.com/help/lms/answer/a424737"}
+    - {network: LinkedIn, topic: Carousel, url: "https://business.linkedin.com/marketing-solutions/success/ads-guide/carousel-ads"}
+    - {network: LinkedIn, topic: Document, url: "https://business.linkedin.com/marketing-solutions/success/ads-guide/document-ads"}

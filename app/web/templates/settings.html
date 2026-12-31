@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block content %}
+{% set d = defaults %}
+{% set w = config.scoring.weights %}
+{% set tab_ids = ["general", "campaign", "markets", "personas", "scoring", "ai", "safety", "system"] %}
+{% set tab_labels = {"general": "General", "campaign": "Campaign", "markets": "Target markets", "personas": "Buyer personas", "scoring": "Scoring", "ai": "AI providers", "safety": "Safety and simulation", "system": "System information"} %}
+<div class="stack" x-data="tabs('general')">
+  <div class="page-head">
+    <div><h2>Settings</h2><p>Read-only view of the loaded configuration. Values come from <code>config/*.yaml</code> and the database. Credentials are never shown.</p></div>
+  </div>
+
+  <div class="card">
+    <div class="tabs" role="tablist" aria-label="Settings sections" @keydown='key($event, {{ tab_ids|tojson }})' style="padding: 0 12px">
+      {% for id in tab_ids %}
+      <button type="button" role="tab" class="tab" id="tab-{{ id }}" aria-controls="panel-{{ id }}" :aria-selected="(tab === '{{ id }}').toString()" :tabindex="tab === '{{ id }}' ? 0 : -1" @click="select('{{ id }}')">{{ tab_labels[id] }}</button>
+      {% endfor %}
+    </div>
+
+    <div class="card-body">
+      <p class="ro-note">{{ ui.icon("info", 16) }} Editing is not supported by the backend yet, so these sections are read-only. Change the YAML files and restart to update them.</p>
+
+      {# ---- General ---- #}
+      <section class="tab-panel" id="panel-general" role="tabpanel" aria-labelledby="tab-general" x-show="tab === 'general'" tabindex="0">
+        <div class="settings-grid">
+          <div class="card card-pad"><h3>Product</h3><dl class="kv" style="margin-top:12px">
+            <dt>Name</dt><dd>Bella&amp;Bona Growth OS</dd>
+            <dt>Version</dt><dd>{{ version }}</dd>
+            <dt>Environment</dt><dd>{{ env_name|humanize }}</dd>
+            <dt>Interface language</dt><dd>English</dd>
+            <dt>Customer-facing language</dt><dd>German (per city configuration)</dd>
+          </dl></div>
+          <div class="card card-pad"><h3>Defaults</h3><dl class="kv" style="margin-top:12px">
+            <dt>Default city</dt><dd>{{ config.cities.default_city|humanize }}</dd>
+            <dt>Time zone</dt><dd>{{ config.cities.select(config.cities.default_city).timezone }}</dd>
+            <dt>Campaigns in database</dt><dd>{{ campaigns_total }}</dd>
+            <dt>Active campaign</dt><dd>{{ campaign.name if campaign else 'None' }}</dd>
+          </dl></div>
+        </div>
+      </section>
+
+      {# ---- Campaign ---- #}
+      <section class="tab-panel" id="panel-campaign" role="tabpanel" aria-labelledby="tab-campaign" x-show="tab === 'campaign'" x-cloak tabindex="0">
+        <div class="settings-grid">
+          <div class="card card-pad"><h3>Default campaign</h3><dl class="kv" style="margin-top:12px">
+            <dt>Name</dt><dd>{{ d.name }}</dd>
+            <dt>City</dt><dd>{{ d.city|humanize }}, {{ d.search_radius_km }} km radius</dd>
+            <dt>Minimum employees</dt><dd>{{ d.min_employees }}</dd>
+            <dt>Target qualified leads</dt><dd>{{ d.target_qualified_leads }}</dd>
+            <dt>Duration</dt><dd>{{ d.duration_days }} days</dd>
+            <dt>Meal price range</dt><dd>{{ '%.2f'|format(d.meal_price_min_eur) }} &ndash; {{ '%.2f'|format(d.meal_price_max_eur) }} EUR</dd>
+            <dt>Weekly menu</dt><dd>about {{ d.weekly_menu_dishes }} dishes</dd>
+          </dl></div>
+          <div class="card card-pad"><h3>Ideal customer profile</h3>
+            <ul class="plain" style="margin-top:12px">{% for line in d.ideal_customer_profile %}<li>{{ line }}</li>{% endfor %}</ul>
+            <p class="note">The qualification gates require an ICP match, a named relevant decision-maker and genuine interest in a conversation.</p>
+          </div>
+          <div class="card card-pad"><h3>Target industries</h3><div class="chips" style="margin-top:12px">{% for i in d.target_industries %}{{ ui.badge(industry_labels.get(i, i|humanize)) }}{% endfor %}</div></div>
+          <div class="card card-pad"><h3>Buyer personas</h3><div class="chips" style="margin-top:12px">{% for p in d.persona_keys %}{{ ui.badge(persona_labels.get(p, p|humanize)) }}{% endfor %}</div></div>
+        </div>
+      </section>
+
+      {# ---- Target markets ---- #}
+      <section class="tab-panel" id="panel-markets" role="tabpanel" aria-labelledby="tab-markets" x-show="tab === 'markets'" x-cloak tabindex="0">
+        <div class="settings-grid">
+          <div class="card"><div class="card-head"><h2>Cities</h2></div><div class="table-wrap" style="margin-top:12px"><table>
+            <thead><tr><th scope="col">City</th><th scope="col">Country</th><th scope="col" class="num">Radius (km)</th><th scope="col">Language</th></tr></thead>
+            <tbody>{% for c in config.cities.cities %}<tr><td>{{ c.name }}{% if c.key == config.cities.default_city %} {{ ui.badge("Default", "green") }}{% endif %}</td><td>{{ c.country }}</td><td class="num">{{ c.search_radius_km }}</td><td>{{ c.language|upper }}</td></tr>{% endfor %}</tbody>
+          </table></div></div>
+          <div class="card"><div class="card-head"><h2>Industries</h2></div><div class="table-wrap" style="margin-top:12px"><table>
+            <thead><tr><th scope="col">Industry</th><th scope="col">German label</th><th scope="col">Default target</th></tr></thead>
+            <tbody>{% for i in config.industries.industries %}<tr><td>{{ i.label_en }}</td><td>{{ i.label_de }}</td><td>{% if i.key in config.industries.default_target_industries %}{{ ui.badge("Yes", "green") }}{% else %}{{ ui.badge("No") }}{% endif %}</td></tr>{% endfor %}</tbody>
+          </table></div></div>
+        </div>
+      </section>
+
+      {# ---- Personas ---- #}
+      <section class="tab-panel" id="panel-personas" role="tabpanel" aria-labelledby="tab-personas" x-show="tab === 'personas'" x-cloak tabindex="0">
+        <div class="persona-grid">
+          {% for p in config.personas.personas %}
+          <article class="card persona">
+            <div><h3>{{ p.title_en }}</h3><p class="muted small">{{ p.title_de }} &middot; {{ p.department }}</p></div>
+            <div><div class="label">Typical roles</div><div class="chips">{% for r in p.typical_roles %}{{ ui.badge(r) }}{% endfor %}</div></div>
+            <div><div class="label">Pains</div><ul class="plain">{% for x in p.pains %}<li>{{ x|capitalize }}</li>{% endfor %}</ul></div>
+            <div><div class="label">Goals</div><ul class="plain">{% for x in p.goals %}<li>{{ x|capitalize }}</li>{% endfor %}</ul></div>
+            <div class="chips">{% for ch in p.preferred_channels %}{{ ui.badge(ch|humanize, "blue") }}{% endfor %}{{ ui.badge("Title is not a verified buyer", "amber") }}</div>
+          </article>
+          {% endfor %}
+        </div>
+      </section>
+
+      {# ---- Scoring ---- #}
+      <section class="tab-panel" id="panel-scoring" role="tabpanel" aria-labelledby="tab-scoring" x-show="tab === 'scoring'" x-cloak tabindex="0">
+        <div class="settings-grid">
+          <div class="card card-pad"><h3>Scoring weights <span class="muted small">version {{ config.scoring.version }}</span></h3>
+            <div class="weights" style="margin-top:16px">
+              {% for key, val in [("icp_fit", w.icp_fit), ("company_size", w.company_size), ("buying_signals", w.buying_signals), ("evidence_quality", w.evidence_quality), ("persona_access", w.persona_access)] %}
+              <div class="weight"><span>{{ key|humanize }}</span>{{ ui.progress(val|int, key|humanize ~ " weight") }}<b>{{ val|int }}</b></div>
+              {% endfor %}
+            </div>
+            <p class="note">Weights sum to 100.</p>
+          </div>
+          <div class="card card-pad"><h3>Tiers</h3><dl class="kv" style="margin-top:12px">
+            <dt>Hot</dt><dd>score of {{ config.scoring.thresholds.hot|int }} or more</dd>
+            <dt>Warm</dt><dd>score of {{ config.scoring.thresholds.warm|int }} or more</dd>
+            <dt>Cold</dt><dd>below {{ config.scoring.thresholds.warm|int }}</dd>
+          </dl><p class="note">The scoring engine is not implemented yet, so no company has a score.</p></div>
+        </div>
+      </section>
+
+      {# ---- AI providers ---- #}
+      <section class="tab-panel" id="panel-ai" role="tabpanel" aria-labelledby="tab-ai" x-show="tab === 'ai'" x-cloak tabindex="0">
+        <div class="settings-grid">
+          <div class="card card-pad"><h3>Status</h3><dl class="kv" style="margin-top:12px">
+            <dt>Mode</dt><dd><span class="badge">{{ providers.mode|humanize }}</span></dd>
+            <dt>Active provider</dt><dd>{{ providers.active_provider or 'None' }}</dd>
+            <dt>Configured</dt><dd>{{ 'Yes' if providers.configured else 'No' }}</dd>
+          </dl><p class="note">No external AI calls are made. Only environment variable names are listed; their values are never read or displayed.</p></div>
+          <div class="card"><div class="card-head"><h2>Supported providers</h2></div><div class="table-wrap" style="margin-top:12px"><table>
+            <thead><tr><th scope="col">Provider</th><th scope="col">Environment variable</th><th scope="col">Enabled</th></tr></thead>
+            <tbody>{% for p in providers.providers %}<tr><td>{{ p.label }}</td><td><code>{{ p.env_var }}</code></td><td>{{ 'Yes' if p.enabled else 'No' }}</td></tr>{% endfor %}</tbody>
+          </table></div></div>
+        </div>
+      </section>
+
+      {# ---- Safety ---- #}
+      <section class="tab-panel" id="panel-safety" role="tabpanel" aria-labelledby="tab-safety" x-show="tab === 'safety'" x-cloak tabindex="0">
+        <div class="settings-grid">
+          <div class="card card-pad"><h3>Simulation mode</h3><dl class="kv" style="margin-top:12px">
+            <dt>Simulation mode</dt><dd>{% if simulation.enabled %}<span class="badge badge-sim">ON</span>{% else %}<span class="badge">OFF</span>{% endif %}</dd>
+            <dt>Outbound actions</dt><dd>{{ 'Allowed' if simulation.outbound_actions_allowed else 'Blocked' }}</dd>
+            <dt>Blocked actions</dt><dd class="chips">{% for a in simulation.prohibited_external_actions %}{{ ui.badge(a|humanize) }}{% endfor %}</dd>
+          </dl></div>
+          <div class="card card-pad"><h3>Guarantees</h3><ul class="plain" style="margin-top:12px">
+            <li>Real and simulated records are stored and counted separately.</li>
+            <li>Simulated interest never makes a company a qualified lead.</li>
+            <li>Every outbound message needs a human approval record.</li>
+            <li>Credentials stay on the server and are never sent to the browser.</li>
+          </ul></div>
+        </div>
+      </section>
+
+      {# ---- System ---- #}
+      <section class="tab-panel" id="panel-system" role="tabpanel" aria-labelledby="tab-system" x-show="tab === 'system'" x-cloak tabindex="0">
+        <div class="settings-grid">
+          <div class="card card-pad"><h3>Runtime</h3><dl class="kv" style="margin-top:12px">
+            <dt>Application</dt><dd>v{{ version }}</dd>
+            <dt>Environment</dt><dd>{{ env_name|humanize }}</dd>
+            <dt>Database</dt><dd>{{ dialect }} &middot; schema version {{ schema_version }}</dd>
+            <dt>Python</dt><dd>{{ python_version }}</dd>
+            <dt>API</dt><dd>{% if not demo %}<a href="/docs">Interactive documentation</a> &middot; <a href="/openapi.json">OpenAPI schema</a> &middot; {% endif %}<a href="/api/v1/health">Health check</a></dd>
+          </dl>
+            <div style="margin-top:16px"><button type="button" class="btn" @click="$store.confirm.ask({ title: 'Reset interface preferences?', body: 'This clears the saved sidebar state and the selected campaign in this browser. No data is deleted.', confirmLabel: 'Reset preferences', onConfirm: window.bbClearPreferences })">Reset interface preferences</button></div>
+          </div>
+          <div class="card"><div class="card-head"><div><h2>Module status</h2><p>Development status of each module.</p></div></div><div class="table-wrap" style="margin-top:12px"><table>
+            <thead><tr><th scope="col">Module</th><th scope="col">Status</th></tr></thead>
+            <tbody>{% for m in modules %}<tr><td>{{ m.label }}</td><td><span class="badge badge-{{ m.status }}">{{ m.status|capitalize }}</span></td></tr>{% endfor %}</tbody>
+          </table></div></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}

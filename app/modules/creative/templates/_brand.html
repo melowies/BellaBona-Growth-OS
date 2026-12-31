@@ -1,0 +1,43 @@
+{# Shared by all formats: fonts as data so the page loads nothing, colours of the application, and the fitting script. #}
+{% macro head(width, height) %}
+<meta charset="utf-8">
+<style>
+{% for family, weight, style, data in fonts %}@font-face { font-family: "{{ family }}"; font-weight: {{ weight }}; font-style: {{ style }}; src: url(data:font/woff2;base64,{{ data }}) format("woff2"); }
+{% endfor %}
+:root { --ivory: #FFFAF6; --blush: #FFD5E3; --pink: #FFB9D1; --rose: #FCE8EF; --burgundy: #500D28; --raspberry: #C2185B; }
+@page { size: {{ width }}px {{ height }}px; margin: 0; }
+* { box-sizing: border-box; margin: 0; }
+html, body { width: {{ width }}px; }
+body { font-family: "DM Sans", "Segoe UI", sans-serif; color: var(--burgundy); -webkit-print-color-adjust: exact; }
+.sheet { position: relative; width: {{ width }}px; height: {{ height }}px; overflow: hidden; }
+.brand { font: 600 var(--brand, 56px)/1 "Newsreader", Georgia, serif; letter-spacing: -.02em; white-space: nowrap; }
+.serif { font-family: "Newsreader", Georgia, serif; font-weight: 500; letter-spacing: -.02em; }
+[data-fit] { overflow: hidden; overflow-wrap: normal; }
+.cta { display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: var(--burgundy); color: #fff; font-weight: 500; white-space: nowrap; }
+.fiction { font-weight: 500; opacity: .8; white-space: nowrap; }
+.art { display: block; width: 100%; height: 100%; }
+/* One colour world per angle. --sheet is the ground, --on the text on it, --stage a light disc behind the drawing on dark ground. */
+.theme-blush { --sheet: var(--blush); --on: var(--burgundy); --mark: var(--raspberry); --foot: var(--ivory); --stage: transparent; }
+.theme-ivory { --sheet: var(--ivory); --on: var(--burgundy); --mark: var(--raspberry); --foot: var(--blush); --stage: transparent; }
+.theme-pink { --sheet: var(--pink); --on: var(--burgundy); --mark: var(--raspberry); --foot: var(--ivory); --stage: transparent; }
+.theme-rose { --sheet: var(--rose); --on: var(--burgundy); --mark: var(--raspberry); --foot: var(--pink); --stage: transparent; }
+.theme-burgundy { --sheet: var(--burgundy); --on: var(--ivory); --mark: var(--pink); --foot: var(--ivory); --stage: var(--pink); }
+.sheet { background: var(--sheet); color: var(--on); } .stage { fill: var(--stage); }
+.theme-burgundy .cta.on-sheet { background: var(--pink); color: var(--burgundy); }
+</style>
+{% endmacro %}
+{% macro fit() %}
+<script>
+/* Every text box has a fixed size. The type gets smaller until the text fits, long German words included. */
+window.fitted = document.fonts.ready.then(function () {
+  var report = [];
+  document.querySelectorAll("[data-fit]").forEach(function (box) {
+    var size = parseFloat(getComputedStyle(box).fontSize), least = size * 0.5;
+    function over() { return box.scrollWidth > box.clientWidth + 1 || box.scrollHeight > box.clientHeight + 1; }
+    while (over() && size > least) { size -= 1; box.style.fontSize = size + "px"; }
+    if (over()) report.push(box.dataset.fit);
+  });
+  return report;
+});
+</script>
+{% endmacro %}

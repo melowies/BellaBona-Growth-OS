@@ -1,0 +1,139 @@
+# English texts of creative.yaml. Entries of a list are matched by their key; whatever is missing here is an error in the tests.
+language: en
+cta: Learn more
+fiction_label: Fictional scene
+ad_headline: Lunch at the office
+
+facts:
+  - {key: choice, title: Everyone chooses, text: Each person orders their own dish on the platform.}
+  - {key: menu, title: "Around {dishes} dishes", text: The menu changes every week.}
+  - {key: price, title: "€{price_min} to €{price_max}", text: Price per dish. Companies can add a subsidy.}
+  - {key: delivery, title: Fresh to the office, text: Fresh dishes are delivered straight to the office.}
+  - {key: packaging, title: Reusable packaging, text: Dishes are delivered in reusable packaging.}
+  - {key: reach, title: Over 300 companies, text: "Bella&Bona supplies them in Munich, Berlin and NRW."}
+  - {key: launch, title: Soon in Nuremberg, text: "Bella&Bona is launching in Nuremberg soon."}
+
+persona_lines:
+  default: Fresh dishes at the office. Everyone chooses what they eat.
+  office_workplace: Everyone orders on the platform. Lunch is delivered to the office.
+  hr_benefits: Lunch at the office that you can subsidise as an employer.
+  workplace_facility: Fresh dishes for the office, delivered in reusable packaging.
+  finance_controlling: "€{price_min} to €{price_max} per dish. You decide about a subsidy."
+  ceo_managing_director: A lunch at the office where everyone makes their own choice.
+  procurement: "One platform, around {dishes} dishes, €{price_min} to €{price_max} per dish."
+
+hooks:
+  - {key: question, instruction: The headline is a short question from the everyday office life of the audience.}
+  - {key: scene, instruction: "The headline is a moment as in a film, with a time or a place."}
+  - {key: number, instruction: The headline starts with a number from the allowed facts.}
+  - {key: contrast, instruction: "The headline sets two things against each other, for example before and after."}
+
+angles:
+  - key: after_the_meeting
+    character: A team leaving a meeting hungry
+    scenario: It is just after twelve. The meeting ran over and nobody knows where to go for lunch.
+    headlines:
+      question: Meeting over. And where do we eat now?
+      scene: "12:07. The meeting is over. The hunger is not."
+      number: "{dishes} dishes instead of one long debate"
+      contrast: Discuss it first? Or simply eat?
+    primary_text: Lunch right at the office, and everyone makes their own choice. Around {dishes} dishes on a menu that changes every week.
+  - key: the_order_list
+    character: Jana, a fictional office manager with a note full of lunch requests
+    scenario: Every noon Jana collects lunch requests on sticky notes, until everyone orders for themselves.
+    headlines:
+      question: Who is writing the lunch list today?
+      scene: "11:30. Jana is looking for note number seven."
+      number: "{dishes} dishes, zero sticky notes"
+      contrast: Then sticky notes. Now everyone picks their own.
+    primary_text: No more lunch list. Each person orders their own dish on the platform, and it is delivered to the office.
+  - key: the_office_day
+    character: Colleagues who meet at the long table on office day
+    scenario: The shared office day. At noon every seat at the long table is taken, and every plate looks different.
+    headlines:
+      question: What makes office day the day to look forward to?
+      scene: Tuesday, long table, every seat taken
+      number: "{dishes} dishes, one table"
+      contrast: All at the same table. All with their own dish.
+    primary_text: Eat together, choose differently. Fresh dishes come straight to the office in reusable packaging.
+  - key: the_open_price
+    character: The person responsible for the budget in a company
+    scenario: A receipt you understand at a glance. The price per dish is known in advance.
+    headlines:
+      question: What does lunch at the office cost?
+      scene: Budget meeting, item four. Lunch.
+      number: "€{price_min} to €{price_max} per dish"
+      contrast: Not a riddle. One price per dish.
+    primary_text: Dishes from €{price_min} to €{price_max}. Whether there is a subsidy, and how much, is up to the company.
+  - key: the_same_sandwich
+    character: Kemal, a fictional colleague from sales, with his fourth cheese sandwich this week
+    scenario: Thursday. Kemal unwraps the same cheese sandwich again and looks at the plates on the next table.
+    headlines:
+      question: Thursday. The same sandwich again?
+      scene: "12:15. Kemal unwraps cheese sandwich number four."
+      number: "{dishes} dishes. And Kemal has a cheese sandwich."
+      contrast: Yesterday a sandwich. Today, spoilt for choice.
+    primary_text: Around {dishes} dishes on a menu that changes every week. Everyone chooses, and lunch is delivered to the office.
+  - key: the_first_day
+    character: Mara, a fictional new colleague on her first day
+    scenario: Mara's first day. In the morning she knows nobody, at noon she sits at the big table with everyone.
+    headlines:
+      question: First day. Who do I have lunch with?
+      scene: Mara's first day. By noon she is one of the team.
+      number: "{dishes} dishes, one good first day"
+      contrast: New in the morning. At the big table by noon.
+    primary_text: Lunch is where people get to know each other. Fresh dishes come straight to the office, and everyone chooses.
+  - key: the_lift
+    character: A whole floor waiting for the same lift at twelve
+    scenario: Twelve o'clock sharp. Everyone wants to go down for lunch, and the lift stops on every floor.
+    headlines:
+      question: Do you queue for the lift at twelve, too?
+      scene: "12:00. Everyone wants the same lift."
+      number: "{dishes} dishes, zero floors"
+      contrast: Everyone down for lunch? Or lunch comes up.
+    primary_text: Lunch comes to the office. Each person orders their own dish on the platform.
+  - key: the_rainy_noon
+    character: A team looking at the rain through the window
+    scenario: It is noon and the rain is coming in sideways. Nobody wants to be the first to go outside.
+    headlines:
+      question: Rain at twelve. Any volunteers to go out?
+      scene: "12:20. Rain outside, lunch inside."
+      number: "{dishes} dishes, zero wet shoes"
+      contrast: Outside it pours. Inside it is lunchtime.
+    primary_text: Nobody has to go outside for lunch. Fresh dishes are delivered straight to the office, and everyone chooses.
+  - key: the_office_fridge
+    character: The office fridge, full of boxes that belong to nobody
+    scenario: The office fridge is full. One box has been there since last week, and nobody admits to it.
+    headlines:
+      question: Whose lunch box is that from last week?
+      scene: "Monday, 8:50. No room left in the fridge."
+      number: "{dishes} dishes, zero forgotten boxes"
+      contrast: Then stacks of boxes. Now a fresh dish.
+    primary_text: Nobody has to cook ahead on Sunday. Each person picks a dish on the platform, and it is delivered to the office.
+  - key: the_returning_bowl
+    character: A bowl that is used again after lunch
+    scenario: Lunch is finished. The bowl does not end up in the bin, it is used again.
+    headlines:
+      question: Where does the packaging go after lunch?
+      scene: After lunch. This bowl still has plans.
+      number: "{dishes} dishes, delivered in reusables"
+      contrast: The lunch is gone. The bowl comes back.
+    primary_text: Fresh dishes for the office, delivered in reusable packaging. Everyone makes their own choice.
+  - key: the_taste_question
+    character: Two fictional colleagues who have never agreed on lunch
+    scenario: One likes it hot, the other mild. Today they share a table, each with their own dish.
+    headlines:
+      question: One likes it hot, one likes it mild. Now what?
+      scene: Noon at the kitchen table. Hot left, mild right.
+      number: "{dishes} dishes for very different tastes"
+      contrast: Never agree on lunch. Still share a table.
+    primary_text: Nobody has to agree. There are around {dishes} dishes on the menu, and each person orders their own.
+  - key: hello_nuremberg
+    character: Nuremberg, with the castle above the roofs
+    scenario: Noon above the roofs of Nuremberg. Bella&Bona is launching here soon.
+    headlines:
+      question: What does Nuremberg eat at the office?
+      scene: Nuremberg, just before twelve. Soon with us.
+      number: Over 300 companies. Soon in Nuremberg, too.
+      contrast: Munich knows us. Nuremberg is about to.
+    primary_text: Bella&Bona is launching in Nuremberg soon. Fresh dishes straight to the office, and everyone chooses.

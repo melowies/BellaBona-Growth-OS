@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% import "partials/crm_parts.html" as parts %}
+{% block head_extra %}<link rel="stylesheet" href="{{ asset('css/crm.css') }}"><script src="{{ asset('js/crm.js') }}"></script>{% endblock %}
+{% block content %}
+<div class="stack company-page crm-page">
+  <div class="page-head">
+    <div><h2>CRM</h2><p>Status, next step and history of every company in contact. Simulated entries come from tests and practice calls. They are kept apart and never count as leads.</p></div>
+    {% if campaign %}<a class="btn" href="/api/v1/crm/export.csv?campaign_id={{ campaign.id }}" download>{{ ui.icon("download", 16) }}<span>Export CSV</span></a>{% endif %}
+  </div>
+
+  <section class="card detail-card" aria-labelledby="sec-find">
+    <h2 id="sec-find">Record a contact</h2>
+    <form method="get" action="/crm" class="crm-search" role="search">
+      <label class="field" for="crm-q">Find the company<input class="input" type="search" id="crm-q" name="q" value="{{ q }}" maxlength="100" required placeholder="Company name"></label>
+      <button type="submit" class="btn btn-primary">{{ ui.icon("search", 16) }}<span>Search</span></button>
+    </form>
+    {% if q %}
+      {% if found %}<ul class="crm-found">{% for c in found %}<li><a href="/crm/companies/{{ c.id }}">{{ c.name }}</a>{% if c.city and c.city != "Unknown" %} <span class="muted">{{ c.city }}</span>{% endif %}{% if c.is_simulated %} {{ parts.kind(True) }}{% endif %}</li>{% endfor %}</ul>
+      {% if found|length == 20 %}<p class="muted small">Only the first 20 are shown. Type more of the name.</p>{% endif %}
+      {% else %}<p class="muted" role="status" style="margin-top:12px">No company in this campaign has "{{ q }}" in its name.</p>{% endif %}
+    {% endif %}
+  </section>
+
+  <form method="get" action="/crm" class="crm-filter" aria-label="Filter entries" onchange="this.requestSubmit()">
+    <label class="field" for="crm-kind">Show<select class="select" id="crm-kind" name="kind">{% for key, label in kinds.items() %}<option value="{{ key }}"{% if key == kind %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label class="field" for="crm-status">Status<select class="select" id="crm-status" name="status"><option value="">Every status</option>{% for key, label in statuses.items() %}<option value="{{ key }}"{% if key == status %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <noscript><button type="submit" class="btn">Apply</button></noscript>
+    <p class="crm-count"><strong class="tabular">{{ qualified }}</strong> qualified lead{{ "" if qualified == 1 else "s" }}, genuine only</p>
+  </form>
+
+  {% for g in groups %}
+  <section class="data-view detail-section{% if g.simulated %} crm-simulated{% endif %}" aria-labelledby="sec-{{ g.key }}"><div class="data-frame">
+    <div class="section-head"><h2 id="sec-{{ g.key }}">{{ "Simulated entries" if g.simulated else "Genuine entries" }}{% if g.entries %} <span class="section-count">{{ g.entries|length }}</span>{% endif %}</h2>{{ parts.kind(g.simulated) }}</div>
+    {% if g.entries %}
+    <table class="data-table fixed-table" role="table" aria-labelledby="sec-{{ g.key }}">
+      <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col" style="width:30%">Company</th><th role="columnheader" scope="col" style="width:22%">Status</th><th role="columnheader" scope="col" style="width:28%">Next step</th><th role="columnheader" scope="col" style="width:20%">Appointment</th></tr></thead>
+      <tbody role="rowgroup">
+      {% for e in g.entries %}
+        <tr role="row">
+          <td role="cell" class="cell-wide"><strong><a href="/crm/companies/{{ e.company_id }}">{{ e.company.name }}</a></strong>{% if e.description %}<span class="cell-sub crm-note">{{ e.description }}</span>{% endif %}</td>
+          <td role="cell" data-label="Status">{{ statuses.get(e.crm_status, e.crm_status) }}<span class="cell-sub">since {{ e.occurred_at|berlin }}</span></td>
+          <td role="cell" class="cell-wide" data-label="Next step">{{ e.next_step }}<span class="cell-sub">due {{ e.next_step_due_at|berlin }}</span></td>
+          <td role="cell" data-label="Appointment">{% if e.appointment_at %}{{ appointments.get(e.appointment_type, e.appointment_type) }}<span class="cell-sub">{{ e.appointment_at|berlin }}</span>{% else %}{{ ui.missing("No appointment is booked.") }}{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p class="section-empty">{% if status %}No {{ g.key }} entry has this status.{% elif g.simulated %}No simulated entries yet.{% else %}No genuine entries yet. Search for a company above to record the first one.{% endif %}</p>{% endif %}
+  </div></section>
+  {% endfor %}
+
+  <section class="data-view detail-section" aria-labelledby="sec-tasks"><div class="data-frame">
+    <div class="section-head"><h2 id="sec-tasks">Open tasks{% if tasks %} <span class="section-count">{{ tasks|length }}</span>{% endif %}</h2></div>
+    {% if tasks %}{{ parts.task_table(tasks, now, "Open tasks", True) }}{% else %}<p class="section-empty">Nothing is open. Every status change creates the next task.</p>{% endif %}
+  </div></section>
+</div>
+{% endblock %}

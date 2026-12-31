@@ -1,0 +1,100 @@
+{% macro t(de, en) %}<span data-l="de">{{ de }}</span><span data-l="en">{{ en }}</span>{% endmacro -%}
+{% macro field(id, label, hint="", value="", mode="numeric", type="text", complete="off", max=12, hint_de="", hint_en="") %}<label class="f" for="{{ id }}">{{ label }}{% if hint %}<small>{{ hint }}</small>{% endif %}<input class="i" id="{{ id }}" type="{{ type }}"{% if mode %} inputmode="{{ mode }}"{% endif %} autocomplete="{{ complete }}" maxlength="{{ max }}" value="{{ value }}"{% if hint_de %} placeholder="{{ hint_de }}" data-ph-de="{{ hint_de }}" data-ph-en="{{ hint_en }}"{% endif %} aria-describedby="{{ id }}-error"><span class="err" id="{{ id }}-error" role="alert"></span></label>{% endmacro -%}
+{% macro euro(c) %}{{ ("%.2f"|format(c / 100)).replace(".", ",") }}{% endmacro -%}
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Was kostet ein Essenszuschuss? Rechner für Unternehmen</title>
+<meta name="description" content="Monatliche Kosten und Lohnsteuer eines Essenszuschusses, mit Rechenweg und amtlichen Quellen.">
+<style>{{ css|safe }}</style>
+</head>
+<body>
+<div class="notice"><div class="wrap">{% if notice %}{{ t(notice[0], notice[1]) }}{% elif preview %}{{ t("Vorschau auf diesem Computer. Jede Anfrage wird als Test gespeichert.", "Preview on this computer. Every enquiry is stored as a test.") }}{% else %}{{ t("Eigenständige Demo im Rahmen einer Bewerbungs-Fallstudie. Dies ist keine offizielle Seite von Bella&Bona.", "Independent recruitment case study demo. This is not an official Bella&Bona page.") }}{% endif %}</div></div>
+<div class="wrap">
+<header>
+  <div class="lang" role="group" aria-label="Sprache / Language"><button type="button" data-set-lang="de" lang="de">DE</button><button type="button" data-set-lang="en" lang="en">EN</button></div>
+  <p class="brand">Bella&amp;Bona</p>
+  <h1>{{ t("Was kostet ein Essenszuschuss?", "What does a meal subsidy cost?") }}</h1>
+  <p class="lead">{{ t("Berechnen Sie, was frisches Mittagessen im Büro Ihr Unternehmen im Monat kostet, und ab wann Lohnsteuer anfällt.", "Work out what fresh lunch at the office costs your company per month, and when wage tax applies.") }}</p>
+</header>
+<noscript><p class="panel">Der Rechner braucht JavaScript. / The calculator needs JavaScript.</p></noscript>
+<main id="app" hidden>
+  <div class="grid">
+    <form class="panel" id="calc-form" novalidate>
+      <h2>{{ t("Ihre Angaben", "Your figures") }}</h2>
+      <div class="fields">
+        {{ field("people", t("Mitarbeitende am Standort", "Employees at the site"), value=v.start.people) }}
+        <div class="two">
+          {{ field("days", t("Bürotage pro Monat", "Office days per month"), t("pro Person", "per person"), v.start.days) }}
+          {{ field("participation", t("Teilnahme in Prozent", "Participation in percent"), t("Anteil, der mitisst", "share who eat"), v.start.participation) }}
+        </div>
+        {{ field("price", t("Preis pro Essen in Euro", "Price per meal in euros"), t(euro(v.price_min) ~ " bis " ~ euro(v.price_max), euro(v.price_min)|replace(",", ".") ~ " to " ~ euro(v.price_max)|replace(",", ".")), euro(v.start.price), "decimal") }}
+        {{ field("subsidy", t("Zuschuss des Unternehmens pro Essen in Euro", "Company subsidy per meal in euros"), t("Den Rest zahlen die Mitarbeitenden selbst.", "Employees pay the rest themselves."), euro(v.start.subsidy), "decimal") }}
+        <label class="f" for="year">{{ t("Steuerwerte für das Jahr", "Tax values for the year") }}<select class="i" id="year">{% for y in v.years %}<option value="{{ y }}">{{ y }}</option>{% endfor %}</select></label>
+      </div>
+    </form>
+
+    <div class="panel result">
+      <p id="no-result" hidden>{{ t("Bitte prüfen Sie die markierten Felder. Dann erscheint hier das Ergebnis.", "Please check the marked fields. The result then appears here.") }}</p>
+      <div id="result">
+        <div aria-live="polite" aria-atomic="true"><h2 id="total-label" style="font:700 16px/1.4 'DM Sans',sans-serif">Kosten für das Unternehmen pro Monat</h2><p class="big" id="total"></p></div>
+        <dl class="facts">
+          <div><dt>{{ t("Pro teilnehmender Person und Monat", "Per participating person and month") }}</dt><dd id="per-eater"></dd></div>
+          <div><dt>{{ t("Davon Steuer", "Of which tax") }}</dt><dd id="tax"></dd></div>
+          <div><dt>{{ t("Mitarbeitende zahlen pro Essen", "Employees pay per meal") }}</dt><dd id="own"></dd></div>
+        </dl>
+        <div class="verdict" id="verdict"><strong id="verdict-title"></strong><p id="verdict-text"></p><button type="button" class="set" id="best"></button></div>
+        <details><summary>{{ t("So wird gerechnet", "How it is calculated") }}</summary><table><tbody id="steps"></tbody></table></details>
+      </div>
+    </div>
+  </div>
+
+  <section class="panel next" aria-labelledby="ask">
+    <div class="lead-grid">
+      <div><h2 id="ask">{{ t("Passt das zu Ihrem Büro?", "Does this suit your office?") }}</h2><p class="muted" style="margin-top:10px">{{ t("Senden Sie Ihre Berechnung mit, wenn Sie einen Vorschlag für Ihren Standort oder eine Verkostung anfragen möchten.", "Send your calculation if you would like to ask for a proposal for your site or a tasting.") }}</p></div>
+      <div>
+        <form id="lead-form" novalidate>
+          <div class="fields">
+            {% if demo %}<p class="muted" id="demo-hint"><strong>{{ t("Demo: Bitte nur erfundene Testdaten eingeben.", "Demo: please enter fictional test data only.") }}</strong> {{ t("Keine echten Angaben zu Ihnen oder anderen. Die E-Mail-Adresse muss zu example.com, example.org oder example.net gehören oder auf .test, .example oder .invalid enden.", "No real details about you or anyone else. The email address must be at example.com, example.org or example.net, or end in .test, .example or .invalid.") }}</p>{% endif %}
+            <div class="two">
+              {{ field("name", t("Ihr Name", "Your name"), mode="", complete="off" if demo else "name", max=200, hint_de="z. B. Erika Muster" if demo else "Vor- und Nachname", hint_en="e.g. Erika Muster" if demo else "First and last name") }}
+              {{ field("company", t("Unternehmen", "Company"), mode="", complete="off" if demo else "organization", max=200, hint_de="z. B. Muster Test GmbH" if demo else "Name Ihres Unternehmens", hint_en="e.g. Muster Test GmbH" if demo else "Your company's name") }}
+            </div>
+            <div class="two">
+              {{ field("email", t("E-Mail", "Email"), mode="email", type="email", complete="off" if demo else "email", max=320, hint_de="erika@example.com" if demo else "name@firma.de", hint_en="erika@example.com" if demo else "name@company.com") }}
+              {{ field("employees", t("Mitarbeitende", "Employees"), hint_de="z. B. 80", hint_en="e.g. 80") }}
+            </div>
+            <div class="trap" aria-hidden="true"><label>Website<input id="website" type="text" tabindex="-1" autocomplete="off"></label></div>
+            <div><label class="check" for="consent"><input type="checkbox" id="consent" aria-describedby="consent-error"><span>{% if demo %}{{ t("Meine Angaben sind erfundene Testdaten. Ich bin einverstanden, dass sie und die Berechnung für diese Demo gespeichert werden.", "My entries are fictional test data. I agree that they and the calculation are stored for this demo.") }}{% else %}{{ t("Ich willige ein, dass meine Angaben und die Berechnung gespeichert werden, damit meine Anfrage beantwortet werden kann. Das kann ich jederzeit widerrufen.", "I agree that my details and the calculation are stored so that my enquiry can be answered. I can withdraw this at any time.") }}{% endif %}{% if consent_extra %} {{ t(consent_extra.de, consent_extra.en) }}{% endif %}{% if privacy_url %} <a href="{{ privacy_url }}" target="_blank" rel="noopener">{{ t("Datenschutzhinweise", "Privacy notice") }}</a>{% endif %}</span></label><span class="err" id="consent-error" role="alert"></span></div>
+            <div><button class="main" id="send" type="submit">{{ t("Berechnung senden", "Send calculation") }}</button><span class="err" id="send-error" role="alert"></span></div>
+          </div>
+        </form>
+        <div id="thanks" tabindex="-1" hidden><h2>{{ t("Vielen Dank", "Thank you") }}</h2><p style="margin-top:8px">{{ t("Ihre Anfrage ist angekommen.", "Your enquiry has arrived.") }} {% if preview %}{{ t("Sie steht als Test im CRM, mit einer offenen Aufgabe.", "It is in the CRM as a test, with an open task.") }}{% else %}{{ t("Dies ist eine Fallstudien-Demo: Bella&Bona erhält sie nicht. Es wird keine automatische E-Mail verschickt.", "This is a case study demo: Bella&Bona does not receive it. No automatic email is sent.") }}{% endif %}</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sources" aria-labelledby="src">
+    <h2 id="src">{{ t("Grundlagen und Quellen", "Basis and sources") }}</h2>
+    {% for y, d in v.years.items() %}
+    <ul data-year="{{ y }}" hidden>
+      <li>{{ t("Sachbezugswert für ein Mittagessen", "Official value of a lunch (Sachbezugswert)") }} {{ y }}: {{ euro(d.meal) }} €. <a href="{{ d.url }}" rel="noopener">{{ d.source }}</a></li>
+      <li>{{ t("Grenze für den Zuschuss: Sachbezugswert plus", "Subsidy limit: official value plus") }} {{ euro(v.margin) }} €, {{ t("also", "that is") }} {{ euro(d.meal + v.margin) }} € {{ t("pro Essen und höchstens ein Zuschuss pro Arbeitstag.", "per meal, at most one subsidy per working day.") }} <a href="{{ d.guideline_url }}" rel="noopener">{{ d.guideline }}</a></li>
+      <li>{{ t("Pauschale Lohnsteuer", "Flat-rate wage tax") }}: {{ ("%g"|format(v.flat_percent)).replace(".", ",") }} %, {{ t("vom Unternehmen getragen.", "paid by the company.") }} <a href="{{ cfg.flat_tax_url }}" rel="noopener">{{ cfg.flat_tax_source }}</a></li>
+      <li>{{ t("Solidaritätszuschlag", "Solidarity surcharge") }}: {{ ("%g"|format(v.soli_percent)).replace(".", ",") }} % {{ t("der pauschalen Lohnsteuer.", "of the flat-rate tax.") }} <a href="{{ cfg.solidarity_url }}" rel="noopener">{{ cfg.solidarity_source }}</a></li>
+    </ul>
+    {% endfor %}
+    <p>{{ t("Alle Werte geprüft am", "All values checked on") }} {{ cfg.checked_on|day }}. {{ t("Nicht enthalten sind mögliche pauschale Kirchensteuer, Umsatzsteuer und Lieferkosten. Der Rechner nimmt an, dass der Zuschuss zusätzlich zum Lohn gezahlt wird, nicht für Dienstreisen gilt und pauschal versteuert wird.", "Possible flat church tax, VAT and delivery costs are not included. The calculator assumes that the subsidy is paid on top of salary, does not apply to business trips and is taxed at the flat rate.") }}</p>
+    <p><strong>{{ t("Allgemeine Information, keine Steuerberatung.", "General information, not tax advice.") }}</strong> {{ t("Bitte klären Sie Ihren Fall mit Ihrer Steuerberatung.", "Please discuss your case with your tax adviser.") }}</p>
+    {% if privacy_url %}<p><a href="{{ privacy_url }}">{{ t("Anbieter (Impressum) und Datenschutzhinweise", "Provider (legal notice) and privacy notice") }}</a></p>{% endif %}
+  </section>
+</main>
+</div>
+<script type="application/json" id="values">{{ v|tojson }}</script>
+{% for code in scripts %}<script>{{ code|safe }}</script>
+{% endfor %}</body>
+</html>

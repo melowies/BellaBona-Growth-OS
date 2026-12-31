@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% import "partials/crm_parts.html" as parts %}
+{% block head_extra %}<link rel="stylesheet" href="{{ asset('css/crm.css') }}"><script src="{{ asset('js/crm.js') }}"></script>{% endblock %}
+{% block content %}
+<div class="stack company-page crm-page">
+  <a class="breadcrumb-back" href="/crm">{{ ui.icon("arrow-right", 14, "flip") }}<span>Back to CRM</span></a>
+  <div class="page-head">
+    <div class="company-title">{{ ui.avatar(company.name, company.id, company.domain) }}<div><h2>{{ company.name }}</h2><p><a href="/companies/{{ company.id }}">Open the company profile</a></p></div></div>
+    <div class="chips">{% if company.is_simulated %}<span class="badge badge-simulated">Simulated company</span>{% endif %}<span class="badge">{{ stage_labels.get(evaluation.stage.value, evaluation.stage.value|plain) }}</span></div>
+  </div>
+
+  <div class="settings-grid">
+    {% for simulated in (False, True) %}{% set e = current[simulated] %}
+    <section class="card detail-card{% if simulated %} crm-simulated{% endif %}" aria-labelledby="now-{{ loop.index }}">
+      <h2 id="now-{{ loop.index }}">{{ "Simulated status" if simulated else "Genuine status" }} {{ parts.kind(simulated) }}</h2>
+      {% if e %}<dl class="kv">
+        <dt>Status</dt><dd><strong>{{ statuses.get(e.crm_status, e.crm_status) }}</strong> since {{ e.occurred_at|berlin }}</dd>
+        <dt>Next step</dt><dd>{{ e.next_step }}, due {{ e.next_step_due_at|berlin }}</dd>
+        {% if e.appointment_at %}<dt>Appointment</dt><dd>{{ appointments.get(e.appointment_type, e.appointment_type) }}, {{ e.appointment_at|berlin }}</dd>{% endif %}
+        {% if e.description %}<dt>Note</dt><dd class="crm-text">{{ e.description }}</dd>{% endif %}
+      </dl>{% else %}<p class="muted">No {{ "simulated" if simulated else "genuine" }} entry yet.</p>{% endif %}
+    </section>
+    {% endfor %}
+  </div>
+
+  <div class="settings-grid">
+    <section class="card detail-card" aria-labelledby="sec-status">
+      <h2 id="sec-status">Change the status</h2>
+      <form class="crm-form" x-data="crmForm({{ company.id }})" @submit.prevent="save($el)">
+        <input type="hidden" name="external_id" value="{{ new_id() }}">
+        <fieldset><legend>Type of entry</legend>
+          <label class="check"><input type="radio" name="kind" value="simulated" checked>Simulated: a test or a practice call</label>
+          <label class="check"><input type="radio" name="kind" value="genuine"{% if company.is_simulated %} disabled{% endif %}>Genuine: it really happened</label>
+        </fieldset>
+        <label class="field" for="f-status">Status<select class="select" id="f-status" name="status" x-model="status" required>{% for key, label in statuses.items() %}<option value="{{ key }}"{% if key == "contacted" %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+        <div class="crm-pair" x-show="status === '{{ booked }}'" x-cloak>
+          <label class="field" for="f-type">Appointment<select class="select" id="f-type" name="appointment_type" :disabled="status !== '{{ booked }}'">{% for key, label in appointments.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
+          <label class="field" for="f-at">Date and time in Germany<input class="input" type="datetime-local" id="f-at" name="appointment_at" :disabled="status !== '{{ booked }}'" :required="status === '{{ booked }}'"></label>
+        </div>
+        <label class="field" for="f-note">Note<textarea class="input" id="f-note" name="note" rows="3" maxlength="5000"></textarea></label>
+        <div class="crm-pair">
+          <label class="field" for="f-step">Next step<input class="input" id="f-step" name="next_step" maxlength="300" placeholder="Set automatically"></label>
+          <label class="field" for="f-due">Due<input class="input" type="date" id="f-due" name="next_step_due_on"></label>
+        </div>
+        <p class="muted small">Leave the next step empty to use the usual one for this status. It replaces the open step of the status before.</p>
+        <p class="research-error" role="alert" x-show="error" x-text="error" x-cloak></p>
+        <div class="research-actions"><button type="submit" class="btn btn-primary" :disabled="busy">Save status</button></div>
+      </form>
+    </section>
+
+    <section class="card detail-card" aria-labelledby="sec-interest">
+      <h2 id="sec-interest">Record genuine interest</h2>
+      {% if company.is_simulated %}<p class="muted">Not possible: this is a simulated company.</p>{% else %}
+      <p class="muted">Only if a person at the company has really said so. Together with a confirmed ICP fit and a named buyer, this makes the company a qualified lead.</p>
+      <dl class="kv crm-gates"><dt>ICP fit</dt><dd>{{ evaluation.icp_label }}</dd><dt>Named buyer</dt><dd>{{ BUYER_GATE_LABELS.get(evaluation.decision_maker_gate, evaluation.decision_maker_gate|plain) }}</dd><dt>Genuine interest</dt><dd>{{ INTEREST_GATE_LABELS.get(evaluation.interest_gate, evaluation.interest_gate|plain) }}</dd></dl>
+      <form class="crm-form" x-data="crmForm({{ company.id }})" @submit.prevent="save($el)">
+        <input type="hidden" name="external_id" value="{{ new_id() }}"><input type="hidden" name="kind" value="genuine"><input type="hidden" name="status" value="interested">
+        <label class="field" for="i-note">Who said it, when and how<textarea class="input" id="i-note" name="note" rows="3" maxlength="5000" required></textarea></label>
+        <p class="research-error" role="alert" x-show="error" x-text="error" x-cloak></p>
+        <div class="research-actions"><button type="submit" class="btn" :disabled="busy">Record genuine interest</button></div>
+      </form>{% endif %}
+    </section>
+  </div>
+
+  <section class="data-view detail-section" aria-labelledby="sec-tasks"><div class="data-frame">
+    <div class="section-head"><h2 id="sec-tasks">Open tasks{% if tasks %} <span class="section-count">{{ tasks|length }}</span>{% endif %}</h2></div>
+    {% if tasks %}{{ parts.task_table(tasks, now, "Open tasks", False) }}{% else %}<p class="section-empty">Nothing is open.</p>{% endif %}
+  </div></section>
+
+  <section class="data-view detail-section" aria-labelledby="sec-history"><div class="data-frame">
+    <div class="section-head"><h2 id="sec-history">History{% if history %} <span class="section-count">{{ history|length }}</span>{% endif %}</h2></div>
+    {% if history %}
+    <table class="data-table fixed-table" role="table" aria-labelledby="sec-history">
+      <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col" style="width:22%">When, German time</th><th role="columnheader" scope="col" style="width:60%">What happened</th><th role="columnheader" scope="col" style="width:18%">Type</th></tr></thead>
+      <tbody role="rowgroup">
+      {% for a in history %}
+        <tr role="row">
+          <td role="cell" data-label="When">{{ a.occurred_at|berlin }}</td>
+          <td role="cell" class="cell-wide"><strong>{{ a.title if a.crm_status or a.activity_type == "crm_enquiry" else a.title|readable }}</strong>
+            {% if a.description and (a.crm_status or a.activity_type == "crm_enquiry") %}<span class="cell-sub crm-text">{{ a.description }}</span>{% endif %}
+            {% if a.appointment_at %}<span class="cell-sub">{{ appointments.get(a.appointment_type, a.appointment_type) }}: {{ a.appointment_at|berlin }}</span>{% endif %}
+            {% if a.next_step %}<span class="cell-sub">Next: {{ a.next_step }}, due {{ a.next_step_due_at|berlin }}</span>{% endif %}
+            {% if a.external_id and a.external_id.startswith("voice:") %}<span class="cell-sub"><a href="/voice#call-{{ a.external_id[6:] }}">Open the practice call</a></span>{% endif %}</td>
+          <td role="cell" data-label="Type">{% if a.crm_status or a.is_simulated %}{{ parts.kind(a.is_simulated) }}{% else %}<span class="badge badge-neutral">Automatic</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% if history|length == history_limit %}<p class="section-empty">Only the newest {{ history_limit }} entries are shown.</p>{% endif %}
+    {% else %}<p class="section-empty">Nothing recorded yet.</p>{% endif %}
+  </div></section>
+</div>
+{% endblock %}

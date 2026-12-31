@@ -1,0 +1,7 @@
+{% import "_ui.html" as ui %}
+{% macro url(c, file) %}/api/v1/creative/assets/{{ c.id }}/files/{{ file.name }}?v={{ c.version }}{% endmacro %}
+
+{% macro cover(c) %}<span class="creative-cover">{% if c.cover %}<img src="{{ url(c, c.cover) }}" width="{{ c.cover.width }}" height="{{ c.cover.height }}" alt="" loading="lazy">{% if c.cover.kind == "cover" %}<span class="creative-play" aria-hidden="true">{{ ui.icon("play", 20) }}</span>{% elif c.cover.kind == "cards" %}<span class="creative-play" aria-hidden="true">{{ ui.icon("layers", 20) }}</span>{% endif %}{% else %}<span class="creative-empty">{{ ui.icon("alert" if c.state == "failed" else "clock", 24) }}</span>{% endif %}</span>{% endmacro %}
+
+{# The language of the creatives, independent of the interface. #}
+{% macro language(id) %}<label class="field" for="{{ id }}-language">Language of the creatives<select class="select" id="{{ id }}-language" name="language" x-model="language">{% for code, name in LANGUAGES.items() %}<option value="{{ code }}">{{ name }}</option>{% endfor %}</select></label>{% endmacro %}

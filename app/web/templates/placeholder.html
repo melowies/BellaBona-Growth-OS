@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block content %}
+<div class="stack">
+  <section class="card planned-card">
+    {{ ui.art(page.art) }}
+    <div style="display:grid; gap:16px">
+      <h2>{{ page.title }} {{ ui.badge("Planned", "planned") }}</h2>
+      <p class="muted">{{ page.summary }}</p>
+      <div class="honest">{{ ui.icon("info", 16) }}<span><strong>Not available yet.</strong> This module is not implemented in the current build, and nothing on this page is operational. {{ page.needs }}</span></div>
+      <div>
+        <h3 style="font-size:13px; margin-bottom:8px">What it will do</h3>
+        <ul class="plain">{% for item in page.scope %}<li>{{ item }}</li>{% endfor %}</ul>
+      </div>
+      {% if page.show_campaign_config and campaign %}
+      <div>
+        <h3 style="font-size:13px; margin-bottom:8px">Configured for the active campaign</h3>
+        <dl class="kv">
+          <dt>City</dt><dd>{{ campaign.city|humanize }}, search radius {{ campaign.radius_km }} km</dd>
+          <dt>Minimum employees</dt><dd>{{ campaign.min_employees }}</dd>
+          <dt>Target industries</dt><dd class="chips">{% for i in campaign.target_industries %}{{ ui.badge(industry_labels.get(i, i|humanize)) }}{% endfor %}</dd>
+        </dl>
+      </div>
+      {% endif %}
+      <div class="empty-actions" style="justify-content:flex-start; margin:0">
+        <a class="btn btn-primary" href="/">Back to Overview</a>
+        <a class="btn" href="/settings">Review configuration</a>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

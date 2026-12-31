@@ -1,0 +1,153 @@
+{% import "_ui.html" as ui %}
+{% macro dt(value) %}{% if value %}{{ value[:16]|replace('T', ' ') }} UTC{% else %}{{ ui.missing("No date is recorded.") }}{% endif %}{% endmacro %}
+<div class="dd-head">
+  <h3>{{ c.name }}</h3>
+  {% if c.legal_name and c.legal_name != c.name %}<p class="muted">{{ c.legal_name }}</p>{% endif %}
+  <p class="muted">{% if c.industry != 'unknown' %}{{ c.industry_label }}{% else %}Industry not known{% endif %}{% if c.business_category %} &middot; {{ c.business_category }}{% endif %}</p>
+  <div class="dd-chips">
+    <span class="d-status s-{{ c.status }}"><span class="d-dot s-{{ c.status }}"></span>{{ c.status_label }}</span>
+    {{ ui.status_badge(c.verification_status, verification_labels.get(c.verification_status, "")) }}
+    <span class="badge {% if c.research_status == 'basic_profile' %}badge-estimated{% elif c.research_status == 'excluded' %}badge-slate{% else %}badge-amber{% endif %}">{{ c.research_label }}</span>
+  </div>
+</div>
+<div class="dd-status-note{% if c.status == 'icp_match' %} ok{% endif %}" role="note">
+  {% if c.status == 'excluded' %}<strong>Excluded:</strong> {{ (c.exclusion_reason or 'out of scope')|readable }}. The record is kept for review.
+    <form class="dd-form" hx-post="/discovery/companies/{{ c.id }}/restore" hx-target="#drawer-body" hx-swap="innerHTML">
+      <input class="input" name="note" placeholder="Why restore? (optional)" aria-label="Reason for restoring">
+      <button class="btn btn-primary" type="submit">Restore as candidate</button>
+    </form>
+  {% elif c.status == 'icp_match' %}<strong>Confirmed ICP match.</strong> {{ c.status_reason|readable }}. This is research evidence, not a qualified lead.
+  {% else %}{{ (c.status_reason or 'Candidate: on-site headcount not yet researched.')|readable }}{% endif %}
+  {% if c.restored_manually %}<br><span class="small">Restored manually; automatic rules no longer exclude it.</span>{% endif %}
+</div>
+
+<section class="drawer-section">
+  <h3>ICP criteria</h3>
+  <dl class="kv">{{ ui.icp_states(c.qualification) }}</dl>
+</section>
+
+<section class="drawer-section">
+  <h3>Company overview</h3>
+  <dl class="kv">
+    <dt>Website</dt><dd>{% if c.website %}{{ ui.source_link(c.website, c.domain) }}{% else %}{{ ui.not_known("No source names a website.") }}{% endif %}</dd>
+    <dt>Domain</dt><dd>{{ c.domain or ui.not_known("No source names a website.") }}</dd>
+    <dt>Industry</dt><dd>{% if c.industry != 'unknown' %}{{ c.industry_label }}{% if c.industry_confidence %} <span class="muted small">({{ c.industry_confidence }} confidence)</span>{% endif %}{% else %}{{ ui.not_known("No source gives evidence of an industry.") }}{% endif %}
+      {% if c.industry_reason %}<div class="muted small">{{ c.industry_reason|readable }}</div>{% endif %}
+      {% if c.industry_manual and c.industry_original %}<div class="muted small">Automatic value was: {{ c.industry_original|plain }}</div>{% endif %}</dd>
+    <dt>Discovery source</dt><dd>{% if c.source_labels %}{{ c.source_labels|join(', ') }}{% else %}{{ ui.not_known("No discovery source: entered by hand.") }}{% endif %}</dd>
+    <dt>Discovered</dt><dd>{{ dt(c.discovered_at) }}{% if c.first_run_id %} (run #{{ c.first_run_id }}){% endif %}</dd>
+  </dl>
+</section>
+
+<section class="drawer-section">
+  <h3>Location{% if c.location_list|length != 1 %}s ({{ c.location_list|length }}){% endif %}</h3>
+  {% if c.location_list %}
+  <div style="display:grid; gap:10px">
+    {% for l in c.location_list %}
+    <div class="dd-loc">
+      <strong>{{ l.street or l.label or ui.not_known("No source gives an address for this site.", "Address not known") }}{% if l.is_headquarters %} <span class="badge badge-neutral">Headquarters</span>{% endif %}</strong>
+      <span>{% if l.postal_code or l.city %}{{ l.postal_code or '' }} {{ l.city or '' }}{% else %}{{ ui.not_known("No source gives a postcode or town for this site.", "Town not known") }}{% endif %}</span>
+      <span class="small">{{ ui.status_badge(LOCATION_STATES.get(l.confidence, "unknown")) }} {{ l.confidence_label }}{% if l.note %} &middot; {{ l.note|replace("overpass", "OpenStreetMap")|replace("wikidata", "Wikidata") }}{% endif %}</span>
+      <span class="muted small">{% if l.latitude is not none %}{{ '%.5f'|format(l.latitude) }}, {{ '%.5f'|format(l.longitude) }}{% if l.distance_km is not none %} &middot; {{ '%.1f'|format(l.distance_km) }} km from the search centre{% endif %}{% else %}{{ ui.not_known("No map position is recorded for this site.", "Map position not known") }}{% endif %}{% if l.source %} &middot; {{ l.source }}{% endif %}</span>
+      {% if l.employees is not none %}<span class="small">{{ l.employees }} employees at this site{% if l.employees_label %} ({{ l.employees_label }}){% endif %}</span>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}<p>{{ ui.not_known("No source gives an address or map position.", "No location recorded") }}</p>{% endif %}
+</section>
+
+<section class="drawer-section">
+  <h3>Employee information</h3>
+  <div class="dd-split">
+    <div class="dd-fact {% if c.employees_onsite is none %}dd-off{% endif %}"><span>On-site at this location</span><strong>{% if c.employees_onsite is not none %}{{ c.employees_onsite }}{% else %}{{ ui.not_known("No source states a headcount for one site.") }}{% endif %}</strong>{% if c.employees_onsite_label %}<small>{{ c.employees_onsite_label }}</small>{% endif %}</div>
+    <div class="dd-fact {% if c.employees_company_wide is none %}dd-off{% endif %}"><span>Company-wide (not on-site)</span><strong>{% if c.employees_company_wide is not none %}{{ c.employees_company_wide }}{% else %}{{ ui.not_known("No source states a company-wide headcount.") }}{% endif %}</strong></div>
+  </div>
+  <p class="muted small" style="margin-top:8px">{{ c.employee_info or 'No source has published an employee count yet.' }}</p>
+  {% if c.site_headcounts %}<h4 style="margin:12px 0 6px">Site headcounts</h4>{{ ui.site_headcounts(c.site_headcounts) }}{% endif %}
+  {% set emp = c.evidence|selectattr('scope')|rejectattr('scope', 'equalto', 'location')|list %}
+  {% if emp %}
+  <ul class="dd-ev" style="margin-top:10px">
+    {% for e in emp %}
+    <li><div class="dd-ev-top"><span>{{ e.value }} employees &middot; {{ e.scope_label }}</span>{{ ui.status_badge(e.verification) }}</div>
+      <p>{{ e.excerpt|readable }}</p><div>{{ ui.source_link(e.url, source_name(e.url)) }}</div></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <p class="muted small" style="margin-top:8px">Only a location-specific count can satisfy the on-site minimum. An estimate counts only with its source, method and confidence. Worldwide, German and regional counts are shown for context. Daily on-site attendance is not estimated.</p>
+</section>
+
+<section class="drawer-section">
+  <h3>Research completeness</h3>
+  <div class="dd-meter" role="progressbar" aria-valuenow="{{ c.completeness }}" aria-valuemin="0" aria-valuemax="100" aria-label="Research completeness"><div style="width: {{ c.completeness }}%"></div></div>
+  <p><strong>{{ c.completeness }}%</strong> of the basic profile is filled in. <span class="muted small">Filled does not mean verified: see the evidence below.</span></p>
+  {% if c.missing %}<p class="muted small" style="margin:8px 0 6px">Missing information</p><div class="dd-missing">{% for m in c.missing %}<span class="chip">{{ m }}</span>{% endfor %}</div>{% else %}<p class="muted small">Nothing missing from the basic profile.</p>{% endif %}
+</section>
+
+<section class="drawer-section">
+  <h3>Evidence and sources ({{ c.evidence|length }})</h3>
+  {% if c.evidence %}
+  {% set repeated = evidence_groups|selectattr("rows.1")|list %}
+  <div x-data="evidenceGroups({{ repeated|length }})">
+  {% if repeated %}<p class="ev-note"><span>Similar records are grouped. All {{ c.evidence|length }} are kept.</span> <button type="button" class="text-link" @click="toggleAll()" x-text="allOpen ? 'Close all groups' : 'Open all groups'">Open all groups</button></p>{% endif %}
+  {% macro record(ev, title) %}
+    <div class="dd-ev-top"><span>{{ title }}</span>{{ ui.status_badge(ev.state) }}</div>
+    <p>{{ ev.text }}</p>
+    {% if ev.reason %}<p>Not used: {{ ev.reason }}</p>{% endif %}
+    <div>{{ ui.source_link(ev.url, ev.source) }}</div>
+    <span class="muted small">Retrieved {{ ev.retrieved_at|dt }}</span>
+  {% endmacro %}
+  {% set n = namespace(group=-1) %}
+  <ul class="dd-ev">
+    {% for g in evidence_groups %}
+    {% if g.rows|length > 1 %}
+    {% set n.group = n.group + 1 %}
+    <li class="dd-ev-group">
+      <div class="dd-ev-top"><span>{{ g.label }}</span>{{ ui.status_badge(g.state) }}</div>
+      <p>{{ g.summary }}</p>
+      <button type="button" class="ev-group-btn" @click="toggle({{ n.group }})" :aria-expanded="open[{{ n.group }}].toString()" aria-expanded="false" :class="{ 'is-open': open[{{ n.group }}] }"><span class="ev-toggle"><span x-text="open[{{ n.group }}] ? 'Hide' : 'Show'">Show</span> {{ g.rows|length }} records<span class="visually-hidden"> of {{ g.label }}</span>{{ ui.icon("chevron-down", 14) }}</span></button>
+      <ul x-show="open[{{ n.group }}]" x-cloak>
+        {% for ev in g.rows %}<li data-evidence="{{ ev.id }}">{{ record(ev, loop.index ~ " of " ~ g.rows|length) }}</li>{% endfor %}
+      </ul>
+    </li>
+    {% else %}
+    <li data-evidence="{{ g.rows[0].id }}">{{ record(g.rows[0], g.label) }}</li>
+    {% endif %}
+    {% endfor %}
+  </ul>
+  </div>
+  {% else %}<p>{{ ui.not_known("Nothing has been found about this company yet.", "No evidence recorded") }}</p>{% endif %}
+</section>
+
+<section class="drawer-section">
+  <h3>Activity history</h3>
+  {% if c.history %}
+  <ol class="timeline">
+    {% for h in c.history %}
+    <li><span class="tl-dot">{{ ui.icon("activity", 14) }}</span><div class="tl-main"><div class="tl-sub">{{ h.text|readable }}</div><div class="tl-time">{{ dt(h.at) }}</div></div></li>
+    {% endfor %}
+  </ol>
+  {% else %}<p>{{ ui.not_known("Nothing has happened with this company yet.", "No activity yet") }}</p>{% endif %}
+</section>
+
+<section class="drawer-section">
+  <h3>Correct the industry</h3>
+  <form class="dd-form" hx-post="/discovery/companies/{{ c.id }}/industry" hx-target="#drawer-body" hx-swap="innerHTML">
+    <select class="select" name="industry" aria-label="Industry">
+      {% for key, label in industry_options %}<option value="{{ key }}"{% if key == c.industry %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <input class="input" name="note" placeholder="Reason (optional)" aria-label="Reason">
+    <button class="btn" type="submit">Save</button>
+  </form>
+  {% if c.industry_manual %}<p class="muted small" style="margin-top:8px">Set manually. <button class="d-linkbtn" type="button" hx-delete="/discovery/companies/{{ c.id }}/industry" hx-target="#drawer-body" hx-swap="innerHTML">Restore the automatic value</button></p>{% endif %}
+</section>
+
+<section class="drawer-section">
+  <h3>Further research</h3>
+  <div class="dd-future">
+    <div><strong>Decision makers</strong><span>{% if c.decision_makers %}{{ c.decision_makers }} recorded{% else %}{{ ui.not_known("Research into this belongs to a later phase.", "Not researched") }}{% endif %}</span></div>
+    <div><strong>Canteen information</strong><span>{% if c.canteen_status != 'unknown' %}{{ CANTEEN_LABELS.get(c.canteen_status, c.canteen_status|plain) }}{% else %}{{ ui.not_known("Research into this belongs to a later phase.", "Not researched") }}{% endif %}</span></div>
+    <div><strong>Buying signals</strong><span>{% if c.buying_signals %}{{ c.buying_signals }} recorded{% else %}{{ ui.not_known("Research into this belongs to a later phase.", "Not researched") }}{% endif %}</span></div>
+    <div><strong>Lead scoring</strong><span>{% if c.lead_score is not none %}{{ c.lead_score|round|int }} / 100{% else %}{{ ui.not_known("Research into this belongs to a later phase.", "Not researched") }}{% endif %}</span></div>
+  </div>
+  <p class="muted small" style="margin-top:10px">Detailed enrichment belongs to a later phase. Discovery never marks a company as a qualified lead.</p>
+</section>

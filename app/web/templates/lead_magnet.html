@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% import "partials/crm_parts.html" as parts %}
+{% block head_extra %}<link rel="stylesheet" href="{{ asset('css/crm.css') }}"><style>.calc-frame { display: block; width: 100%; height: 860px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--ivory); } @media (max-width: 760px) { .calc-frame { display: none; } }</style>{% endblock %}
+{% block content %}
+<div class="stack company-page crm-page">
+  <div class="page-head">
+    <div><h2>Lead Magnet</h2><p>A German calculator for office managers, HR and finance: what a meal subsidy costs per month, and when wage tax applies.</p></div>
+    <a class="btn btn-primary" href="/lead-magnet/calculator" target="_blank" rel="noopener">{{ ui.icon("external", 16) }}<span>Open the calculator</span></a>
+  </div>
+  <div class="honest">{{ ui.icon("info", 16) }}<span>{% if demo %}<strong>Demo.</strong>{% else %}<strong>Preview on this computer.</strong> The page is not public.{% endif %} An enquiry sent here is saved as simulated, creates a CRM entry and a task at once, and never counts as a lead. Tax values for {{ cfg.years|join(" and ") }} were checked on {{ cfg.checked_on.strftime("%d %b %Y") }}.</span></div>
+  {% if sync %}<div class="honest">{{ ui.icon("info", 16) }}<span><strong>Public page:</strong> <a href="{{ public_url }}" target="_blank" rel="noopener">{{ public_url }}</a> {% if sync.last %}<span>Last fetch:</span> {{ sync.last.at|berlin }}{% if sync.last.error %} <strong>{{ sync.last.error }}</strong>{% endif %}{% else %}<span>Not fetched yet.</span>{% endif %}</span></div>{% endif %}
+  <iframe class="calc-frame" src="/lead-magnet/calculator" title="Preview of the calculator"></iframe>
+
+  <section class="data-view detail-section" aria-labelledby="sec-leads"><div class="data-frame">
+    <div class="section-head"><h2 id="sec-leads">Enquiries{% if leads %} <span class="section-count">{{ leads|length }}</span>{% endif %}</h2></div>
+    {% if leads %}
+    <table class="data-table fixed-table" role="table" aria-labelledby="sec-leads">
+      <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col" style="width:32%">Company</th><th role="columnheader" scope="col" style="width:30%">Contact</th><th role="columnheader" scope="col" style="width:16%">Employees</th><th role="columnheader" scope="col" style="width:22%">Received</th></tr></thead>
+      <tbody role="rowgroup">{% for l in leads %}
+        <tr role="row">
+          <td role="cell" class="cell-wide"><strong>{% if l.company_id %}<a href="/crm/companies/{{ l.company_id }}">{{ l.company_name }}</a>{% else %}{{ l.company_name }}{% endif %}</strong> {{ parts.kind(l.is_simulated) }}{% if l.message %}<span class="cell-sub crm-note">{{ l.message }}</span>{% endif %}</td>
+          <td role="cell" class="cell-wide" data-label="Contact">{{ l.contact_name }}<span class="cell-sub" style="overflow-wrap:anywhere">{{ l.email }}</span></td>
+          <td role="cell" data-label="Employees">{{ l.employees_estimate }}</td>
+          <td role="cell" data-label="Received">{{ l.created_at|berlin }}</td>
+        </tr>{% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p class="section-empty">No enquiries yet. Send one with the calculator above, then reload this page.</p>{% endif %}
+  </div></section>
+</div>
+{% endblock %}

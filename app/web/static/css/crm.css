@@ -1,0 +1,19 @@
+/* CRM pages. Everything else comes from app.css. */
+.crm-page .field { display: grid; gap: 6px; font: 500 14px var(--font); min-width: 0; }
+.crm-page .field .input, .crm-page .field .select { width: 100%; max-width: none; height: 40px; font-size: 14px; }
+.crm-page .field textarea.input { height: auto; padding: 8px 12px; border-radius: var(--radius); resize: vertical; line-height: 1.5; }
+.crm-search, .crm-filter { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 16px; }
+.crm-search .field { flex: 0 1 380px; } .crm-search .btn { height: 40px; }
+.crm-filter .field { flex: 0 1 200px; } .crm-count { margin-left: auto; color: var(--text-2); } .crm-count strong { font: 500 24px/1 var(--serif); color: var(--burgundy); }
+.crm-found { list-style: none; margin: 16px 0 0; padding: 0; } .crm-found li { padding: 8px 0; border-top: 1px solid var(--border); }
+.crm-form { display: grid; gap: 16px; } .crm-form fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; } .crm-form legend { padding: 0; margin-bottom: 8px; font: 500 14px var(--font); }
+.crm-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.crm-page .crm-gates { margin: 16px 0; } .crm-text { white-space: pre-line; } .crm-note { display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.crm-page .badge { gap: 4px; } .detail-card > h2 .badge { vertical-align: middle; }
+/* Simulated entries differ by word, icon and frame, not by colour alone. */
+.crm-simulated .data-frame, .card.crm-simulated { border: 1.5px dashed var(--violet-700); background: linear-gradient(var(--violet-100), transparent 90px) var(--surface); }
+@media (max-width: 720px) {
+  .crm-pair { grid-template-columns: minmax(0, 1fr); } .crm-page .field .input, .crm-page .field .select, .crm-page .btn { min-height: 44px; font-size: 16px; }
+  .crm-search .field, .crm-filter .field { flex: 1 1 100%; } .crm-count { margin-left: 0; }
+  .crm-page .crm-simulated .data-frame { border: 1.5px dashed var(--violet-700); padding: 0 12px 12px; border-radius: var(--radius); }
+}

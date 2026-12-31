@@ -1,0 +1,16 @@
+# What may be said about Bella&Bona. Source: docs/ORIGINAL_CASE_STUDY.md, section "Context". Messages may claim nothing else:
+# no quality marks, delivery times, minimum orders, contract terms, discounts, customer names or savings.
+product_name: Bella&Bona
+category: corporate lunch benefits
+currency: EUR
+meal_price_min_eur: 7.90
+meal_price_max_eur: 10.40
+weekly_menu_dishes: 25
+facts_status: confirmed_by_brief
+value_props:
+  - Employees order individually on a platform
+  - A rotating weekly menu of about 25 dishes
+  - Meals cost 7.90 to 10.40 euros, and companies can subsidise them
+  - Fresh meals are delivered to the office in reusable packaging
+  - More than 300 companies in Munich, Berlin and NRW are supplied
+  - Nuremberg is about to open

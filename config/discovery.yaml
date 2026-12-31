@@ -1,0 +1,423 @@
+# Discovery engine configuration (Phase 3). Everything here is data, not code:
+# add a source, tweak a keyword list or change a rate limit without touching application source.
+
+defaults:
+  radius_km: 25
+  min_onsite_employees: 50
+  target_companies: 50
+  language: de
+  # Safety cap on how many companies one run may save.
+  max_saved_per_run: 1500
+
+http:
+  # Does not name the client or this project.
+  user_agent: "CompanyResearchBot/0.3 (public company pages; respects robots.txt)"
+  timeout_seconds: 25
+  max_retries: 3
+  backoff_base_seconds: 1.5
+  backoff_max_seconds: 30
+  default_min_interval_seconds: 1.0
+  cache_ttl_hours: 168
+
+# Source registry. `enabled: false` sources are reported as disabled, never silently skipped.
+providers:
+  overpass:
+    enabled: true
+    label: OpenStreetMap (Overpass)
+    kind: Open map data
+    bulk: true
+    endpoints:
+      - https://overpass-api.de/api/interpreter
+      - https://overpass.private.coffee/api/interpreter
+    min_interval_seconds: 2.0
+    timeout_seconds: 120
+  wikidata:
+    enabled: true
+    label: Wikidata
+    kind: Open knowledge base
+    endpoint: https://query.wikidata.org/sparql
+    min_interval_seconds: 20.0
+    timeout_seconds: 70
+    # Wikidata rate-limits hard; stop waiting after this budget and keep whatever was collected.
+    time_budget_seconds: 300
+    max_requests: 6
+  website:
+    enabled: true
+    label: Official company websites
+    kind: Company homepage and imprint (Impressum)
+    min_interval_seconds: 1.0
+    per_host_min_interval_seconds: 1.5
+    workers: 8
+    max_sites_per_run: 400
+    timeout_seconds: 10
+  directories:
+    enabled: false
+    label: Economic development and association directories
+    kind: Public directories
+    disabled_reason: >-
+      No directory with machine-readable access and terms that permit automated collection has been
+      identified yet. Add an adapter under app/discovery/providers/ and enable it here.
+  listings:
+    enabled: false
+    label: Public business listings
+    kind: Business listings
+    disabled_reason: >-
+      Commercial listing sites forbid automated collection in their terms of use. Not scraped.
+  search_results:
+    enabled: false
+    label: Public web search results
+    kind: Search engines
+    disabled_reason: >-
+      Search engines do not permit scraping of result pages, and no free permitted search API is configured.
+
+# Discovery industry groups shown in the Industries selector. `industries` map to keys in industries.yaml.
+industry_groups:
+  - key: technology
+    label: Technology & software
+    industries: [technology, it_services]
+    priority: true
+  - key: professional_services
+    label: Professional services
+    industries: [professional_services]
+    priority: true
+  - key: finance_insurance
+    label: Finance & insurance
+    industries: [finance_insurance]
+    priority: true
+  - key: media
+    label: Media & communications
+    industries: [media]
+    priority: true
+  - key: pharma
+    label: Pharma & life sciences
+    industries: [pharma]
+    priority: true
+  - key: industrial
+    label: Industrial & manufacturing
+    industries: [industrial, manufacturing, food_beverage]
+    priority: true
+  - key: logistics
+    label: Logistics
+    industries: [logistics]
+    priority: false
+  - key: healthcare
+    label: Healthcare
+    industries: [healthcare]
+    priority: false
+  - key: energy_real_estate
+    label: Energy, real estate & construction
+    industries: [energy_utilities, real_estate_construction]
+    priority: false
+  - key: consumer_hospitality
+    label: Hospitality & retail
+    industries: [hospitality, retail]
+    priority: false
+
+# OpenStreetMap tag -> industry. First match wins. `office` values are OSM office=* tags.
+osm_office_industry:
+  it: it_services
+  software: it_services
+  telecommunication: technology
+  research: technology
+  engineer: professional_services
+  consulting: professional_services
+  company: null
+  architect: professional_services
+  lawyer: professional_services
+  tax_advisor: professional_services
+  accountant: professional_services
+  notary: professional_services
+  surveyor: professional_services
+  financial: finance_insurance
+  financial_advisor: finance_insurance
+  insurance: finance_insurance
+  advertising_agency: media
+  newspaper: media
+  publisher: media
+  logistics: logistics
+  employment_agency: professional_services
+  property_management: professional_services
+
+# OpenStreetMap craft=* tag -> industry, used when no office, works or industrial tag gives one.
+osm_craft_industry:
+  plumber: real_estate_construction
+  hvac: real_estate_construction
+  electrician: real_estate_construction
+  builder: real_estate_construction
+  roofer: real_estate_construction
+  tiler: real_estate_construction
+  floorer: real_estate_construction
+  painter: real_estate_construction
+  plasterer: real_estate_construction
+  scaffolder: real_estate_construction
+  insulation: real_estate_construction
+  carpenter: real_estate_construction
+  glaziery: real_estate_construction
+  window_construction: real_estate_construction
+  interior_work: real_estate_construction
+  metal_construction: industrial
+  toolmaker: industrial
+  sawmill: industrial
+  brewery: industrial
+  printer: media
+
+# Office types that are usually small practices; kept only when the name looks like a company.
+# Office types above-average in size when they run their own website: such records are kept as candidates
+# for review instead of being written off as a small practice.
+osm_small_practice_keep_with_website: [advertising_agency, employment_agency, consulting, engineer]
+
+# Websites that identify the owner as an excluded organisation, whatever the record is called.
+# Maps a domain (including its subdomains) to one of the exclusion categories below.
+excluded_domains:
+  nuernberg.de: public_body
+  fuerth.de: public_body
+  erlangen.de: public_body
+  schwabach.de: public_body
+  zirndorf.de: public_body
+  hamburg.de: public_body
+  bayern.de: public_body
+  geoportal.bayern.de: monument
+  bund.de: public_body
+  deutsche-rentenversicherung.de: public_body
+  fau.de: education
+  cinecitta.de: entertainment
+
+osm_small_practice_office:
+  - lawyer
+  - tax_advisor
+  - accountant
+  - notary
+  - architect
+  - surveyor
+  - financial_advisor
+  - insurance
+  - engineer
+  - consulting
+  - advertising_agency
+  - employment_agency
+
+# Such an office is only written off as a small practice on positive evidence: an office held by one
+# person by definition, or wording that names a single practitioner or a local agency. A missing legal
+# form, website or headcount is incomplete information, never a reason to exclude.
+osm_single_professional_office: [notary]
+small_practice_hints: [rechtsanwalt, rechtsanwaeltin, fachanwalt, fachanwaeltin, steuerberater, steuerberaterin, architekt, architektin, sachverstaendiger, gutachter, generalvertretung*, hauptvertretung*, bezirksvertretung*, versicherungsvertretung*, generalagentur*, hauptagentur*, bezirksdirektion*, versicherungsbuero*, agenturbuero*, geschaeftsstelle*, "*geschaeftsstelle", buchhaltungsservice*, lohnsteuerhilfe*]
+
+
+# ---------------------------------------------------------------------------------------------
+# Relevance rules (Phase 3.5). All of this is data: change a keyword or a reason without code.
+#
+# Keyword syntax (matched against whole words of the umlaut-folded name, never raw substrings):
+#   word      the whole word            sparkasse*   a word that STARTS with it (German compounds)
+#   *bank     a word that ENDS with it  "life science"  a phrase of whole words
+# ---------------------------------------------------------------------------------------------
+
+# Records that are not an entity at all. They are counted as "irrelevant" and never stored.
+non_entity:
+  osm:
+    amenity: [atm, bank_atm, parking, parking_space, parking_entrance, bicycle_parking, bench, toilets, waste_basket, vending_machine, charging_station, post_box, shelter]
+    building: [garage, garages, carport, shed, roof, hut, cabin, static_caravan]
+  names: [geldautomat*, parkhaus*, parkplatz*, tiefgarage*, stellplatz*, "p+r"]
+
+# Reviewable exclusions: the record is stored, marked excluded with this reason and category, and
+# can be restored by hand. `corporate_override: true` means a NAME hit alone does not exclude a
+# corporate entity (legal form plus an office/works tag, or a Wikidata company): the customer-facing
+# venue is excluded, its corporate headquarters is not.
+exclusion_categories:
+  - key: library
+    label: Library
+    reason: "Library: public cultural institution, not a commercial workplace"
+    osm: {amenity: [library], building: [library]}
+    names: [bibliothek*, "*bibliothek", buecherei*, "*buecherei", library]
+  - key: museum
+    label: Museum or gallery
+    reason: "Museum, gallery or exhibition: cultural venue, not a commercial workplace"
+    osm: {tourism: [museum, gallery, artwork, attraction, viewpoint, zoo, theme_park], amenity: [arts_centre]}
+    names: [museum*, galerie*, ausstellung*, "*museum"]
+  - key: entertainment
+    label: Cinema or entertainment venue
+    reason: "Cinema, theatre or entertainment venue: customer-facing leisure site"
+    osm: {amenity: [cinema, theatre, nightclub, casino, events_venue, community_centre, social_club, stripclub, planetarium], leisure: [amusement_arcade, adult_gaming_centre, bowling_alley, escape_game, miniature_golf, dance, water_park]}
+    names: [kino*, filmpalast*, lichtspiel*, theater*, theatre, kabarett*, variete*, spielhalle*, wettbuero*, discothek*, diskothek*, nachtclub*, spielbank*, "*filmtheater", autokino*]
+    site_terms: [kinoprogramm*, filmkunsttheater*, "wir machen kino", "kino in", spielplan*]
+  - key: restaurant_cafe_bar
+    label: Restaurant, café or bar
+    reason: "Restaurant, café or bar: customer-facing hospitality venue"
+    corporate_override: true
+    osm: {amenity: [restaurant, cafe, fast_food, bar, pub, biergarten, ice_cream, food_court, canteen]}
+    names: [restaurant*, gaststaette*, gasthof*, gasthaus*, wirtshaus*, cafe, cafes, bistro*, imbiss*, pizzeria*, doener*, kebab*, biergarten*, weinstube*, eiscafe*, trattoria*, osteria*, brauereigaststaette*, diner, landgasthof*, gastwirtschaft*, braukeller*, "*braukeller", brauereigasthof*, brauereigasthaus*, brauereiausschank*, brauereiwirtshaus*]
+    site_terms: [speisekarte*, "tisch reservieren", "restaurant in"]
+  - key: hotel
+    label: Hotel or accommodation
+    reason: "Hotel or accommodation: customer-facing site (a corporate office of the operator would be a separate record)"
+    corporate_override: true
+    osm: {tourism: [hotel, hostel, guest_house, motel, apartment, chalet, camp_site, caravan_site]}
+    names: [hotel*, pension*, hostel*, gaestehaus*, ferienwohnung*, "*hotel"]
+    site_terms: [tagungshotel*, hostel*, aparthotel*, "zimmer buchen", "ihr hotel"]
+  - key: retail_store
+    label: Individual retail store
+    reason: "Individual retail store: customer-facing shop, not a corporate workplace"
+    corporate_override: true
+    osm: {amenity: [marketplace, pharmacy, vending_machine_shop, fuel, car_wash], shop: ["*"]}
+    names: [supermarkt*, kiosk*, baeckerei*, metzgerei*, apotheke*, boutique*, blumen*, getraenkemarkt*, tankstelle*, autowaschanlage*, schuhhaus*, modehaus*, buchhandlung*]
+  - key: personal_services
+    label: Local consumer service
+    reason: "Local consumer service (hairdresser, beauty, laundry or similar): small customer-facing business"
+    corporate_override: true
+    osm: {shop: [hairdresser, beauty, massage, tattoo, laundry, dry_cleaning, nails, barber], amenity: [massage, spa, funeral_hall]}
+    names: [friseur*, frisoer*, barbershop*, kosmetik*, nagelstudio*, tattoo*, massage*, waschsalon*, bestattung*, bestatter*, haarstudio*, haarsalon*, sonnenstudio*]
+    site_terms: [haarausfall*, haarverlaengerung*, haarteil*, friseursalon*, kosmetikstudio*, kosmetiksalon*, nagelstudio*, tattoostudio*, sonnenstudio*]
+  - key: religious
+    label: Religious institution
+    reason: "Religious institution: not a commercial workplace"
+    osm: {amenity: [place_of_worship, monastery], office: [religion, parish]}
+    names: [kirche*, gemeinde, kirchengemeinde*, moschee*, synagoge*, kloster*, pfarr*, pfarramt*, parish, diakonie*, caritas*]
+  - key: monument
+    label: Public monument
+    reason: "Public monument or memorial: not a workplace"
+    osm: {historic: ["*"]}
+    # "D-5-74-138-215" is a Bavarian heritage register number: a protected building, not a company.
+    names: [denkmal*, brunnen*, gedenk*, mahnmal*, "*denkmal", "d 5*", bauernhof*, bauernhaus*, ackerbuergerhaus*, "*stallhaus"]
+  - key: sports_club
+    label: Sports club
+    reason: "Sports club or leisure facility: not a corporate workplace"
+    osm: {leisure: [sports_centre, pitch, fitness_centre, sports_hall, swimming_pool, stadium, golf_course, track, ice_rink, playground, park, garden], club: [sport]}
+    names: [sportverein*, fitnessstudio*, fussballclub*, turnverein*, schwimmverein*, "1 fc*", "1 fcn", tennisclub*, schachbund*, schachclub*, skiclub*, "*sportverein"]
+  - key: nonprofit
+    label: Association or nonprofit
+    reason: "Association, foundation or nonprofit facility: not a target company"
+    legal_form_override: true
+    osm: {office: [association, ngo, charity, union, foundation, political_party, quango, guide]}
+    names: [verein, vereine, "e v", stiftung*, "*verein", "*stiftung", berufsverband*, verband, "*verband", arbeitsgemeinschaft*, arge, buergerinitiative*]
+  - key: public_body
+    label: Public authority or court
+    reason: "Public authority, statutory insurer or government body: not a commercial workplace"
+    osm: {office: [government, diplomatic]}
+    names: [amt, amtsgericht*, arbeitsgericht*, landgericht*, gericht*, landratsamt*, stadtverwaltung*, polizei*, finanzamt*, behoerde*, autobahndirektion*, bundesagentur*, ministerium*, botschaft*, konsulat*, rathaus*, verwaltungsgemeinschaft*, jobcenter*, jugendberufsagentur*, "agentur fuer arbeit", familienkasse*, berufsgenossenschaft*, "*berufsgenossenschaft", unfallkasse*, "*unfallkasse", "*rentenversicherung", "gesetzliche unfallversicherung"]
+  - key: education
+    label: School or educational institution
+    reason: "School, university or educational institution: not a commercial workplace"
+    osm: {amenity: [school, kindergarten, college, university, language_school, driving_school, music_school, childcare, research_institute], office: [educational_institution, university, tutoring]}
+    names: [schule*, kindergarten*, kita, universitaet*, hochschule*, fachhochschule*, gymnasium*, volkshochschule*, fahrschule*, musikschule*, "*schule"]
+  - key: healthcare_practice
+    label: Medical or therapy practice
+    reason: "Medical, dental or therapy practice: small practice, not a corporate workplace"
+    osm: {office: [physician, dentist, therapist], amenity: [doctors, dentist, veterinary, clinic_practice]}
+    names: [praxis*, zahnarzt*, arztpraxis*, physiotherapie*, tierarzt*, "*praxis"]
+  - key: residential
+    label: Residential property
+    reason: "Residential property or housing association: not a workplace"
+    legal_form_override: true
+    osm: {building: [residential, apartments, house, detached, terrace, dormitory, semidetached_house, bungalow]}
+    names: [wohnanlage*, eigentuemergemeinschaft*, wohnhaus*, hausmeister*, wohngebaeude*]
+  - key: dissolved
+    label: Dissolved or closed
+    reason: "Dissolved, closed or former business"
+    osm: {disused: ["*"], abandoned: ["*"], "disused:office": ["*"], "abandoned:office": ["*"]}
+    names: [aufgeloest*, liquidation*, ehemalig*, former, geschlossen*, insolvent*, "i l", stillgelegt*, historisch*]
+
+  - key: place_or_building
+    label: Place or building
+    reason: "The source describes a place or building, not an organisation"
+
+# Register items (Wikidata) with no website, headcount, industry, headquarters or legal form are places when
+# their name says so. `single_word` applies to one-word names only: a two-word "... Reismuehle" can be a firm.
+place_names:
+  single_word: ["*muehle", "*hof", "*berg", "*reuth", "*huette", "*see", "*zell", "*thal", "*grub", "*bruch", "*bruechlein", "*schlag", "*ruh", "*gut", "*haus", "*buehl", "*bach", "*dorf", "*hausen", "*burg", neubau, brauerei]
+  anywhere: [backhaus*, backofen*, "*backofen", "*bauernhaus", bauernhof*, wirtschaftshof*, "wohn und geschaeftshaus", geschaeftshaus*, forsthaus*, "*waerterhaus", schloesschen*, "*schloesschen", "*bunker", brauereigebaeude*]
+
+# A mapped building without an office tag, website, legal form or industry is only a building, unless the record
+# says that a company is there: an operator or official name with a commercial legal form, a published phone, fax
+# or e-mail, or a name that states a trade or a company's head office. Such a record goes to review.
+building_company:
+  # These tags say the building serves another purpose (care, rescue, public services): never company evidence.
+  facility_tags: [amenity, healthcare, emergency, social_facility, police]
+  names: [kompressoren, druckluft*, baumaschinen, landmaschinen, landtechnik, nutzfahrzeuge, feinmechanik, zahntechnik, dentaltechnik, steuerungstechnik, "msr technik", heizungsbau, treppenbau, metallbau, ladenbau, messebau, geruestbau, gartenbau, bauflaschnerei, flaschnerei, spenglerei, schreinerei*, tischlerei*, schlosserei*, dachdeckerei*, zimmerei*, raumausstattung*, bootswerft*, "*werft", waescherei*, etiketten, gartenbedarf, reisemobile, akteneinlagerung, bueroservice, verkehrsabsicherung, "*handelsgesellschaft", "distribution center", unternehmensgruppe, hauptverwaltung*, zentralverwaltung*, konzernzentrale*, firmenzentrale*, zentrale]
+
+# Food companies (app/discovery/food.py). Production is classified as industrial, food technology as technology.
+# Trade, or a food word alone, stays `food_beverage` with low confidence until other evidence decides.
+food:
+  # Industry labels of a register (Wikidata) that name the making of food or drink.
+  production_labels: [lebensmittelindustrie, nahrungsmittelindustrie, getraenkeindustrie, suesswarenindustrie, backwarenindustrie, spirituosenindustrie, fleischindustrie, milchindustrie, braugewerbe, "food industry", "beverage industry", "food processing", "schlachten und fleischverarbeitung", "mahl und schaelmuehlen", "herstellung von lebensmittel*", "herstellung von nahrungsmittel*", "herstellung von getraenk*", "herstellung von suesswaren", "herstellung von backwaren", "herstellung von zucker", "herstellung von spirituosen", "herstellung von bier", "herstellung von margarine*", "herstellung von oelen und fetten", "herstellung von staerke*"]
+  # In a company name: the word names a producer by itself. Other food words in a name only state the sector.
+  production_names: [brauerei, "*brauerei", brauereien, molkerei, "*molkerei"]
+  # In a company name next to a food word: together they name a maker of food ("Fleischwarenfabrik").
+  production_with_food: ["*fabrik", fabrik*, "*fabrikation", "*werke", werke, werk, produktion*, "*produktion", manufaktur, "*manufaktur"]
+  # In a website title or description, next to a food word.
+  production_words: [herstellung*, hersteller*, "*hersteller", produzent*, "*produzent", "*erzeuger", lebensmittelproduktion*, brauerei, "*brauerei", molkerei, "*molkerei", manufacturer*]
+  # Trade and farming: the company sells or grows food, which does not show production.
+  trade_words: ["*handel", "*handels", handels*, "*haendler", bioladen*, hofladen*, naturkostladen*, genossenschaftsladen*, import, importeur*, einfuhr*, trade, trading, anbau*, landwirtschaft*]
+  technology_terms: [foodtech*, "food tech*", zellkultiviert*, "cultivated meat", "cultured meat", "cultivated seafood", "cell based", "precision fermentation", "praezisionsfermentation"]
+  # Food technology only for a company that a source record already places in the food industry.
+  technology_process_terms: [biomanufacturing, bioprocess*, biotech*]
+  # The food industry is this company's customer, not its own business.
+  supplier_terms: [prozessautom*, automatisierung*, anlagenbau*, "*anlagenbau", sonderanlagen*, maschinenbau*, wasseraufbereitung*, kesselwasser*, verpackungsmaschinen*, "anlagen lebensmittel*", "fuer die lebensmittel*", "fuer die nahrungsmittel*", "fuer die getraenke*", "for the food*"]
+  # A register item classed as exactly this is one eating place, not a company.
+  venue_labels: [Restaurant, Gaststätte, Gasthaus, Gasthof, Brauereigasthof, Café, Biergarten]
+  # One sign from each list identifies the website of a single venue, also when a GmbH runs it.
+  single_venue:
+    reservation: ["gleich reservieren", "jetzt reservieren", "tisch reservieren", tischreservierung*]
+    venue: [kueche, speisen, speisekarte*, hausbrauerei*, brauhaus*, wirtshaus*, gasthaus*, restaurant]
+    not_with: [restaurants, hotels, gruppe, "*gruppe", group, holding, standorte, standorten, filialen, haeuser, zentrale, software*, "*software", system, systeme, "*system", "*systeme", app, loesung*]
+
+# Office types that are never a suitable commercial workplace (not covered by a category above).
+osm_other_excluded_office: [estate_agent, wastewater_plant, moving_company, visa, coworking]
+
+# Terms that suggest an individual professional rather than a company.
+individual_hints: [freiberuf*, einzelunternehmen*, "inh", inhaber*, "e k"]
+
+# Industry keywords (see the syntax at the top). Ties between industries leave the industry unknown.
+industry_keywords:
+  technology: [software*, "*software", informatik*, digital*, cloud*, systems, systeme, "*systeme", elektronik*, electronic*, halbleiter*, semiconductor*, automation*, automatisierung*, robotik*, robotics, sensor*, technologies, technology, telekom*, telecom*, cyber*, ki, ai, datentechnik*, netzwerktechnik*, "*tech"]
+  it_services: [it-service*, "it service*", "it services", edv*, webdesign*, "web design", internet*, "it consulting", it-beratung*, rechenzentrum*, hosting*, "managed services", "it dienstleist*", systemhaus*, "it solutions"]
+  professional_services: [beratung*, "*beratung", consulting, consultants, treuhand*, steuer*, kanzlei*, rechtsanw*, wirtschaftspruef*, ingenieurbuero*, planungs*, gutachter*, personalberatung*, recruiting*, personalvermittlung*, unternehmensberatung*, "& partner", partnerschaft*]
+  finance_insurance: [versicherung*, "*versicherung", assekuranz*, bank, banken*, "*bank", bankhaus*, sparkasse*, volksbank*, raiffeisenbank*, finanz*, leasing*, kapital*, fonds*, vermoegens*, sparda*, allianz, hdi, "signal iduna", debeka, bausparkasse*]
+  media: [verlag*, "*verlag", medien*, media, zeitung*, rundfunk*, fernseh*, filmproduktion*, werbeagentur*, werbe*, kommunikation*, druckerei*, buchdruckerei*, presse*, medienhaus*, "*medien"]
+  pharma: [pharma*, biotech*, medizintechnik*, medtech, laborat*, "life science*", lifescience*, arznei*, diagnostik*, medical, medizinprodukte*, therapeutics, "*pharma"]
+  industrial: [werke, werk, "*werke", maschinenbau*, "maschinen*", anlagenbau*, stahl*, metall*, fertigung*, produktion*, industrie*, apparatebau*, giesserei*, kunststoff*, automotive, fahrzeug*, antriebs*, schrauben*, kabel*, elektrotechnik*, spielwaren*, werkzeug*, fabrik*, "*fabrik", "bleistift*", "*gummi*", glas*, chemie*, "*chemie"]
+  food_beverage: [brauerei*, brauhaus*, getraenke*, lebensmittel*, suesswaren*, molkerei*, fleischwaren*, "*brauerei", nahrungsmittel*, konditorei*]
+  logistics: [logistik*, logistic*, "*logistik", spedition*, transport*, lager*, kurier*, fracht*]
+  healthcare: [klinik*, "*klinik", krankenhaus*, pflege*, sanatorium*, "*krankenhaus"]
+  energy_utilities: [energie*, "*energie", stadtwerke*, kraftwerk*, solar*, wasserkraft*, "*kraftwerke", "*kraftwerk"]
+  real_estate_construction: [immobilien*, wohnungsbau*, bauunternehmen*, hochbau*, tiefbau*, baugesellschaft*, hausverwaltung*, wohnbau*, bau]
+  hospitality: [hotel*, gastro*, catering*, gastronomie*]
+  retail: [einzelhandel*, kaufhaus*, warenhaus*, supermarkt*, optik*, "*optik", mode, discount*]
+
+# In a website title or description these words mostly describe services, customers or marketing ("Beratung",
+# "digital", "fuer Industrie und Gastronomie"), so a single one is no evidence of the company's own industry.
+website_weak_keywords: ["& partner", beratung*, "*beratung", planungs*, digital*, internet*, technology, ki, ai, industrie*, produktion*, gastro*, gastronomie*]
+
+# German legal entity suffixes stripped from names before comparison.
+city_aliases:
+  nuremberg: nuernberg
+  munich: muenchen
+  cologne: koeln
+  hanover: hannover
+  frankfurt am main: frankfurt
+  frankfurt a m: frankfurt
+
+legal_suffixes: [gmbh, ag, se, kg, kgaa, ug, mbh, co, ohg, gbr, eg, ev, partg, mbb, haftungsbeschränkt, haftungsbeschraenkt, ltd, inc, llc, sa, bv, nv, plc]
+# Suffix tokens that indicate a corporate legal form (used to tell companies from individuals).
+corporate_forms: [gmbh, ag, se, kg, kgaa, ug, mbh, ohg, eg, partg, mbb, ltd, inc, llc, bv, nv, plc, sa]
+# Domains that are never an official company website.
+non_company_domains:
+  - web.archive.org
+  - facebook.com
+  - instagram.com
+  - linkedin.com
+  - xing.com
+  - twitter.com
+  - x.com
+  - youtube.com
+  - wikipedia.org
+  - wikidata.org
+  - google.com
+  - google.de
+  - maps.google.com
+  - goo.gl
+  - gelbeseiten.de
+  - 11880.com
+  - yelp.com
+  - tripadvisor.com
+  - northdata.de
+  - unternehmensregister.de
+  - handelsregister.de

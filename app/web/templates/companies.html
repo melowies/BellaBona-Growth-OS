@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block head_extra %}
+{# Going back through earlier filters reloads the page from its URL instead of restoring a stale copy of the markup.
+   Nothing is settled: htmx would undo the inline display:none that Alpine sets on elements with an id. #}
+<meta name="htmx-config" content='{"historyCacheSize": 0, "refreshOnHistoryMiss": true, "attributesToSettle": []}'>
+<script src="{{ asset('js/research.js') }}"></script>
+{% endblock %}
+{% set columns = [("company", "Company", "name"), ("industry", "Industry", "industry"), ("location", "Location", "city"), ("distance", "Distance", "distance"),
+  ("employees", "Employees", "employees"), ("verification", "Verification", ""), ("completeness", "Data", "completeness"), ("stage", "Stage", "stage"),
+  ("canteen", "Canteen", ""), ("sources", "Sources", "")] %}
+{% set hidden_by_default = ["distance", "canteen", "sources"] %}
+{% set numeric = ["distance", "employees"] %}
+
+{% macro cell(key, r) -%}
+{% if key == "company" -%}
+<div class="co-who">{% if research_limit and not state.excluded %}<label class="pick"><input type="checkbox" data-pick="{{ r.id }}" data-name="{{ r.name }}" aria-label="Select {{ r.name }} for research" :checked="$store.picks.has({{ r.id }})" :disabled="$store.picks.full && !$store.picks.has({{ r.id }})" @change="$store.picks.set({{ r.id }}, $el.dataset.name, $el.checked)"></label>{% endif %}{{ ui.avatar(r.name, r.id, r.domain) }}<div><a class="co-name" href="{{ state.company_url(r.id) }}" title="{{ r.name }}">{{ r.name }}</a>
+{%- if r.domain %}<span class="cell-sub co-domain" title="{{ r.domain }}">{{ r.domain }}</span>{% endif %}{% if r.is_simulated %}<span class="badge badge-simulated">simulated</span>{% endif %}</div></div>
+{%- elif key == "industry" -%}
+{% if r.industry and r.industry != "unknown" %}{{ r.industry_label }}{% else %}{{ ui.missing("No source gives evidence of an industry.") }}{% endif %}
+{%- elif key == "location" -%}
+{% if r.street %}{{ r.street }}<span class="cell-sub">{{ [r.postal_code, r.city]|select|join(" ") or "Town not known" }}</span>
+{%- elif r.city %}{{ r.city }}<span class="cell-sub">Street not known</span>
+{%- elif r.company_address %}{{ ui.missing("The address of this site is not known. Company address: " ~ r.company_address) }}
+{%- else %}{{ ui.missing("Only a map position is known, not an address." if r.latitude is not none else "No address or map position is recorded.") }}{% endif %}
+{%- elif key == "distance" -%}
+{% if r.distance_km is not none %}{% if r.distance_approx %}<span title="Approximate position: the distance is not reliable">about {{ "%.1f"|format(r.distance_km) }} km</span>{% else %}{{ "%.1f"|format(r.distance_km) }} km{% endif %}{% else %}{{ ui.missing("No map position is recorded.") }}{% endif %}
+{%- elif key == "employees" -%}
+{% if r.employees_onsite is not none %}{{ "{:,}".format(r.employees_onsite) }}<span class="cell-sub" title="{{ r.employees_onsite_label }}">{{ ui.site_quality(r.employees_onsite_quality) }}</span>
+{%- elif r.employees_company_wide is not none %}{{ "{:,}".format(r.employees_company_wide) }}<span class="cell-sub">Company-wide</span>
+{%- else %}{{ ui.missing("No source states a headcount.") }}{% endif %}
+{%- elif key == "verification" -%}
+{{ ui.verification(r.verification_status, verification_labels.get(r.verification_status, r.verification_status|humanize)) }}
+{%- elif key == "completeness" -%}
+<span class="meter"{% if r.missing %} title="Missing: {{ r.missing|join(', ') }}"{% endif %}><i style="--value: {{ r.completeness }}%"></i>{{ r.completeness }}%</span>
+{%- elif key == "stage" -%}
+<span class="badge">{{ stage_labels.get(r.stage, r.stage) }}</span>
+{%- elif key == "canteen" -%}
+{% if r.canteen_status == "unknown" %}{{ ui.missing("No source says whether there is a canteen.") }}{% else %}{{ r.canteen_status|humanize }}{% endif %}
+{%- elif key == "sources" -%}
+{% if r.source_labels %}{{ r.source_labels|join(", ") }}{% else %}{{ ui.missing("No discovery source: entered by hand.") }}{% endif %}
+{%- endif %}
+{%- endmacro %}
+
+{% macro options(items, current, every) -%}
+<option value="">{{ every }}</option>{% for key, label in items %}<option value="{{ key }}"{% if key == current %} selected{% endif %}>{{ label }}</option>{% endfor %}
+{%- endmacro %}
+
+{% block content %}
+{% if not active_total and not excluded_total %}
+<div class="stack">
+  <div class="page-head"><div><h2>Companies</h2><p>{% if campaign %}{{ campaign.name }}{% else %}No campaign selected.{% endif %}</p></div></div>
+  <section class="card card-body">
+    {{ ui.empty_state("No companies yet.", "Companies appear here once they are added through the API or by Lead Discovery. No sample rows are shown.", "companies", [{"label": "Open Lead Discovery", "href": "/discovery", "primary": True}, {"label": "API documentation", "href": "/docs"}]) }}
+  </section>
+</div>
+{% else %}
+<div class="data-view" x-data='dataTable("companies", {{ hidden_by_default|tojson }})' data-density="comfortable" data-hide="{{ hidden_by_default|join(' ') }}" :data-density="density" data-last="stage" :data-hide="hidden.join(' ')" :data-last="lastColumn()"{% if research_limit %} x-init="$store.picks.setLimit({{ research_limit }})"{% endif %}
+     hx-target="#co-results" hx-select="#co-results" hx-swap="outerHTML show:none" hx-indicator="#co-results">
+  <form id="co-form" x-ref="form" method="get" action="/companies" role="search" aria-label="Filter companies" hx-get="/companies" hx-sync="this:replace"
+        hx-trigger="submit, change[target.id!='co-q'], input[target.id=='co-q'] delay:300ms">
+    <div class="page-head">
+      <div>
+        <h2>Companies</h2>
+        <p>{{ campaign.name }}. A dash means nothing is known yet.</p>
+      </div>
+      <div class="head-tools"><a class="btn" href="/research">{{ ui.icon("file-search", 16) }}<span>Research</span></a>
+      <div class="seg seg-switch" role="radiogroup" aria-label="Which companies">
+        <label><input type="radio" name="excluded" value=""{% if not state.excluded %} checked{% endif %}>Active {{ "{:,}".format(active_total) }}</label>
+        <label title="Kept for review, not candidates"><input type="radio" name="excluded" value="true"{% if state.excluded %} checked{% endif %}>Excluded {{ "{:,}".format(excluded_total) }}</label>
+      </div></div>
+    </div>
+    <div class="list-tools" id="co-filters" :class="{ 'is-open': filtersOpen }">
+      <div class="search-field">{{ ui.icon("search", 16) }}<input id="co-q" class="input" type="search" name="q" value="{{ state.q }}" placeholder="Name, domain or city" aria-label="Search companies" autocomplete="off" maxlength="200"></div>
+      <select class="select{% if state.industry %} is-set{% endif %}" name="industry" aria-label="Industry">{{ options(industries, state.industry, "All industries") }}</select>
+      <select class="select{% if state.verification %} is-set{% endif %}" name="verification" aria-label="Verification">{{ options(verification_labels.items(), state.verification, "Any verification") }}</select>
+      <select class="select{% if state.completeness %} is-set{% endif %}" name="completeness" aria-label="Completeness">{{ options(completeness_labels.items(), state.completeness, "Any completeness") }}</select>
+      <select class="select{% if state.stage %} is-set{% endif %}" name="stage" aria-label="Stage">{{ options(stages, state.stage, "All stages") }}</select>
+      <select class="select phone-only" aria-label="Sort by" x-ref="phoneSort" @change="setSort($event.target.value)">
+        {% for value, label in [("name:asc", "Name, A to Z"), ("employees:desc", "Most employees"), ("completeness:desc", "Most complete"), ("distance:asc", "Nearest first"), ("stage:desc", "Furthest stage")] %}<option value="{{ value }}"{% if value == state.sort ~ ":" ~ state.dir %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    {% for key in ["filter", "sort", "dir", "size"] %}<input type="hidden" name="{{ key }}" value="{{ state[key] }}">{% endfor %}
+    <noscript><button class="btn btn-primary" type="submit" style="margin-top:12px">Apply</button></noscript>
+  </form>
+
+  <div class="error-state" role="alert" x-show="failedUrl" x-cloak style="margin-top:16px">
+    {{ ui.icon("alert", 20) }}<div><strong>The list could not be updated.</strong><p>The rows below are the last ones loaded.</p></div>
+    <button type="button" class="btn" @click="window.location.href = failedUrl">Try again</button>
+  </div>
+
+  <div id="co-results" data-state="{{ {'q': state.q, 'industry': state.industry, 'verification': state.verification, 'completeness': state.completeness, 'stage': state.stage, 'filter': state.filter, 'excluded': 'true' if state.excluded else '', 'sort': state.sort, 'dir': state.dir, 'size': state.size|string}|tojson|forceescape }}">
+    <div class="list-bar">
+      <span class="list-count" role="status">{% if chips %}{{ "{:,}".format(total) }} of {{ "{:,}".format(all_total) }}{% else %}{{ "{:,}".format(total) }}{% endif %} {{ "excluded " if state.excluded }}{{ "company" if (all_total if chips else total) == 1 else "companies" }}</span>
+      <div class="filter-chips">
+        {%- for c in chips %}<span class="filter-chip">{{ c.label }}<a href="{{ c.url }}" hx-boost="true" aria-label="Remove filter: {{ c.label }}">{{ ui.icon("x", 13) }}</a></span>{% endfor %}
+        {%- if chips %}<a class="text-link" href="{{ state.url(q='', industry='', verification='', completeness='', stage='', filter='') }}" hx-boost="true">Clear all</a>{% endif -%}
+      </div>
+      <button type="button" class="btn phone-only" @click="filtersOpen = !filtersOpen" :aria-expanded="filtersOpen.toString()" aria-controls="co-filters">Filters and sort</button>
+      <div class="pop-menu phone-hide" @click.outside="columnsOpen = false" @keydown.escape="columnsOpen = false; $refs.columnsButton.focus()">
+        <button type="button" class="btn" x-ref="columnsButton" @click="columnsOpen = !columnsOpen" :aria-expanded="columnsOpen.toString()" aria-controls="co-columns">{{ ui.icon("columns", 16) }}<span>Columns</span></button>
+        <div class="pop-panel" id="co-columns" role="group" aria-label="Visible columns" x-show="columnsOpen" x-cloak x-transition.opacity.duration.120ms>
+          <label class="check is-locked"><input type="checkbox" checked disabled>Company</label>
+          {% for key, label, _ in columns[1:] %}<label class="check"><input type="checkbox" :checked="!hidden.includes('{{ key }}')" @change="toggleColumn('{{ key }}')">{{ label }}</label>{% endfor %}
+          <button type="button" class="text-link" @click="resetColumns()">Show default columns</button>
+        </div>
+      </div>
+      <div class="seg density phone-hide" role="group" aria-label="Row density">
+        <button type="button" aria-label="Comfortable rows" title="Comfortable rows" :aria-pressed="(density === 'comfortable').toString()" @click="setDensity('comfortable')">{{ ui.icon("rows-comfortable", 18) }}</button>
+        <button type="button" aria-label="Compact rows" title="Compact rows" :aria-pressed="(density === 'compact').toString()" @click="setDensity('compact')">{{ ui.icon("rows-compact", 18) }}</button>
+      </div>
+    </div>
+
+    <div class="data-frame">
+      {% if rows %}
+      <table class="data-table" role="table">
+        <caption class="visually-hidden">Companies in the active campaign</caption>
+        <thead role="rowgroup"><tr role="row">
+          {% for key, label, sort in columns %}
+          <th role="columnheader" scope="col" data-col="{{ key }}"{% if key in numeric %} class="num"{% endif %}{% if sort and sort == state.sort %} aria-sort="{{ 'ascending' if state.dir == 'asc' else 'descending' }}"{% endif %}>
+            {%- if sort %}<a class="sort-link" id="sort-{{ key }}" href="{{ state.sort_url(sort) }}" hx-boost="true">{{ label }}{{ ui.icon(("chevron-up" if state.dir == "asc" else "chevron-down") if sort == state.sort else "sort", 13) }}</a>{% else %}{{ label }}{% endif -%}
+          </th>
+          {% endfor %}
+        </tr></thead>
+        <tbody role="rowgroup">
+        {% for r in rows %}
+          <tr role="row" id="co-{{ r.id }}" data-href="{{ state.company_url(r.id) }}">
+            {%- for key, label, _ in columns %}<td role="cell" data-col="{{ key }}"{% if key != "company" %} data-label="{{ label }}"{% endif %}{% if key in numeric %} class="num"{% endif %}>{{ cell(key, r) }}</td>{% endfor -%}
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      {{ ui.empty_state("No companies match.", "Remove a filter, or search for something shorter.", "companies", [{"label": "Clear all filters", "href": state.url(q='', industry='', verification='', completeness='', stage='', filter=''), "primary": True}] if chips else [], True) }}
+      {% endif %}
+    </div>
+
+    {% if rows %}
+    <nav class="pager" aria-label="Pages">
+      <span>Showing {{ "{:,}".format((state.page - 1) * state.size + 1) }} to {{ "{:,}".format((state.page - 1) * state.size + rows|length) }} of {{ "{:,}".format(total) }}</span>
+      <div class="pager-controls">
+        <select class="select" aria-label="Rows per page" @change="setSize($event.target.value)">{% for n in page_sizes %}<option value="{{ n }}"{% if n == state.size %} selected{% endif %}>{{ n }} rows</option>{% endfor %}</select>
+        {% for id, step, label, name in [("prev", -1, "Previous page", "chevron-left"), ("next", 1, "Next page", "chevron-right")] %}
+        {% if loop.index == 2 %}<span>Page {{ "{:,}".format(state.page) }} of {{ "{:,}".format(pages) }}</span>{% endif %}
+        {% if 1 <= state.page + step <= pages %}<a class="btn" id="page-{{ id }}" href="{{ state.url(page=state.page + step) }}" hx-boost="true" hx-swap="outerHTML show:#co-form:top" aria-label="{{ label }}">{{ ui.icon(name, 16) }}</a>{% else %}<span class="btn" role="link" aria-disabled="true" aria-label="{{ label }}">{{ ui.icon(name, 16) }}</span>{% endif %}
+        {% endfor %}
+      </div>
+    </nav>
+    {% endif %}
+  </div>
+
+  {% if research_limit %}
+  <div class="pick-bar" role="region" aria-label="Companies selected for research" x-show="$store.picks.count" x-cloak>
+    <span class="pick-count" role="status"><strong x-text="$store.picks.count + ' of ' + $store.picks.limit + ' selected'"></strong><span class="pick-limit" x-show="$store.picks.full">Limit reached: {{ research_limit }} companies per job until the first results are reviewed.</span></span>
+    <button type="button" class="btn" @click="$store.picks.clear()">Clear</button>
+    <button type="button" class="btn btn-primary" @click="bbResearch($store.picks.ids(), $el)">Research selected</button>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

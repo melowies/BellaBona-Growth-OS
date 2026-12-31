@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block head_extra %}<link rel="stylesheet" href="{{ asset('css/crm.css') }}"><link rel="stylesheet" href="{{ asset('css/voice.css') }}"><script src="{{ asset('js/voice.js') }}"></script>{% endblock %}
+{% block content %}
+<div class="stack company-page crm-page voice-page">
+  <div class="page-head">
+    <div><h2>Voice Agent</h2><p>A practice call in German or English. You play the prospect at this computer, and the agent answers aloud.</p></div>
+  </div>
+  <div class="honest">{{ ui.icon("info", 16) }}<span><strong>Simulation.</strong> No number is dialled and no company is contacted. {% if demo %}You type your answers and your browser reads the agent aloud.{% else %}Speech is processed on this computer only.{% endif %} A simulated call never counts as a lead.</span></div>
+  {% for key, name in languages.items() if problems[key] and not demo %}<div class="honest" role="status">{{ ui.icon("alert", 16) }}<span><strong>{{ name }} speech is not available.</strong> {{ problems[key] }} You can still type the answers.</span></div>{% endfor %}
+
+  {% if not chosen %}
+  <section class="card detail-card" aria-labelledby="sec-find">
+    <h2 id="sec-find">Choose the company to practise with</h2>
+    <form method="get" action="/voice" class="crm-search" role="search">
+      <label class="field" for="voice-q">Find the company<input class="input" type="search" id="voice-q" name="q" value="{{ q }}" maxlength="100" required placeholder="Company name"></label>
+      <button type="submit" class="btn btn-primary">{{ ui.icon("search", 16) }}<span>Search</span></button>
+    </form>
+    {% if q and found %}<ul class="crm-found">{% for c in found %}<li><a href="/voice?company={{ c.id }}">{{ c.name }}</a>{% if c.city and c.city != "Unknown" %} <span class="muted">{{ c.city }}</span>{% endif %}</li>{% endfor %}</ul>
+    {% elif q %}<p class="muted" role="status" style="margin-top:12px">No company in this campaign has "{{ q }}" in its name.</p>{% endif %}
+  </section>
+  {% else %}
+  <section class="card detail-card crm-simulated" aria-labelledby="sec-call" {% if demo %}data-browser-speech {% endif %}x-data="voiceCall({{ chosen.id }}, { {%- for key in languages %}{{ key }}: {{ 'false' if problems[key] else 'true' }}{{ ', ' if not loop.last }}{% endfor -%} }, {{ results|tojson|forceescape }}, {{ statuses|tojson|forceescape }})">
+    <div class="voice-head">
+      <h2 id="sec-call">Practice call: {{ chosen.name }}</h2>
+      <span class="badge badge-simulated">{{ ui.icon("sparkles", 13) }}Simulated</span>
+      <a href="/voice" x-show="!active">Choose another company</a>
+    </div>
+    <fieldset class="voice-language" x-show="!active"><legend>Language of the call</legend>
+      {% for key, name in languages.items() %}<label><input type="radio" name="voice-language" value="{{ key }}" x-model="language" :disabled="phase === 'starting'"{% if loop.first %} checked{% endif %}> {{ name }}</label>{% endfor %}
+    </fieldset>
+    <p class="voice-state" role="status" aria-live="polite" :data-phase="phase"><span class="voice-dot" aria-hidden="true" :style="phase === 'listening' ? 'transform:scale(' + (1 + level) + ')' : ''"></span><span x-text="label()">Ready to start.</span></p>
+    <p class="voice-error" role="alert" x-show="error" x-cloak x-text="error"></p>
+    <div class="voice-buttons">
+      <button type="button" class="btn btn-primary" id="voice-start" x-show="!active" @click="begin()" :disabled="phase === 'starting'">{{ ui.icon("mic", 16) }}<span x-text="turns.length ? 'Start a new call' : 'Start the call'">Start the call</span></button>
+      <button type="button" class="btn" x-show="active && phase === 'listening'" x-cloak @click="finishSpeaking()">{{ ui.icon("check", 16) }}<span>I have finished speaking</span></button>
+      <button type="button" class="btn" id="voice-end" x-show="active" x-cloak @click="end()">{{ ui.icon("stop", 16) }}<span>End the call</span></button>
+    </div>
+    <div class="voice-after" x-show="crm" x-cloak role="status">
+      <template x-if="crm && !crm.error"><div><h3>{{ ui.icon("circle-check", 16) }} Written to the CRM, as simulated</h3>
+        <dl class="kv"><dt>Status</dt><dd x-text="statuses[crm.status]"></dd><dt>Next step</dt><dd x-text="crm.next_step"></dd><dt>Due, German time</dt><dd x-text="due()"></dd><dt>Summary</dt><dd class="crm-text" x-text="summary || 'Being written.'"></dd></dl>
+        <audio controls preload="none" x-show="recording" :src="recording ? '/api/v1/voice/calls/' + call + '/recording.wav' : null" aria-label="Recording of this call"></audio>
+        <p><a :href="'/crm/companies/' + crm.company_id">Open the company in the CRM</a></p></div></template>
+      <template x-if="crm && crm.error"><p class="voice-error" x-text="'The CRM entry could not be written. ' + crm.error"></p></template>
+    </div>
+    <ol class="voice-turns" aria-label="Transcript" x-ref="turns" :lang="spoken" x-show="turns.length" x-cloak>
+      <template x-for="t in turns" :key="t.key"><li :class="'voice-' + t.who"><span class="voice-who" lang="en" x-text="t.who === 'agent' ? 'AI agent' : 'You'"></span><span x-text="t.text"></span></li></template>
+    </ol>
+    <form class="crm-search" x-show="active" x-cloak @submit.prevent="type()">
+      <label class="field" for="voice-text">Type an answer instead<input class="input" id="voice-text" x-model="typed" maxlength="1000" autocomplete="off" :lang="spoken" :placeholder="spoken === 'en' ? 'We already have a canteen.' : 'Wir haben schon eine Kantine.'"></label>
+      <button type="submit" class="btn" :disabled="!typed.trim() || phase === 'thinking' || phase === 'starting'">{{ ui.icon("send", 16) }}<span>Send</span></button>
+    </form>
+  </section>
+  {% endif %}
+
+  <section class="data-view detail-section crm-simulated" aria-labelledby="sec-past"><div class="data-frame">
+    <div class="section-head"><h2 id="sec-past">Practice calls{% if calls %} <span class="section-count">{{ calls|length }}</span>{% endif %}</h2><span class="badge badge-simulated">{{ ui.icon("sparkles", 13) }}Simulated</span></div>
+    {% for c in calls %}
+    <details class="voice-past" id="call-{{ c.id }}"><summary><strong>{{ c.company }}</strong> <span>{{ c.result }}{% if c.appointment %}: {{ c.appointment }}{% endif %}</span> <span class="muted">{{ languages[c.language] }}, {{ c.started_at|berlin }}{% if c.seconds is not none %}, {{ c.seconds // 60 }} min {{ c.seconds % 60 }} s{% endif %}</span></summary>
+      {% if c.summary %}<p class="crm-text">{{ c.summary }}</p>{% endif %}
+      {% if c.recording %}<audio controls preload="none" src="/api/v1/voice/calls/{{ c.id }}/recording.wav" aria-label="Recording of the call with {{ c.company }}"></audio>{% endif %}
+      <p><a href="/crm/companies/{{ c.company_id }}">Open the company in the CRM</a></p>
+      <ol class="voice-turns" lang="{{ c.language }}">{% for t in c.turns %}<li class="voice-{{ 'agent' if t.who == 'agent' else 'prospect' }}"><span class="voice-who" lang="en">{{ "AI agent" if t.who == "agent" else "Prospect, typed" if t.input == "typed" else "Prospect" }}</span><span>{{ t.text }}</span></li>{% endfor %}</ol>
+    </details>
+    {% else %}<p class="section-empty">No practice calls yet.</p>{% endfor %}
+  </div></section>
+</div>
+{% endblock %}

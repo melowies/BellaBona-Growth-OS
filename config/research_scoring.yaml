@@ -1,0 +1,68 @@
+# Proposed scores of researched companies (Phase 4D). Explained in docs/phase4/4d-scoring.md. No AI gives points.
+#
+# The weights of the five groups and the levels (hot, warm) are in scoring.yaml. Here a group is divided into components
+# and a component into shares: 0.6 means 60 % of its points. Whoever changes anything here or in scoring.yaml must also
+# raise `version` here or there, because stored scores name the version they were calculated with.
+version: "1.0"
+
+# What a company is to us. The first two may enter the Top 10. Nothing in Phase 4 sets `qualified_lead`: that needs a
+# conversation with the company.
+states:
+  icp_match: {label: Confirmed ICP match, meaning: "Industry, location, identity and site headcount are confirmed.", ranked: true}
+  estimated_fit: {label: Estimated ICP fit, meaning: "As a confirmed match, but the site headcount is an estimate whose lower end reaches the minimum.", ranked: true}
+  needs_research: {label: "Potential prospect, needs research", meaning: "Nothing rules the company out, but something is still open."}
+  excluded: {label: Excluded, meaning: "Dated, current text on the company's own site, or a person, rules it out."}
+  qualified_lead: {label: Qualified lead, meaning: "ICP fit, a named decision maker and genuine interest."}
+
+# `part` divides the weight of the group among its components.
+components:
+  attractiveness: {label: Attractiveness, group: icp_fit, part: 10}
+  canteen: {label: Canteen situation, group: icp_fit, part: 12}
+  benefits: {label: Benefits, group: icp_fit, part: 8}
+  on_site: {label: On-site potential, group: company_size, part: 1}
+  signals: {label: Buying signals, group: buying_signals, part: 1}
+  people: {label: Decision-maker access, group: persona_access, part: 1}
+  evidence: {label: Evidence quality and freshness, group: evidence_quality, part: 1}
+
+attractiveness:
+  industry: {high: 0.6, medium: 0.4}   # by the confidence of the confirmed industry
+  work_type: 0.4                       # work that ties people to the site
+  on_site_work: [production, laboratory, warehouse, shifts, office_first]
+
+# People at the largest suitable site. A step holds from its number up to the next one; an estimate counts with its lower end.
+on_site:
+  - {from: 0, share: 0.25}             # reached only if the campaign accepts such small sites
+  - {from: 50, share: 0.5}
+  - {from: 100, share: 0.75}
+  - {from: 250, share: 1.0}
+
+# The first arrangement in this list that is known decides.
+canteen:
+  - {kind: dissatisfaction, share: 1.0}
+  - {kind: canteen, share: 0}
+  - {kind: external_provider, share: 0.5}
+  - {kind: shared_meals, share: 0.5}
+  - {kind: no_canteen, share: 1.0}
+
+benefits: {meal_subsidy: 1.0, per_category: 0.25, most: 0.75}   # categories only count if no subsidy is known
+
+# The best single person counts. A title never proves that somebody decides about purchases.
+people:
+  personas: {office_workplace: 1.0, hr_benefits: 1.0, workplace_facility: 1.0, ceo_managing_director: 0.6, finance_controlling: 0.6, procurement: 0.6}
+  director_from_imprint_only: 0.4      # every company has to name one there
+  other_manager: 0.2                   # also a persona the campaign does not look for
+
+signals:
+  shares: {new_site: 0.4, relocation: 0.4, return_to_office: 0.4, expansion: 0.3, headcount_growth: 0.3, funding: 0.3, workplace_change: 0.3, benefits_initiative: 0.3}
+  vacancies: 0.2                       # regardless of how many
+  same_event_days: 90                  # two reports about one town within this time are one event
+  whole_company: [funding, benefits_initiative]   # matter wherever they happen, the others only at a suitable site
+
+# Quality of a fact = source x freshness. Used by the component `evidence` only.
+evidence:
+  source: {manual: 1.0, official: 1.0, register: 1.0, press: 0.7, directory: 0.5}
+  freshness: {current: 1.0, upcoming: 1.0, undated_live: 0.8, ageing: 0.6, undated: 0.5}
+  estimate: 0.5
+
+explanation: {reasons: 3, unknown_from_points: 8}
+ranking: {top: 10, next: 20}

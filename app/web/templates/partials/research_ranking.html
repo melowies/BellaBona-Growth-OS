@@ -1,0 +1,52 @@
+{% import "_ui.html" as ui %}
+{# Two tab panels in one answer, so both lists always come from the same calculation. `hidden` and not x-show: htmx puts the style
+   of an element with a known id back after a swap, and both panels would stay visible. #}
+{% macro tools(id) -%}
+<div class="head-tools">
+  <button type="button" class="btn" id="recalc-{{ id }}" :aria-disabled="busy.toString()" @click="recalculate()">{{ ui.icon("refresh", 16) }}<span>Recalculate</span></button>
+  {% if ranking and ranking.researched %}<a class="btn" id="export-{{ id }}" href="/api/v1/research/export.csv" download>{{ ui.icon("download", 16) }}<span>Export CSV</span></a>{% endif %}
+</div>
+{%- endmacro %}
+{% macro points(e) -%}<strong class="tabular">{{ e.total }}</strong><span class="cell-sub">up to {{ e.possible }} possible</span>{%- endmacro %}
+{% macro why(e) -%}
+{% for f in e["for"] %}<div class="because">{{ f.text }} <span class="muted">({{ f.points }} points{% if f.check %}, check needed{% endif %})</span>{% if f.link %} {{ ui.source_link(f.link.href, f.link.site) }}{% endif %}</div>{% endfor %}
+{%- endmacro %}
+
+{% if problem %}
+{% for id in ("top10", "next") %}<section id="panel-{{ id }}" role="tabpanel" aria-labelledby="tab-{{ id }}" :hidden="tab !== '{{ id }}'" x-cloak tabindex="0"><div class="error-state" role="alert">{{ ui.icon("alert", 20) }}<div><strong>The ranking is not available.</strong><p>{{ problem|trim(".") }}.</p></div></div></section>{% endfor %}
+{% else %}
+<section class="data-view detail-section" id="panel-top10" role="tabpanel" aria-labelledby="tab-top10" :hidden="tab !== 'top10'" x-cloak tabindex="0"><div class="data-frame">
+  <div class="section-head"><h2>Top 10</h2>{{ tools("top10") }}</div>
+  <div class="research-top">
+    {% if ranking.researched %}<p><strong>{{ ranking.heading }}</strong> {{ ranking.kinds }} {{ ranking.short }}</p>{% endif %}
+    <p>{{ ranking.note }} Headcounts, people and buying signals still need a person&rsquo;s check.</p>
+    <p class="small muted">Calculated for {{ ranking.day }} by rules version {{ ranking.rules_version }}. Recalculate after you corrected a company record. The export contains every researched company.</p>
+  </div>
+  {% if ranking.top %}
+  <table class="data-table fixed-table evidence-table results-table" role="table" aria-label="Top 10">
+    <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col" style="width:8%">Rank</th><th role="columnheader" scope="col" style="width:24%">Company</th><th role="columnheader" scope="col" style="width:15%">Points</th><th role="columnheader" scope="col" style="width:53%">Reasons</th></tr></thead>
+    <tbody role="rowgroup">{% for e in ranking.top %}
+      <tr role="row"><td role="cell" class="rank" data-label="Rank">{{ e.rank }}</td>
+        <td role="cell" class="cell-wide"><a class="co-name" href="/companies/{{ e.id }}#proposed-score">{{ e.name }}</a><span class="chips"><span class="badge badge-prospect-{{ e.state }}">{{ ui.icon("circle-check" if e.state == "icp_match" else "circle-approx", 13) }}{{ e.state_label }}</span></span>{% if e.also %}<span class="cell-sub">Also listed as {{ e.also|join(", ") }}</span>{% endif %}</td>
+        <td role="cell" data-label="Points">{{ points(e) }}{% if e.level %}<span class="chips"><span class="badge badge-{{ e.level }}">{{ e.level|capitalize }}</span></span>{% endif %}</td>
+        <td role="cell" class="cell-wide" data-label="Reasons">{{ why(e) }}{% if e.unknown %}<div class="because"><strong>Could add points:</strong> {{ e.unknown|join("; ") }}</div>{% endif %}{% for n in e.notes %}<div class="because muted">{{ n|trim(".") }}.</div>{% endfor %}<a href="/companies/{{ e.id }}#proposed-score">Open breakdown<span class="visually-hidden"> of {{ e.name }}</span></a></td></tr>
+    {% endfor %}</tbody></table>
+  {% elif not ranking.researched %}{{ ui.empty_state("Nothing researched yet.", "The ranking appears once companies were researched.", "evidence") }}
+  {% else %}{{ ui.empty_state("No company is eligible yet.", "A place needs a known headcount at the site, among others. See what is still open under Worth researching next.", "evidence") }}{% endif %}
+</div></section>
+
+<section class="data-view detail-section" id="panel-next" role="tabpanel" aria-labelledby="tab-next" :hidden="tab !== 'next'" x-cloak tabindex="0"><div class="data-frame">
+  <div class="section-head"><h2>Worth researching next</h2>{{ tools("next") }}</div>
+  <div class="research-top"><p>Nothing rules these companies out, but something is still open. They are sorted by the points they have now and have no rank.{% if ranking.open > ranking.next|length %} The first {{ ranking.next|length }} of {{ ranking.open }} are shown.{% endif %}</p></div>
+  {% if ranking.next %}
+  <table class="data-table fixed-table evidence-table results-table" role="table" aria-label="Worth researching next">
+    <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col" style="width:24%">Company</th><th role="columnheader" scope="col" style="width:15%">Points so far</th><th role="columnheader" scope="col" style="width:33%">Still open</th><th role="columnheader" scope="col" style="width:28%">For it</th></tr></thead>
+    <tbody role="rowgroup">{% for e in ranking.next %}
+      <tr role="row"><td role="cell" class="cell-wide"><a class="co-name" href="/companies/{{ e.id }}#proposed-score">{{ e.name }}</a></td>
+        <td role="cell" data-label="Points so far">{{ points(e) }}</td>
+        <td role="cell" class="cell-wide" data-label="Still open">{% for b in e.blocked %}<div class="because"><strong>{{ b.label }}:</strong> {{ b.text }}</div>{% endfor %}</td>
+        <td role="cell" class="cell-wide" data-label="For it">{{ why(e) or "Nothing yet" }}</td></tr>
+    {% endfor %}</tbody></table>
+  {% else %}<p class="section-empty">No researched company is open.</p>{% endif %}
+</div></section>
+{% endif %}

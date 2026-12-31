@@ -1,0 +1,380 @@
+# Numbers and 30-day plan (Phase 9). Every value here is an ASSUMPTION for the forecast, never a result.
+# Change a value, a text or a week here and the Analytics page and its one-page export follow, without a code change.
+#
+# kind: benchmark = published by others · price = list price · measured = from this project · own = our own judgement
+# US dollar prices and benchmarks are taken 1:1 as euros. This is a simplification, not an exchange rate.
+version: "2026-12-30"
+horizon_days: 30
+
+inputs:
+  # ---- Funnel: letter and call ----
+  - key: companies_found
+    group: Letter and human call
+    label: Companies found
+    unit: companies
+    value: 2278
+    min: 0
+    max: 100000
+    step: 1
+    kind: measured
+    reason: Active companies the lead engine holds for Nuremberg and surroundings.
+    source: {label: "Phase 4 report, 1,054 of 2,278 without a website", ref: docs/phase4/final-report.md, date: 2026-12-30}
+  - key: contactable_share
+    group: Letter and human call
+    label: Found to contacted
+    unit: "%"
+    value: 6.8
+    min: 0
+    max: 100
+    step: 0.1
+    kind: measured
+    reason: 155 of 2,278 meet every criterion except a confirmed headcount. All of them get one letter.
+    source: {label: "Phase 4 capacity check", ref: docs/phase4/capacity.md, date: 2026-12-29}
+  - key: letter_reply_rate
+    group: Letter and human call
+    label: Reply to a letter
+    unit: "%"
+    value: 3
+    min: 0
+    max: 100
+    step: 0.1
+    kind: benchmark
+    reason: Published range for prospect lists is 2 to 4.4%, mostly US. We take the middle, because nobody in Nuremberg knows the brand.
+    source: {label: "CRST, quoting the ANA Response Rate Report 2025", url: "https://blog.crst.net/direct-mail-response-rates/", date: 2026-12-30}
+  - key: call_share
+    group: Letter and human call
+    label: Contacted companies we may also call
+    unit: "%"
+    value: 40
+    min: 0
+    max: 100
+    step: 1
+    kind: own
+    reason: A call needs at least presumed consent. Only companies with a documented signal qualify. No measured share yet.
+  - key: call_success_rate
+    group: Letter and human call
+    label: Call to interest
+    unit: "%"
+    value: 2.7
+    min: 0
+    max: 100
+    step: 0.1
+    kind: benchmark
+    reason: Industry average in an analysis of over 200,000 calls. Counted once per company, not once per attempt.
+    source: {label: "Cognism, State of Cold Calling 2026", url: "https://www.cognism.com/reports/cold-calling-report-2026", date: 2026-12-30}
+  - key: outbound_qualified_rate
+    group: Letter and human call
+    label: Reply to qualified
+    unit: "%"
+    value: 50
+    min: 0
+    max: 100
+    step: 1
+    kind: own
+    reason: Industry and area are checked before the letter. Headcount and the named decision maker are still open, so half is lost here.
+
+  # ---- Funnel: ads ----
+  - key: linkedin_budget
+    group: LinkedIn ads
+    label: Budget
+    unit: "€"
+    value: 6500
+    min: 0
+    max: 1000000
+    step: 50
+    kind: own
+    reason: Set so that all channels together reach 20 leads. About €217 a day.
+  - key: linkedin_cpl
+    group: LinkedIn ads
+    label: Cost per lead
+    unit: "€"
+    value: 100
+    min: 1
+    max: 100000
+    step: 1
+    kind: benchmark
+    reason: DACH campaigns of one agency cost €70 to 120 in industry, €80 to 150 in IT and €100 to 200 in consulting.
+    source: {label: "Saupe Communication, LinkedIn Ads Kosten 2026", url: "https://www.saupe-communication.de/wissen/linkedin-ads-kosten-benchmark", date: 2026-12-30}
+  - key: linkedin_qualified_rate
+    group: LinkedIn ads
+    label: Lead to qualified
+    unit: "%"
+    value: 20
+    min: 0
+    max: 100
+    step: 0.5
+    kind: benchmark
+    reason: 30% of social media leads fit market and persona. We take a third off, because our definition also asks for real interest in talking.
+    source: {label: "First Page Sage, Lead-to-MQL benchmarks", url: "https://firstpagesage.com/reports/lead-to-mql-conversion-rate-benchmarks-by-industry-channel-fc/", date: 2026-12-30}
+  - key: meta_budget
+    group: Meta ads
+    label: Budget
+    unit: "€"
+    value: 1400
+    min: 0
+    max: 1000000
+    step: 50
+    kind: own
+    reason: Small on purpose. The benchmark is from the US and has to prove itself in Nuremberg first.
+  - key: meta_cpl
+    group: Meta ads
+    label: Cost per lead
+    unit: "€"
+    value: 36
+    min: 1
+    max: 100000
+    step: 1
+    kind: benchmark
+    reason: $35.87 for lead campaigns in Industrial and Commercial, the closest group to B2B. US campaigns only.
+    source: {label: "WordStream, Facebook Ads Benchmarks 2026", url: "https://www.wordstream.com/blog/facebook-ads-benchmarks-2026", date: 2026-12-30}
+  - key: meta_qualified_rate
+    group: Meta ads
+    label: Lead to qualified
+    unit: "%"
+    value: 10
+    min: 0
+    max: 100
+    step: 0.5
+    kind: own
+    reason: Half the LinkedIn rate, because we expect more leads from companies that are too small or people without a say.
+
+  # ---- Prices ----
+  - key: postage
+    group: Prices
+    label: Postage per letter
+    unit: "€"
+    value: 1.15
+    min: 0
+    max: 100
+    step: 0.01
+    kind: price
+    reason: Standard letter from 1 January 2027, announced subject to final approval by the regulator.
+    source: {label: "Deutsche Post, Porto 2027", url: "https://www.deutschepost.de/de/a/aenderungen2027.html", date: 2026-12-30}
+  - key: letter_production
+    group: Prices
+    label: Paper and print per letter
+    unit: "€"
+    value: 0.85
+    min: 0
+    max: 100
+    step: 0.05
+    kind: own
+    reason: Office printing with an envelope, rounded up.
+  - key: calls_per_company
+    group: Prices
+    label: Calls until somebody answers
+    unit: calls
+    value: 1.55
+    min: 0
+    max: 50
+    step: 0.05
+    kind: benchmark
+    reason: Average number of calls needed to reach a prospect.
+    source: {label: "Cognism, State of Cold Calling 2026", url: "https://www.cognism.com/reports/cold-calling-report-2026", date: 2026-12-30}
+  - key: call_minutes
+    group: Prices
+    label: Minutes per call
+    unit: min
+    value: 3
+    min: 0
+    max: 120
+    step: 0.5
+    kind: own
+    reason: The published average is 82 seconds. Rounded up for calls that go well.
+  - key: phone_minute_price
+    group: Prices
+    label: Phone, per minute
+    unit: "€"
+    value: 0.042
+    min: 0
+    max: 10
+    step: 0.001
+    kind: price
+    reason: Rate for German mobile numbers. Landlines are cheaper.
+    source: {label: "Twilio, Voice pricing Germany", url: "https://www.twilio.com/en-us/voice/pricing/de", date: 2026-12-30}
+  - key: phone_number_price
+    group: Prices
+    label: Phone number, per month
+    unit: "€"
+    value: 1.35
+    min: 0
+    max: 1000
+    step: 0.05
+    kind: price
+    reason: One local German number.
+    source: {label: "Twilio, Voice pricing Germany", url: "https://www.twilio.com/en-us/voice/pricing/de", date: 2026-12-30}
+  - key: hosting_price
+    group: Prices
+    label: Calculator hosting, per month
+    unit: "€"
+    value: 5
+    min: 0
+    max: 10000
+    step: 1
+    kind: price
+    reason: The free plan allows 100,000 requests a day and is enough. The paid plan is budgeted as a reserve.
+    source: {label: "Cloudflare, Workers pricing", url: "https://www.cloudflare.com/plans/developer-platform/", date: 2026-12-30}
+  - key: electricity_price
+    group: Prices
+    label: Electricity per kWh
+    unit: "€"
+    value: 0.4
+    min: 0
+    max: 10
+    step: 0.01
+    kind: own
+    reason: Rounded up. The AI model runs on our own computer, so electricity is its only running cost.
+  - key: tasting_share
+    group: Prices
+    label: Qualified leads that get a tasting
+    unit: "%"
+    value: 50
+    min: 0
+    max: 100
+    step: 5
+    kind: own
+    reason: The other half books a demo.
+  - key: tasting_portions
+    group: Prices
+    label: Meals per tasting
+    unit: meals
+    value: 8
+    min: 0
+    max: 500
+    step: 1
+    kind: own
+    reason: Enough for the people who decide.
+  - key: meal_price
+    group: Prices
+    label: Price per tasting meal
+    unit: "€"
+    value: 10.4
+    min: 0
+    max: 100
+    step: 0.1
+    kind: price
+    reason: Highest list price. The real cost to Bella&Bona is lower, but unknown to us.
+    source: {label: "Case study, product section", ref: docs/ORIGINAL_CASE_STUDY.md, date: 2026-12-30}
+  - key: reserve_share
+    group: Prices
+    label: Reserve
+    unit: "%"
+    value: 10
+    min: 0
+    max: 100
+    step: 1
+    kind: own
+    reason: For prices that turn out higher.
+
+  # ---- Working time ----
+  - key: minutes_per_contact
+    group: Working time
+    label: Minutes per contacted company or lead
+    unit: min
+    value: 20
+    min: 0
+    max: 1000
+    step: 1
+    kind: own
+    reason: Check the facts, approve the letter, call, qualify.
+  - key: fixed_hours
+    group: Working time
+    label: Campaign work in 30 days
+    unit: hours
+    value: 16
+    min: 0
+    max: 1000
+    step: 1
+    kind: own
+    reason: Four hours a week for ads, creatives and reporting.
+  - key: hourly_cost
+    group: Working time
+    label: Cost per working hour
+    unit: "€"
+    value: 25
+    min: 0
+    max: 1000
+    step: 1
+    kind: own
+    reason: Placeholder for a junior role. Please replace it with your own figure.
+
+# Electricity of the local AI model and the renderer. Hours per researched company come from capacity.md: 11.8 h for 155.
+running:
+  computer_kw: 0.2
+  research_hours_per_company: 0.076
+  creative_hours: 4
+
+builds:
+  lead_engine: {label: "1 Lead engine", covers: "Electricity for the local AI model; all data sources are free"}
+  outreach: {label: "2 Outreach engine", covers: "Letters, phone number and call minutes"}
+  creative: {label: "3 Creative engine", covers: "Electricity for writing and rendering"}
+  inbound: {label: "4 Inbound asset", covers: "Hosting of the public calculator"}
+
+# Text in braces is filled in from the calculation.
+double_cost:
+  trigger: "Checked every Friday. It counts as twice as high once a channel has spent {linkedin_limit} (LinkedIn) or {meta_limit} (Meta) per qualified lead."
+  actions:
+    - "Pause the ad channel that is over its limit and move half of its budget to the cheaper one. Effect at doubled cost: {shift_cost} instead of {double_cost} per lead."
+    - "Find the broken step before spending more. Few leads: new angle and offer. Many leads but few qualified: narrower audience and a headcount question in the form."
+    - "Shift hours from ads to companies with a signal. Letter and call cost {outbound_cost} per qualified lead, but the list is limited."
+    - "Keep the budget at {total}. Report {double_leads} leads instead of 20 rather than paying {double_total} for 20."
+
+plan:
+  - week: 1
+    title: Launch
+    items: "Calculator live, with privacy text and block list. 30 creatives approved. LinkedIn and Meta ads start. First 50 letters. Experiment 1 starts."
+  - week: 2
+    title: Contact
+    items: "Remaining letters. A person calls companies with a documented signal. Every calculator lead is answered within one working day. Experiment 2 starts."
+  - week: 3
+    title: Learn
+    items: "Pause ads over the cost limit. Second creative batch from the winners. First tastings and demos. Experiment 3 starts."
+  - week: 4
+    title: Focus
+    items: "Remaining budget goes to the cheapest channel. Tastings, qualification, report on actual cost per lead, decision about month 2 or the next city."
+
+experiments:
+  - title: "Calculator or tasting as the offer in the ad"
+    hypothesis: "The calculator brings cheaper leads, the tasting brings leads that want to talk."
+    measure: "Cost per qualified lead"
+    stop: "€1,500 per version, or one version costs twice as much after €750"
+  - title: "Letter alone or letter and call"
+    hypothesis: "A call three days after the letter doubles the replies."
+    measure: "Replies per company, only among companies we may call"
+    stop: "30 companies per group, or the first complaint about a call"
+  - title: "HR benefit or less admin for the office manager"
+    hypothesis: "HR reacts to the benefit, office managers to less work. One of them qualifies more often."
+    measure: "Share of qualified leads per persona"
+    stop: "20 leads per persona"
+experiments_note: "With these group sizes the results show a direction, not proof."
+
+compliance:
+  - channel: "Email and LinkedIn message"
+    rule: "UWG § 7(2) no. 2: advertising by electronic mail needs prior express consent, from businesses too."
+    handling: "Drafts only. Sent only after consent from a letter, call or form, so the forecast counts no cold email. We treat LinkedIn messages the same way."
+    law: [uwg7]
+  - channel: "Call by a person"
+    rule: "UWG § 7(2) no. 1: a business must at least be presumed to consent."
+    handling: "Only with a documented reason, such as a new office or a job advert for office staff. A no ends contact."
+    law: [uwg7]
+  - channel: "Call by the AI agent"
+    rule: "UWG § 7(2) no. 2: automatic calling machines need prior express consent."
+    handling: "We count the agent as one. Today it only runs as a simulation and says that it is an AI."
+    law: [uwg7]
+  - channel: "Letter"
+    rule: "UWG § 7(1): no advertising to anyone who visibly does not want it."
+    handling: "One letter per company, sender named. An objection goes on a block list."
+    law: [uwg7]
+  - channel: "Names from public sources"
+    rule: "GDPR Art. 6(1)(f), 14, 21: legitimate interest, source disclosed at first contact and within one month at the latest, right to object."
+    handling: "One business contact per company, source stored. The letter carries the notice. Names not used within a month are deleted."
+    law: [gdpr]
+  - channel: "Calculator leads"
+    rule: "GDPR Art. 6(1)(a): consent for a stated purpose."
+    handling: "Four fields and a separate consent to be contacted, stored with its time."
+    law: [gdpr]
+compliance_note: "Today the application sends no messages and places no calls. The public calculator is a demo that accepts fictional test data only. Block list, notice and deletion must be in place before the first letter. Not legal advice."
+
+laws:
+  uwg7: {label: "UWG § 7", url: "https://www.gesetze-im-internet.de/uwg_2004/__7.html", date: 2026-12-30}
+  gdpr: {label: "GDPR, Regulation (EU) 2016/679", url: "https://eur-lex.europa.eu/eli/reg/2016/679/oj", date: 2026-12-30}

@@ -1,0 +1,10 @@
+version: "1.0"
+weights:
+  icp_fit: 30
+  company_size: 20
+  buying_signals: 25
+  evidence_quality: 15
+  persona_access: 10
+thresholds:
+  hot: 70
+  warm: 45

@@ -1,0 +1,348 @@
+# Company research (Phase 4B). Terms and reasons for every source: docs/phase4/sources.md
+
+# Jobs with more companies are refused by the server. Raise it only after the first results were reviewed.
+max_companies_per_job: 10
+
+# Research requests are only accepted under these names, with the port of the application. Another name could be a
+# foreign domain that was pointed to this computer.
+allowed_hosts: [localhost, 127.0.0.1, "[::1]"]
+
+budget:
+  pages: 12          # web pages per company, home page included
+  pdfs: 3
+  sitemap_files: 5
+  sitemap_urls: 5000
+  # At most this many pages of one kind.
+  per_kind: {imprint: 1, locations: 3, careers: 2, about: 3, benefits: 2, report: 3, job: 3, press: 3, other: 2}
+  # Outside the company's own website. The first two hold for all sources together.
+  search_queries: 8
+  third_party_pages: 12
+  queries_per_search: 2
+  pages_per_search: 3
+  portal_pages: 4        # vacancies at a job portal service
+  domain_candidates: 5   # websites tried for a company without a known one
+
+limits:
+  html_bytes: 6000000        # after decompression
+  pdf_bytes: 15000000
+  pdf_pages: 80
+  pdf_chars: 400000
+  pdf_seconds: 20
+  timeout_seconds: 10        # without any answer
+  request_seconds: 60        # one page, all of its body
+
+reuse_days: 30               # a page read within this time is not requested again
+text_retention_days: 180     # used by "python -m app.cli research-delete-old-texts", which never runs by itself
+
+# Reading facts from the documents (Phase 4C).
+intelligence:
+  signal_months: [12, 24]    # a buying signal is current up to the first, ageing up to the second, then expired
+  vacancy_days: [60, 120]
+  # The same for facts, by the date on which the statement holds. Fields that are not listed use the default.
+  default_months: [12, 24]
+  fact_months:
+    employee_count: [12, 24]
+    decision_maker: [12, 24]
+    meals: [24, 48]
+    benefit: [24, 48]
+    work_type: [24, 48]
+    site_list: [12, 24]
+    company_status: [12, 24]
+  undated_live_days: 90      # an undated standing page (imprint, team, careers ...) seen within this time still says it
+  event_days: 90             # reports of one event lie within this time of its first date
+  # A benefit belongs to the first category with a fitting word. "*" allows any beginning or ending. Everything else is
+  # "other". Meal subsidies are no benefit here: they belong to the field for meals.
+  benefit_categories:
+    mobility: [jobrad*, job-rad*, dienstrad*, fahrrad*, bike*, e-bike*, jobticket*, job-ticket*, deutschlandticket*, deutschland-ticket*, "*fahrtkosten*", firmenwagen*, dienstwagen*, company car*, parkpl*, parking*, tankgutschein*, "*nahverkehr*", commut*, travel allowance*, ladestation*, ladesäule*]
+    childcare: [kinderbetreuung*, kita*, kindergarten*, betriebskindergarten*, eltern-kind*, childcare, child care, daycare, kinderzuschuss*, kindergartenzuschuss*]
+    pension: ["*altersvorsorge*", "*altersversorgung*", pension*, "*vermögenswirksam*", vwl, retirement*, "401k", rentenversicherung*]
+    health_fitness: [gesundheitstag*, gesundheitsf*, gesundheitsp*, gesundheitsm*, gesundheitsa*, gesundheitsk*, betriebliche gesundheit*, fitness*, firmenfitness*, urban sports*, wellpass*, egym*, sport*, massage*, betriebsarzt*, health insurance*, health care*, healthcare*, health program*, gym, yoga*, krankenzusatz*, "*physio*", vorsorgeuntersuchung*]
+    home_office: [home-office*, homeoffice*, home office*, remote*, mobile* arbeit*, mobiles arbeiten, workation*, work from home, hybrid*, telearbeit*]
+    flexible_hours: [gleitzeit*, flexib* arbeitszeit*, flexible arbeitszeit*, flexiblen arbeitszeit*, "*arbeitszeitmodell*", arbeitszeitkonto*, vertrauensarbeitszeit*, flexible working*, flexible work*, flexible hours, flextime, flexitime, vier-tage*, 4-tage*, teilzeit*]
+    extra_leave: [urlaub, "*urlaubstag*", jahresurlaub*, bildungsurlaub*, vacation*, "holiday*", paid leave, days off, sabbatical*, sonderurlaub*, "*urlaubstage*"]
+    training: [weiterbildung*, fortbildung*, schulung*, training*, akademie*, academy, "*entwicklungsmöglichkeit*", sprachkurs*, seminar*, konferenz*, learning*, weiterentwicklung*]
+    drinks_snacks: [obst*, "*getränke*", kaffee*, coffee*, snacks*, fruit*, drinks*, wasser, tee, müsli*, süßigkeiten*]
+    discounts: ["*rabatt*", discount*, corporate benefits*, vergünstigung*, "*personalkauf*", mitarbeitervorteil*, einkaufsvorteil*]
+    events: ["*feier*", teamevent*, team-event*, team event*, "*events*", betriebsausflug*, sommerfest*, weihnachtsfest*, firmenlauf*, company party]
+  signal_relevance:
+    new_site: "A new site usually starts without any arrangement for lunch."
+    relocation: "After a move, arrangements for lunch are chosen again."
+    expansion: "An extended site means more people who eat there."
+    return_to_office: "More days in the office mean more lunches on site."
+    headcount_growth: "With more employees the need for lunch rises."
+    funding: "New capital makes growth and spending on staff more likely."
+    expansion.takeover: "After a takeover more people belong to the company, and what is offered to the staff is often brought into line."
+    workplace_change: "Whoever changes the workplace also looks at services for the staff."
+    workplace_change.meals: "The company is changing its own arrangements for meals."
+    benefits_initiative: "The company is extending what it offers its staff."
+    relevant_vacancy: "The company is looking for somebody who usually takes care of office, staff or catering."
+    relevant_vacancy.office: "Whoever runs the office often also organises lunch, and is new in the job."
+    relevant_vacancy.hr: "HR usually decides which benefits the staff gets, lunch included, and is being strengthened."
+    relevant_vacancy.facility: "Facility teams look after kitchens, canteens and suppliers on site."
+    relevant_vacancy.procurement: "Purchasing compares and signs contracts with suppliers such as caterers."
+    relevant_vacancy.food: "The company looks for kitchen staff, so meals are prepared on site."
+
+# On these domains every subdomain is a different owner.
+shared_hosts:
+  - jimdofree.com
+  - jimdosite.com
+  - wixsite.com
+  - wordpress.com
+  - blogspot.com
+  - webnode.page
+  - webflow.io
+  - github.io
+  - netlify.app
+  - vercel.app
+  - business.site
+  - myshopify.com
+  - hubspotpagebuilder.com
+  - strato.site
+  - ionos.space
+
+# Job portal services where every employer has its own subdomain. Read only from a link on the company's own website, and
+# only if the robots.txt of that subdomain permits it.
+job_portals: [jobs.personio.de, jobs.personio.com, dvinci-hr.com, dvinci-easy.com, umantis.com, recruitee.com, softgarden.io, onlyfy.jobs, coveto.de, rexx-systems.com, hr4you.org, factorialhr.de, teamtailor.com]
+
+sources:
+  website:
+    label: Official company website
+    enabled: true
+    official: true
+    quality: official
+    licence: "Own pages of the company; text and data mining under section 44b UrhG unless reserved"
+    terms_url: https://www.gesetze-im-internet.de/urhg/__44b.html
+    terms_checked_on: 2026-12-29
+  gleif:
+    label: GLEIF LEI register
+    enabled: true
+    quality: register
+    licence: CC0
+    terms_url: https://www.gleif.org/en/meta/lei-data-terms-of-use
+    terms_checked_on: 2026-12-29
+  # Read by the search stage, after the website. Search results are never evidence: each page is fetched and checked.
+  job_portal:
+    label: Job portal of the company at a hosting service
+    enabled: true
+    read_by: search
+    licence: "Vacancies the company publishes itself; text and data mining under section 44b UrhG unless reserved, robots.txt per employer"
+    terms_url: https://www.gesetze-im-internet.de/urhg/__44b.html
+    terms_checked_on: 2026-12-29
+  proposed_website:
+    label: Proposed website, proven by its imprint
+    enabled: true
+    read_by: search
+    licence: "Public pages; text and data mining under section 44b UrhG unless reserved"
+    terms_url: https://www.gesetze-im-internet.de/urhg/__44b.html
+    terms_checked_on: 2026-12-29
+  wikipedia:
+    label: Wikipedia
+    enabled: true
+    read_by: search
+    licence: CC BY-SA 4.0
+    terms_url: https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use
+    terms_checked_on: 2026-12-29
+    adapter: wikipedia
+    address: https://de.wikipedia.org
+    search_url: https://api.wikimedia.org/core/v1/wikipedia/de/search/page
+    kind: encyclopedia
+    min_interval_seconds: 6.5   # 10 requests per minute without a contact address in the user agent
+  # Read by discovery. Research uses what is stored in the live records and sends no request.
+  wikidata:
+    label: Wikidata
+    enabled: true
+    read_by: discovery
+    licence: CC0
+    terms_url: https://www.wikidata.org/wiki/Wikidata:Licensing
+    terms_checked_on: 2026-12-29
+  openstreetmap:
+    label: OpenStreetMap (Overpass, Nominatim)
+    enabled: true
+    read_by: discovery
+    licence: ODbL
+    terms_url: https://opendatacommons.org/licenses/odbl/1-0/
+    terms_checked_on: 2026-12-29
+  # Off: nothing here is requested, and no program part exists for it. Sources of one city are in cities.yaml.
+  gdelt:
+    label: GDELT news index
+    quality: press
+    terms_url: https://web.archive.org/web/20261222195239/https://gdeltproject.org/about.html
+    terms_checked_on: 2026-12-29
+    disabled_reason: "Use is free and permitted, but it does not answer: 10 of 12 queries were refused with HTTP 429, also 15 seconds apart, and two came back empty"
+  great_place_to_work:
+    label: Great Place To Work
+    quality: directory
+    terms_url: https://greatplacetowork.de/impressum/
+    terms_checked_on: 2026-12-29
+    disabled_reason: "Permitted and readable, but in a test with 50 companies it had one right profile, without an address to confirm it"
+  offeneregister:
+    label: OffeneRegister.de
+    quality: register
+    terms_url: https://offeneregister.de/daten/
+    terms_checked_on: 2026-12-29
+    disabled_reason: "Data is mainly from 2017 to 2019 and contains personal data, but no headcounts or websites"
+  common_crawl:
+    label: Common Crawl
+    quality: directory
+    terms_url: https://commoncrawl.org/terms-of-use
+    terms_checked_on: 2026-12-29
+    disabled_reason: "Limited licence and strict rate limits, with no gain over the official website"
+  arbeitsagentur:
+    label: Arbeitsagentur job search
+    quality: directory
+    terms_url: https://www.arbeitsagentur.de/nutzungsbedingungen
+    terms_checked_on: 2026-12-29
+    disabled_reason: "The terms forbid robots and unauthorised interfaces for collecting data"
+  presseportal:
+    label: presseportal.de
+    quality: press
+    terms_url: https://www.presseportal.de/nutzungsbedingungen
+    terms_checked_on: 2026-12-29
+    disabled_reason: "Use for own business purposes needs written permission"
+  openpr:
+    label: openPR
+    quality: press
+    terms_url: https://www.openpr.de/
+    terms_checked_on: 2026-12-29
+    disabled_reason: "No storage in databases, copies for non-commercial use only"
+  nordbayern:
+    label: nordbayern.de / VNP
+    quality: press
+    terms_url: https://www.nordbayern.de/ueber-uns/agb/agb-1.1940417
+    terms_checked_on: 2026-12-29
+    disabled_reason: "Text and data mining is expressly reserved"
+  google_news:
+    label: Google News feed
+    quality: press
+    terms_url: https://news.google.com/robots.txt
+    terms_checked_on: 2026-12-29
+    disabled_reason: "robots.txt disallows it"
+  handelsregister:
+    label: Handelsregister
+    quality: register
+    terms_url: https://www.handelsregister.de/rp_web/information.xhtml
+    terms_checked_on: 2026-12-29
+    disabled_reason: "Systematic retrieval is forbidden (read second-hand, the official terms page was not reachable)"
+  unternehmensregister:
+    label: Unternehmensregister
+    quality: register
+    terms_url: https://www.unternehmensregister.de/robots.txt
+    terms_checked_on: 2026-12-29
+    disabled_reason: "robots.txt disallows search and publications, and the terms give no permission"
+  bundesanzeiger:
+    label: Bundesanzeiger
+    quality: register
+    disabled_reason: "No permission for automated access was found"
+  linkedin:
+    label: LinkedIn
+    quality: directory
+    terms_url: https://www.linkedin.com/robots.txt
+    terms_checked_on: 2026-12-29
+    disabled_reason: "Automated access is prohibited"
+  kununu:
+    label: kununu
+    quality: directory
+    terms_url: https://www.kununu.com/robots.txt
+    terms_checked_on: 2026-12-29
+    disabled_reason: "Automated access is prohibited or the needed pages are disallowed"
+  wlw:
+    label: wlw (Wer liefert was)
+    quality: directory
+    terms_url: https://www.wlw.de/robots.txt
+    terms_checked_on: 2026-12-29
+    disabled_reason: "Automated access is prohibited or the needed pages are disallowed"
+  stepstone:
+    label: StepStone
+    quality: directory
+    terms_url: https://www.stepstone.de/robots.txt
+    terms_checked_on: 2026-12-29
+    disabled_reason: "Automated access is prohibited or the needed pages are disallowed"
+  northdata:
+    label: northdata
+    quality: register
+    terms_url: https://www.northdata.de/_terms
+    terms_checked_on: 2026-12-29
+    disabled_reason: "The terms are silent on automated access"
+  emas_register:
+    label: EMAS registers (German and EU)
+    quality: register
+    terms_url: https://www.emas-register.de/robots.txt
+    terms_checked_on: 2026-12-29
+    disabled_reason: "robots.txt disallows the search; the EU register redirected to a shutdown page"
+  xbrl_filings:
+    label: filings.xbrl.org
+    quality: register
+    terms_url: https://filings.xbrl.org/docs/about
+    terms_checked_on: 2026-12-29
+    disabled_reason: "It has no German filings"
+  firmen_in_bayern:
+    label: firmen-in-bayern.de
+    quality: directory
+    disabled_reason: "The site could not be reached, so its terms are unread"
+  brave_search:
+    label: Brave Search API
+    quality: directory
+    terms_url: https://brave.com/search/api/
+    terms_checked_on: 2026-12-29
+    disabled_reason: "Needs an account and prepaid credits"
+  exa:
+    label: Exa search API
+    quality: directory
+    terms_url: https://exa.ai/pricing
+    terms_checked_on: 2026-12-29
+    disabled_reason: "Needs an account and a key. Free credits of 10 dollars a month without a payment method: the user's choice"
+  tavily:
+    label: Tavily search API
+    quality: directory
+    terms_url: https://www.tavily.com/pricing
+    terms_checked_on: 2026-12-29
+    disabled_reason: "Needs an account and a key. 1,000 credits a month without a credit card: the user's choice"
+  mojeek:
+    label: Mojeek search API
+    quality: directory
+    terms_url: https://www.mojeek.com/services/search/web-search-api/
+    terms_checked_on: 2026-12-29
+    disabled_reason: "Needs an account with a bank card"
+  marginalia:
+    label: Marginalia Search
+    quality: directory
+    terms_url: https://about.marginalia-search.com/article/api/
+    terms_checked_on: 2026-12-29
+    disabled_reason: "Free use is non-commercial only"
+  open_web_index:
+    label: Open Web Index (OpenWebSearch.eu)
+    quality: directory
+    terms_url: https://openwebsearch.eu/owil-current/
+    terms_checked_on: 2026-12-29
+    disabled_reason: "Its licence permits research and non-commercial use only, and access needs an account"
+  broadcasters:
+    label: Bayerischer Rundfunk and Tagesschau
+    quality: press
+    terms_url: https://www.br.de/robots.txt
+    terms_checked_on: 2026-12-29
+    disabled_reason: "Bayerischer Rundfunk reserves text and data mining in its robots.txt; the terms of Tagesschau could not be read"
+
+# Kinds of page in order of use, with the words that name them in an address, a link or a title. Umlauts are written
+# ae, oe, ue, ss. A word matches whole words; "*" at the end allows any ending; "^" at the start means only as the first
+# word, because the word is also used for other topics ("Energiemanagement", "Vorteile"). No city names here.
+page_kinds:
+  imprint: [impressum, imprint, legal notice, anbieterkennzeichnung]
+  locations: [standort*, "^location", "^locations", niederlassung*, "^filialen", "^werke", our offices, "^offices", our sites, "^anfahrt"]
+  careers: [karriere*, career, careers, jobs, jobportal, stellenangebot*, stellenanzeige*, stellenmarkt, offene stellen, vacancies, open positions, arbeiten bei, working at, "^ausbildung"]
+  about: [ueber uns, ueberuns, "^unternehmen", unternehmensprofil, firmenprofil, "^about", about us, "^company", wer wir sind, who we are, "^team", ansprechpartner*, geschaeftsfuehrung, geschaeftsleitung, "^vorstand", "^management", "^leadership", zahlen und fakten, daten und fakten, zahlen fakten, "^facts", "^historie", "^geschichte", firmengeschichte, "^history"]
+  benefits: [benefits, "^vorteile", mitarbeitervorteile, wir bieten, "^arbeitgeber", unternehmenskultur, betriebsrestaurant, kantine]
+  report: [geschaeftsbericht*, jahresbericht*, nachhaltigkeitsbericht*, umwelterklaerung*, emas, csr bericht, annual report, sustainability report, konzernabschluss, jahresabschluss*]
+  job: []            # see job_parents
+  press: ["^presse", pressemitteilung*, pressemeldung*, pressebereich, "^press", press releases, newsroom, "^news", neuigkeiten, aktuelles, "^medien", "^media"]
+
+# Words in a headline that make a press item worth reading before others.
+press_topics: [standort*, neubau, erweiterung*, eroeffn*, umzug, umzieht, zieht um, investi*, wachstum, waechst, mitarbeit*, arbeitsplaetze, beschaeftigte*, kantine, betriebsrestaurant, uebernahme, uebernimmt, new site, new office, expansion, expands, opens, opening, relocat*, employees, jobs, funding, acquisition]
+
+# Pages under these words are single job advertisements when they are below one of them, or carry "(m/w/d)".
+job_parents: [jobs, stellenangebot*, stellenanzeige*, stellenmarkt, offene stellen, vacancies, open positions, jobportal]
+
+# Never read: no company facts, or not meant for readers.
+skip_words: [agb, datenschutz*, privacy, privacy policy, cookie*, login, logout, warenkorb, cart, checkout, register, registrieren, einkaufsbedingungen, lieferbedingungen, verkaufsbedingungen, sicherheitsdatenblatt*, datenblatt, datasheet, preisliste, widerruf*, newsletter, bewerbung, bewerbungsformular, initiativbewerbung, suche, search, feed, wp json, wp admin, sitemap]
+
+# Read first when a page exists in several languages. Pages in further languages come last.
+languages: [de, en]

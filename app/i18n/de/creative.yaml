@@ -1,0 +1,140 @@
+Creative Studio: Anzeigenstudio
+Advert headline: Anzeigentitel
+All: Alle
+Angle: Idee
+Approve: Freigeben
+Approved: Freigegeben
+Rejected: Abgelehnt
+Open: Offen
+To review: Zur Prüfung
+Failed: Fehlgeschlagen
+Waiting: Wartet
+Writing the text: Text wird geschrieben
+Rendering: Dateien werden erstellt
+Finished: Fertig
+Approving publishes nothing. It marks the creative as ready for the advertising account.: Die Freigabe markiert die Anzeige als bereit für das Werbekonto. Veröffentlicht wird sie erst dort.
+Back to the library: Zurück zur Bibliothek
+Batch: Serie
+Build on the winning angles: Erfolgreiche Ideen weiterentwickeln
+(needs test figures): (benötigt Testergebnisse)
+Check failed: Prüfung fehlgeschlagen
+Checks: Prüfungen
+Clear winner: Eindeutiger Gewinner
+Decision: Entscheidung
+Every creative gets another combination of persona, angle, hook and format. One takes about 30 to 60 seconds.: Jede Anzeige erhält eine andere Kombination aus Zielgruppe, Idee, Einstieg und Format. Die Erstellung dauert etwa 30 bis 60 Sekunden.
+Export this batch: Diese Serie exportieren
+Facts: Fakten
+Files: Dateien
+Fill in sample figures: Beispielzahlen eintragen
+Filter the library: Bibliothek filtern
+'Finished adverts for Meta and LinkedIn: pictures, carousels and short videos. Everything is made on this computer, and nothing is published.': 'Fertige Anzeigen für Meta und LinkedIn als Bilder, Karussells und Kurzvideos. Die Erstellung erfolgt auf diesem Computer.'
+Finished creatives: Fertige Anzeigen
+Format: Format
+Hook: Einstieg
+Idea: Idee
+In front, not certain yet: Vorn, aber noch nicht eindeutig
+Language of the creatives: Sprache der Anzeigen
+Library: Bibliothek
+Line below the headline: Zeile unter der Überschrift
+New batch: Neue Serie
+Next: Weiter
+No creative matches this filter.: Keine Anzeige entspricht diesem Filter.
+'No creatives yet. Start with a batch: it produces one after the other, and you can keep working.': 'Noch keine Anzeigen. Eine Serie erstellt die Anzeigen nacheinander. Sie können währenddessen weiterarbeiten.'
+Not written yet: Noch nicht geschrieben
+Number of creatives: Anzahl der Anzeigen
+One creative: Einzelne Anzeige
+Persona: Zielgruppe
+Prepared text from the angle library: Vorbereiteter Text aus der Ideenbibliothek
+Previous: Zurück
+Produce again: Erneut erstellen
+Produce one creative: Eine Anzeige erstellen
+Produce the batch: Serie erstellen
+Production: Erstellung
+Reject: Ablehnen
+Sample figures: Beispielzahlen
+Sample figures, not from a real campaign: Beispielzahlen für die Demonstration
+Save the figures: Zahlen speichern
+Stop: Anhalten
+Test figures: Testzahlen
+Test results: Testergebnisse
+Text: Text
+Text of the advert: Anzeigentext
+The local model, checked against the offer facts: Das lokale Modell, anhand der Angebotsfakten geprüft
+There are no files yet.: Noch keine Dateien vorhanden.
+These figures are invented to show how the comparison works. As soon as genuine figures are entered, only those count.: Diese erfundenen Zahlen zeigen den Vergleich. Sobald echte Zahlen eingetragen werden, zählen ausschließlich diese.
+Waiting for the practice call to end or for the next one to start.: Wartet auf das Ende des Übungsanrufs oder den Beginn der nächsten Anzeige.
+Written by: Herkunft des Textes
+click rate: Klickrate
+'{done} of {all} finished': '{done} von {all} fertig'
+'Place {n}': 'Platz {n}'
+'{n} lead': '{n} Lead'
+'{n} leads': '{n} Leads'
+'No creative has {n} impressions yet, the least for a comparison.': 'Noch keine Anzeige hat die für einen Vergleich erforderlichen {n} Impressionen.'
+'Click rate = clicks / impressions. A winner is clear when its 95 % click-rate interval is above the interval of the others and both have at least {n} impressions.': 'Klickrate = Klicks / Impressionen. Ein Gewinner ist eindeutig, wenn sein 95-%-Intervall über dem Intervall der übrigen Anzeigen liegt und beide mindestens {n} Impressionen haben.'
+Static image: Einzelbild
+Carousel: Karussell
+Short video: Kurzvideo
+Question: Frage
+Scene: Szene
+Number: Zahl
+Contrast: Gegensatz
+After the meeting: Nach dem Meeting
+The order list: Die Bestellliste
+The office day: Der Bürotag
+The open price: Der offene Preis
+The same sandwich: Schon wieder dasselbe Brot
+The first day: Der erste Tag
+The lift at noon: Der Aufzug am Mittag
+The rainy noon: Der verregnete Mittag
+The office fridge: Der Bürokühlschrank
+The returning bowl: Die Schale kommt zurück
+The taste question: Die Geschmacksfrage
+Hello Nuremberg: Hallo Nürnberg
+Text fits: Text passt
+Brand: Marke
+Headline: Überschrift
+Offer facts: Angebotsfakten
+Every statement passed the offer claim rules: Alle Aussagen haben die Prüfung der Angebotsfakten bestanden
+No other creative uses this headline: Keine andere Anzeige dieser Serie verwendet diese Überschrift
+Another creative uses the same headline: Eine andere Anzeige dieser Serie verwendet dieselbe Überschrift
+Every text is completely visible: Alle Texte sind vollständig sichtbar
+The Bella&Bona name is on every card: Der Name Bella&Bona steht auf jeder Karte
+
+Impressions: Impressionen
+Clicks: Klicks
+Leads: Leads
+Video: Video
+Cover: Vorschaubild
+Square: Quadrat
+Portrait: Hochformat
+Cards: Karten
+Document: Dokument
+'{t_name}: size': '{t_name}: Größe'
+'{t_name}: file weight': '{t_name}: Dateigröße'
+'{t_name}: pages': '{t_name}: Seiten'
+'{t_name}: encoding': '{t_name}: Kodierung'
+'{n} x {width} x {height} pixels for {networks}': '{n} × {width} × {height} Pixel
+  für {networks}'
+'{mb} MB, at most {max} MB': '{mb} MB, höchstens {max} MB'
+'{n} pages': '{n} Seiten'
+H.264, {fps} frames per second, {seconds} seconds: H.264, {fps} Bilder pro Sekunde,
+  {seconds} Sekunden
+'The local model was not used: {reason}': 'Das lokale Modell wurde nicht verwendet:
+  {reason}'
+'The local model gave no answer: {reason}': 'Das lokale Modell hat nicht geantwortet:
+  {reason}'
+'The text of the model was rejected: {reason}': 'Der Modelltext wurde abgelehnt: {reason}'
+The text of the model did not fit the layout: Der Modelltext passte nicht ins Layout
+'Too long: {fields}': 'Zu lang: {fields}'
+This creative did not pass every check, so it cannot be approved: Diese Anzeige hat
+  nicht alle Prüfungen bestanden und kann nicht freigegeben werden
+This creative is not finished: Diese Anzeige ist noch nicht fertig
+Creatives are still being produced. Wait for them or stop them first: Es werden noch
+  Anzeigen erstellt. Warten Sie auf deren Abschluss oder halten Sie sie an
+There is no result with enough impressions yet. Enter test figures first: Noch kein
+  Ergebnis hat genügend Impressionen. Tragen Sie zuerst Testzahlen ein
+Leads cannot exceed clicks, and clicks cannot exceed impressions: Leads dürfen nicht
+  über den Klicks liegen und Klicks nicht über den Impressionen
+Stopped before it was produced: Vor der Erstellung angehalten
+There is no finished creative to export: Noch keine fertige Anzeige zum Exportieren
+  vorhanden

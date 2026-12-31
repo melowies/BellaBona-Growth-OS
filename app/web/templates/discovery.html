@@ -1,0 +1,424 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block head_extra %}
+<link rel="stylesheet" href="{{ asset('vendor/leaflet/leaflet.css') }}">
+<link rel="stylesheet" href="{{ asset('vendor/leaflet/MarkerCluster.css') }}">
+<link rel="stylesheet" href="{{ asset('css/discover.css') }}">
+<script src="{{ asset('vendor/leaflet/leaflet.js') }}"></script>
+<script src="{{ asset('vendor/leaflet/leaflet.markercluster.js') }}"></script>
+<script src="{{ asset('js/discover-table.js') }}"></script>
+<script src="{{ asset('js/discover.js') }}"></script>
+{% endblock %}
+{% set columns = [("company", "Company", "name"), ("industry", "Industry", "industry"), ("location", "Location", "city"), ("distance", "Distance", "distance"),
+  ("employees", "Employees", "employees"), ("status", "Status", ""), ("verification", "Verification", ""), ("completeness", "Data", "completeness"),
+  ("research", "Research", ""), ("sources", "Sources", ""), ("discovered", "Discovered", "discovered")] %}
+{% set hidden_by_default = ["completeness", "research", "sources", "discovered"] %}
+{% set numeric = ["distance", "employees"] %}
+
+{# The cells of companies.html for rows that arrive as JSON. `r` is the Alpine row. #}
+{% macro unless_known(condition, reason) -%}
+<template x-if="{{ condition }}"><span>{{ ui.missing(reason) }}</span></template>
+{%- endmacro %}
+{% macro cell(key) -%}
+{% if key == "company" -%}
+<div class="co-who"><span class="co-avatar" :class="'tone-' + r.id % 6" aria-hidden="true"><template x-if="r.logo"><img :src="r.logo" alt="" loading="lazy"></template><template x-if="!r.logo"><span x-text="r.initials"></span></template></span>
+<div><button type="button" class="co-name" @click="openCompany(r.id)" aria-haspopup="dialog" :title="r.name" x-text="r.name"></button><template x-if="r.domain"><a class="cell-sub co-domain" :href="r.website" :title="r.website" target="_blank" rel="noopener noreferrer"><span x-text="r.domain"></span><span class="visually-hidden"> (opens in a new tab)</span></a></template></div></div>
+{%- elif key == "industry" -%}
+<template x-if="r.industry && r.industry !== 'unknown'"><span :title="r.industry_reason || ''"><span x-text="r.industry_label"></span><template x-if="r.industry_manual || r.industry_confidence === 'low'"><span class="cell-sub" x-text="r.industry_manual ? 'Set manually' : 'Low confidence'"></span></template></span></template>
+{{- unless_known("!r.industry || r.industry === 'unknown'", "No source gives evidence of an industry.") }}
+{%- elif key == "location" -%}
+<template x-if="r.street || r.city"><span :title="r.company_address ? 'Company address: ' + r.company_address : ''"><span x-text="r.street || r.city"></span><span class="cell-sub" x-text="r.street ? ([r.postal_code, r.city].filter(Boolean).join(' ') || 'Town not known') : 'Street not known'"></span><template x-if="r.company_address"><span class="visually-hidden" x-text="'Company address: ' + r.company_address"></span></template></span></template>
+<template x-if="!r.street && !r.city"><span class="missing" :title="noAddress(r)"><span class="visually-hidden" x-text="'Not known. ' + noAddress(r)"></span></span></template>
+{%- elif key == "distance" -%}
+<template x-if="r.distance_km != null"><span :title="r.distance_approx ? 'Approximate position: the distance is not reliable' : ''" x-text="(r.distance_approx ? 'about ' : '') + r.distance_km.toFixed(1) + ' km'"></span></template>
+{{- unless_known("r.distance_km == null", "No map position is recorded.") }}
+{%- elif key == "employees" -%}
+<template x-if="r.employees_onsite != null"><span><span x-text="r.employees_onsite.toLocaleString('en')"></span><span class="cell-sub" :title="r.employees_onsite_label" x-text="siteCountLabel(r.employees_onsite_quality)"></span></span></template>
+<template x-if="r.employees_onsite == null && r.employees_company_wide != null"><span><span x-text="r.employees_company_wide.toLocaleString('en')"></span><span class="cell-sub">Company-wide</span></span></template>
+{{- unless_known("r.employees_onsite == null && r.employees_company_wide == null", "No source states a headcount.") }}
+{%- elif key == "status" -%}
+<span class="d-status" :title="r.status_reason || ''"><span class="d-dot" :class="'s-' + r.status"></span><span x-text="r.status_label"></span></span>
+{%- elif key == "verification" -%}
+{% for value, icon in [("verified", "circle-check"), ("inferred", "circle-minus"), ("unknown", "circle-dashed")] %}<template x-if="r.verification_status === '{{ value }}'"><span class="state state-{{ value }}">{{ ui.icon(icon, 16) }}{{ boot.labels.verification[value] }}</span></template>{% endfor %}
+{%- elif key == "completeness" -%}
+<span class="meter" :title="r.missing.length ? 'Missing: ' + r.missing.join(', ') : ''"><i :style="'--value: ' + r.completeness + '%'"></i><span x-text="r.completeness + '%'"></span></span>
+{%- elif key == "research" -%}
+<span class="badge" x-text="r.research_label"></span>
+{%- elif key == "sources" -%}
+<template x-if="r.source_labels.length"><span x-text="r.source_labels.join(', ')"></span></template>
+{{- unless_known("!r.source_labels.length", "No discovery source is recorded.") }}
+{%- elif key == "discovered" -%}
+<template x-if="r.discovered_at"><span x-text="day(r.discovered_at)"></span></template>
+{{- unless_known("!r.discovered_at", "The discovery date is not recorded.") }}
+{%- endif %}
+{%- endmacro %}
+
+{% block content %}
+<script type="application/json" id="discover-boot">{{ boot|tojson }}</script>
+<div class="discover" x-data="discoverPage()" @keydown.escape.window="filtersOpen = false; historyOpen = false">
+
+  <!-- Header -->
+  <div class="d-head">
+    <h1 class="d-title">Discover <em>companies</em></h1>
+    <button type="button" class="d-link" @click="openHistory()" aria-haspopup="dialog">{{ ui.icon("history", 18) }}<span>Run history</span></button>
+  </div>
+
+  <!-- Search criteria -->
+  <form class="d-filters" @submit.prevent="primaryAction()" aria-label="Search criteria">
+    <div class="d-field d-field-city">
+      <label for="f-city">City</label>
+      <div class="d-select-wrap">
+        <select id="f-city" class="select" x-model="cityKey" @change="onCityChange($event)" :disabled="busy">
+          <template x-for="c in cities" :key="c.key"><option :value="c.key" :selected="c.key === cityKey" x-text="c.name"></option></template>
+          <option value="__other__">Other city…</option>
+        </select>
+      </div>
+      <div class="d-custom-city" x-show="customCity" x-cloak>
+        <input type="text" class="input" x-model="customCityName" placeholder="German city, e.g. Munich" aria-label="Custom city" @keydown.enter.prevent="addCity()">
+        <button type="button" class="btn" @click="addCity()" :disabled="addingCity || customCityName.trim().length < 2"><span x-text="addingCity ? 'Looking up…' : 'Add'"></span></button>
+      </div>
+    </div>
+    <div class="d-field">
+      <label for="f-radius">Radius</label>
+      <select id="f-radius" class="select" x-model.number="form.radius" :disabled="busy">
+        <template x-for="r in [5,10,15,20,25,30,40,50,75,100]" :key="r"><option :value="r" :selected="r === form.radius" x-text="r + ' km'"></option></template>
+      </select>
+    </div>
+    <div class="d-field">
+      <label for="f-min">On-site team</label>
+      <select id="f-min" class="select" x-model.number="form.minEmployees" :disabled="busy">
+        <template x-for="n in [0,10,25,50,100,250,500,1000]" :key="n"><option :value="n" :selected="n === form.minEmployees" x-text="n ? n + '+' : 'Any size'"></option></template>
+      </select>
+    </div>
+    <div class="d-field d-field-ind" @click.outside="indOpen = false">
+      <label id="f-ind-label">Industries</label>
+      <button type="button" class="select d-ms" :class="{ 'is-open': indOpen }" aria-haspopup="listbox" :aria-expanded="indOpen.toString()" aria-labelledby="f-ind-label" @click="indOpen = !indOpen" :disabled="busy" x-text="industryLabel()"></button>
+      <div class="d-pop" x-show="indOpen" x-cloak role="listbox" aria-multiselectable="true" aria-labelledby="f-ind-label">
+        <template x-for="g in groups" :key="g.key">
+          <label class="d-check"><input type="checkbox" :value="g.key" x-model="form.industries"><span class="d-box"></span><span x-text="g.label"></span></label>
+        </template>
+        <div class="d-pop-foot"><button type="button" class="d-linkbtn" @click="form.industries = defaultIndustries()">Reset to priority six</button></div>
+      </div>
+    </div>
+    <div class="d-field">
+      <label for="f-target">Target</label>
+      <select id="f-target" class="select" x-model.number="form.target" :disabled="busy">
+        <template x-for="t in [25,50,75,100,150,250]" :key="t"><option :value="t" :selected="t === form.target" x-text="t"></option></template>
+      </select>
+    </div>
+    <div class="d-field d-field-btn" @click.outside="filtersOpen = false">
+      <label class="visually-hidden">More filters</label>
+      <button type="button" class="btn d-more" @click="filtersOpen = !filtersOpen" :aria-expanded="filtersOpen.toString()" aria-haspopup="true">{{ ui.icon("sliders", 18) }}<span>More filters</span></button>
+      <div class="d-pop d-pop-right" x-show="filtersOpen" x-cloak>
+        <label class="d-check"><input type="checkbox" x-model="form.stopAtTarget" :disabled="busy"><span class="d-box"></span><span>Stop as soon as the target is reached</span></label>
+        <p class="d-hint">Off by default: the search continues through all sources to improve coverage, and the activity panel reports both facts separately.</p>
+        <label class="d-check"><input type="checkbox" x-model="showExcluded" @change="setExcluded(showExcluded)"><span class="d-box"></span><span>Show excluded companies in results</span></label>
+        <p class="d-hint">Companies below the minimum size or outside the selected industries are kept for audit but hidden by default.</p>
+      </div>
+    </div>
+    <div class="d-field d-field-btn">
+      <label class="visually-hidden">Search</label>
+      <button type="submit" class="btn-pill d-start" :class="{ 'is-running': runActive }" :disabled="starting || (run && run.status === 'pausing') || (run && run.status === 'cancelling')">
+        <span x-show="!runActive || (run && run.status==='paused')">{{ ui.icon("search", 18) }}</span>
+        <span x-show="runActive && run.status!=='paused'" x-cloak>{{ ui.icon("pause", 18) }}</span>
+        <span x-text="primaryLabel()"></span>
+      </button>
+    </div>
+  </form>
+  <p class="d-form-error" role="alert" x-show="formError" x-text="formError" x-cloak></p>
+
+  <!-- Map + activity -->
+  <div class="d-main">
+    <div class="d-map-col">
+    <section class="d-map-card" aria-label="Company map">
+      <div class="d-map-tools">
+        <div class="d-seg" role="tablist" aria-label="Map or list">
+          <button type="button" role="tab" :aria-selected="(view === 'map').toString()" :class="{ on: view === 'map' }" @click="setView('map')">{{ ui.icon("map", 18) }}<span>Map</span></button>
+          <button type="button" role="tab" :aria-selected="(view === 'list').toString()" :class="{ on: view === 'list' }" @click="setView('list')">{{ ui.icon("list", 18) }}<span>List</span></button>
+        </div>
+        <button type="button" class="d-fit" @click="fitResults()" x-show="view === 'map'" title="Zoom to all results">{{ ui.icon("crosshair", 16) }}<span>Fit results</span></button>
+      </div>
+      <div class="d-map-zoom" x-show="view === 'map'">
+        <button type="button" @click="zoom(1)" aria-label="Zoom in">{{ ui.icon("plus", 18) }}</button>
+        <button type="button" @click="zoom(-1)" aria-label="Zoom out">{{ ui.icon("minus", 18) }}</button>
+      </div>
+      <div id="d-map" class="d-map" x-show="view === 'map'" role="application" aria-label="Interactive map of discovered companies"></div>
+      <div class="d-tilewarn" x-show="view === 'map' && tilesFailed" x-cloak role="status">
+        {{ ui.icon("alert", 16) }}<span>Map tiles could not be loaded. Markers and the radius are still shown, and the list view keeps working.</span>
+        <button type="button" class="d-linkbtn" @click="setView('list')">Switch to list</button>
+      </div>
+      <div class="d-map-empty" x-show="view === 'map' && markerCount === 0 && !loading" x-cloak>
+        <p x-text="emptyMapText()"></p>
+      </div>
+      <div class="d-listview" x-show="view === 'list'" x-cloak>
+        <template x-if="mapItems.length === 0"><p class="d-muted" style="padding:24px">No companies with coordinates yet.</p></template>
+        <ul>
+          <template x-for="m in mapItems" :key="m.id">
+            <li><button type="button" @click="openCompany(m.id)"><span class="d-dot" :class="'s-' + m.status"></span><span class="d-li-name" x-text="m.name"></span><span class="d-li-meta" x-text="m.industry + (m.distance_km != null ? ' · ' + m.distance_km.toFixed(1) + ' km' : '')"></span></button></li>
+          </template>
+        </ul>
+      </div>
+      <p class="d-attrib-note visually-hidden">Map data from OpenStreetMap contributors.</p>
+    </section>
+  <ul class="d-legend" aria-label="Marker legend">
+    <li><span class="d-dot s-new"></span>New <small>discovered, not yet checked</small></li>
+    <li><span class="d-dot s-needs_review"></span>Needs review <small>unclear industry or position</small></li>
+    <li><span class="d-dot s-icp_match"></span>ICP match <small>verified evidence only</small></li>
+    <li><span class="d-dot s-excluded"></span>Excluded</li>
+    <li class="d-legend-note" x-show="withoutCoords > 0" x-cloak><span x-text="withoutCoords"></span> without reliable coordinates (see table)</li>
+  </ul>
+    </div>
+
+    <aside class="d-activity" aria-label="Search activity">
+      <div class="d-act-head">
+        <h2>Search activity</h2>
+        <span class="d-runchip" :class="'rs-' + (run ? run.status : 'idle')" x-text="runChip()" role="status"></span>
+      </div>
+
+      <!-- Three separate measures: research progress and commercial progress never share one bar -->
+      <div class="d-tiers">
+        <section class="d-tier" aria-labelledby="t1">
+          <h3 id="t1">Discovery results</h3>
+          <div class="d-tier-num"><span x-text="fmt(discoveryCount())"></span></div>
+          <p class="d-tier-sub">active candidates found, <strong x-text="fmt(needsResearch())"></strong> still need research</p>
+          <p class="d-tier-sub" x-show="stats">
+            <span x-text="fmt(verifiedLocations())"></span> with a verified location
+          </p>
+          <div class="d-bar-row" x-show="discoveryTarget() > 0">
+            <div class="progress" role="progressbar" aria-label="Candidates found versus discovery target" :aria-valuenow="discoveryPercent()" aria-valuemin="0" aria-valuemax="100"><div :style="'width:' + discoveryPercent() + '%'"></div></div>
+            <span class="d-pct" x-text="discoveryPercent() + '%'"></span>
+          </div>
+          <p class="d-tier-foot" x-text="'Search target: ' + discoveryTarget() + ' candidates' + (discoveryReached() ? ' (reached)' : '')"></p>
+        </section>
+        <section class="d-tier d-tier-icp" aria-labelledby="t2">
+          <h3 id="t2">ICP target</h3>
+          <div class="d-tier-num"><span x-text="fmt(icpCount())"></span><small x-text="' / ' + icpTarget()"></small></div>
+          <p class="d-tier-sub">confirmed ICP matches (on-site headcount, location and industry verified)</p>
+          <div class="d-bar-row">
+            <div class="progress" role="progressbar" aria-label="Confirmed ICP matches versus target" :aria-valuenow="icpPercent()" aria-valuemin="0" aria-valuemax="100"><div :style="'width:' + icpPercent() + '%'"></div></div>
+            <span class="d-pct" x-text="icpPercent() + '%'"></span>
+          </div>
+          <p class="d-tier-foot"><span x-text="fmt(needsVerification())"></span> candidates need verification before they can count</p>
+        </section>
+        <section class="d-tier" aria-labelledby="t3">
+          <h3 id="t3">Qualified leads</h3>
+          <div class="d-tier-num"><span x-text="fmt(qualifiedCount())"></span><small x-text="' / ' + qualifiedTarget()"></small></div>
+          <p class="d-tier-sub">leads qualified after outreach and conversation (later phases)</p>
+          <div class="d-bar-row">
+            <div class="progress" role="progressbar" aria-label="Qualified leads versus campaign target" :aria-valuenow="qualifiedPercent()" aria-valuemin="0" aria-valuemax="100"><div :style="'width:' + qualifiedPercent() + '%'"></div></div>
+            <span class="d-pct" x-text="qualifiedPercent() + '%'"></span>
+          </div>
+        </section>
+      </div>
+
+      <ul class="d-notes" x-show="run && !runActive && run.status !== 'queued'" x-cloak>
+        <li class="d-note" :class="completeness().ok ? 'ok' : 'warn'" x-text="completeness().text"></li>
+        <li class="d-note warn" x-show="deferredCount() > 0">
+          <span x-text="fmt(deferredCount()) + ' lower-priority records deferred, not lost.'"></span>
+          <button type="button" class="d-linkbtn" @click="continueDeferred()">Continue deferred</button>
+        </li>
+      </ul>
+
+      <ol class="d-steps">
+        <template x-for="s in steps()" :key="s.key">
+          <li :class="'st-' + s.state">
+            <span class="d-step-label" x-text="s.label"></span>
+            <span class="d-step-count" x-text="s.count"></span>
+            <span class="d-step-state">
+              <span class="d-tick" x-show="s.state === 'done'">{{ ui.icon("check", 12) }}</span>
+              <span class="d-spin" x-show="s.state === 'active'" x-cloak></span>
+              <span class="d-pend" x-show="s.state === 'pending'" x-cloak></span>
+              <span class="d-problem" x-show="s.state === 'problem'" x-cloak title="A source did not finish">{{ ui.icon("alert", 18) }}<span class="visually-hidden">Incomplete: a source did not finish</span></span>
+            </span>
+          </li>
+        </template>
+      </ol>
+
+      <div class="d-controls" x-show="run" x-cloak>
+        <button type="button" class="btn" @click="resumeRun()" x-show="run && run.status === 'paused'" x-cloak>{{ ui.icon("play", 16) }}<span>Resume</span></button>
+        <button type="button" class="btn" @click="pauseRun()" x-show="run && run.status === 'running'" x-cloak>{{ ui.icon("pause", 16) }}<span>Pause</span></button>
+        <button type="button" class="btn" @click="cancelRun()" x-show="runActive" x-cloak>{{ ui.icon("stop", 16) }}<span>Cancel</span></button>
+        <button type="button" class="btn" @click="retryFailed()" x-show="incompleteProviders().length && !runActive" x-cloak>{{ ui.icon("refresh", 16) }}<span x-text="'Retry incomplete (' + incompleteProviders().length + ')'"></span></button>
+      </div>
+
+      <details class="d-tech" x-show="run" x-cloak>
+        <summary>Technical details</summary>
+        <dl class="d-stats">
+          <div><dt>Source now</dt><dd x-text="providerLabel()"></dd></div>
+          <div><dt>Raw records</dt><dd x-text="n('raw')"></dd></div>
+          <div><dt>Outside radius</dt><dd x-text="n('out_of_radius')"></dd></div>
+          <div><dt>Not companies</dt><dd x-text="n('discarded')"></dd></div>
+          <div><dt>Duplicates merged</dt><dd x-text="n('duplicates')"></dd></div>
+          <div><dt>New companies</dt><dd x-text="n('inserted')"></dd></div>
+          <div><dt>Updated existing</dt><dd x-text="n('updated')"></dd></div>
+          <div><dt>Deferred</dt><dd x-text="n('deferred')"></dd></div>
+          <div><dt>Failed requests</dt><dd x-text="n('failed_requests')"></dd></div>
+          <div><dt>Elapsed</dt><dd x-text="elapsed()"></dd></div>
+        </dl>
+        <p class="d-tech-note">Per-source figures describe one source in this run only; they are never campaign totals.</p>
+        <table class="d-prov" x-show="providerRows().length">
+          <thead><tr><th>Source</th><th>Status</th><th class="num">Raw</th><th class="num">Reqs</th><th class="num">Cached</th></tr></thead>
+          <tbody>
+            <template x-for="p in providerRows()" :key="p.key">
+              <tr :title="p.note"><td x-text="p.label"></td><td><span class="d-src-pill" :class="'ps-' + p.status" x-text="p.statusLabel"></span></td><td class="num" x-text="p.raw"></td><td class="num" x-text="p.requests"></td><td class="num" x-text="p.cached"></td></tr>
+            </template>
+          </tbody>
+        </table>
+        <h4 class="d-log-title">Event log</h4>
+        <ul class="d-log" role="log" aria-label="Research events" x-ref="log" tabindex="0">
+          <template x-for="e in events" :key="e.seq">
+            <li :class="'lv-' + e.level"><time x-text="clock(e.at)"></time><span x-text="e.message"></span></li>
+          </template>
+        </ul>
+      </details>
+
+      <p class="d-idle-note" x-show="!run" x-cloak>Choose a city and start a search. Everything shown here comes from real requests to public sources.</p>
+      <img class="d-illus" src="/static/img/discover-map.png" alt="" width="520" height="173" decoding="async">
+    </aside>
+  </div>
+
+  <!-- Results: the shared data table system; rows, filters and paging are in discover-table.js -->
+  <section class="d-results data-view" aria-labelledby="res-title" x-data='dataTable("discover", {{ hidden_by_default|tojson }})' x-effect="table.items, fit()"
+           data-density="comfortable" data-hide="{{ hidden_by_default|join(' ') }}" :data-density="density" data-last="verification" :data-hide="hidden.join(' ')" :data-last="lastColumn()">
+    <div class="d-res-head">
+      <h2 id="res-title">Companies found</h2>
+      <span class="d-res-line"></span>
+      <button type="button" class="btn" @click="exportCsv()" :disabled="!campaignId || table.total === 0">{{ ui.icon("download", 16) }}<span x-text="selected.size ? 'Export CSV (' + selected.size + ')' : 'Export CSV'"></span></button>
+    </div>
+
+    <div class="list-tools" id="d-filters" role="search" aria-label="Filter companies" :class="{ 'is-open': filtersOpen }">
+      <div class="search-field">{{ ui.icon("search", 16) }}<input id="d-q" class="input" type="search" placeholder="Name, domain or city" aria-label="Search companies" autocomplete="off" maxlength="200" x-model="table.q" @input.debounce.300ms="filterTable()"></div>
+      <select class="select" :class="{ 'is-set': table.industry }" aria-label="Industry" x-model="table.industry" @change="filterTable()">
+        <option value="">All industries</option>
+        <template x-for="i in industryOptions()" :key="i[0]"><option :value="i[0]" :selected="i[0] === table.industry" x-text="i[1]"></option></template>
+      </select>
+      {% for key, label, every in [("status", "Status", "All statuses"), ("verification", "Verification", "Any verification"), ("completeness", "Completeness", "Any completeness")] %}
+      <select class="select" :class="{ 'is-set': table.{{ key }} }" aria-label="{{ label }}" x-model="table.{{ key }}" @change="filterTable()">
+        <option value="">{{ every }}</option>{% for value, text in boot.labels[key].items() %}<option value="{{ value }}">{{ text }}</option>{% endfor %}
+      </select>
+      {% endfor %}
+      <select class="select phone-only" aria-label="Sort by" :value="table.sort + ':' + table.dir" @change="setTableSort(...$event.target.value.split(':'))">
+        {% for value, label in [("distance:asc", "Nearest first"), ("name:asc", "Name, A to Z"), ("employees:desc", "Most employees"), ("completeness:desc", "Most complete"), ("discovered:desc", "Recently discovered")] %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+
+    <div class="list-bar">
+      <span class="list-count" role="status" x-text="countText()"></span>
+      <div class="filter-chips">
+        <template x-for="c in chips()" :key="c.key"><span class="filter-chip"><span x-text="c.label"></span><button type="button" @click="removeFilter(c.key)" :aria-label="'Remove filter: ' + c.label">{{ ui.icon("x", 13) }}</button></span></template>
+        <button type="button" class="text-link" x-show="chips().length" x-cloak @click="clearFilters()">Clear all</button>
+      </div>
+      <button type="button" class="btn phone-only" @click="filtersOpen = !filtersOpen" :aria-expanded="filtersOpen.toString()" aria-controls="d-filters">Filters and sort</button>
+      <div class="pop-menu phone-hide" @click.outside="columnsOpen = false" @keydown.escape="columnsOpen = false; $refs.columnsButton.focus()">
+        <button type="button" class="btn" x-ref="columnsButton" @click="columnsOpen = !columnsOpen" :aria-expanded="columnsOpen.toString()" aria-controls="d-columns">{{ ui.icon("columns", 16) }}<span>Columns</span></button>
+        <div class="pop-panel" id="d-columns" role="group" aria-label="Visible columns" x-show="columnsOpen" x-cloak x-transition.opacity.duration.120ms>
+          <label class="check is-locked"><input type="checkbox" checked disabled>Company</label>
+          {% for key, label, _ in columns[1:] %}<label class="check"><input type="checkbox" :checked="!hidden.includes('{{ key }}')" @change="toggleColumn('{{ key }}')">{{ label }}</label>{% endfor %}
+          <button type="button" class="text-link" @click="resetColumns()">Show default columns</button>
+        </div>
+      </div>
+      <div class="seg density phone-hide" role="group" aria-label="Row density">
+        <button type="button" aria-label="Comfortable rows" title="Comfortable rows" :aria-pressed="(density === 'comfortable').toString()" @click="setDensity('comfortable')">{{ ui.icon("rows-comfortable", 18) }}</button>
+        <button type="button" aria-label="Compact rows" title="Compact rows" :aria-pressed="(density === 'compact').toString()" @click="setDensity('compact')">{{ ui.icon("rows-compact", 18) }}</button>
+      </div>
+    </div>
+
+    <div class="error-state d-list-error" role="alert" x-show="table.error" x-cloak>
+      {{ ui.icon("alert", 20) }}<div><strong>The list could not be updated.</strong><p>The rows below are the last ones loaded.</p></div>
+      <button type="button" class="btn" @click="changeTable(table.page)">Try again</button>
+    </div>
+
+    <div class="data-frame" id="d-frame" :class="{ 'is-loading': table.loading }" :aria-busy="table.loading.toString()">
+      <table class="data-table" role="table" x-show="table.items.length" x-cloak>
+        <caption class="visually-hidden">Discovered companies</caption>
+        <thead role="rowgroup"><tr role="row">
+          <th role="columnheader" scope="col" data-col="select"><label class="d-check"><input type="checkbox" :checked="allSelected()" @change="toggleAll($event.target.checked)" aria-label="Select all on this page"><span class="d-box"></span></label></th>
+          {% for key, label, sort in columns %}
+          <th role="columnheader" scope="col" data-col="{{ key }}"{% if key in numeric %} class="num"{% endif %}{% if sort %} :aria-sort="ariaSort('{{ sort }}')"{% endif %}>
+            {%- if sort %}<button type="button" class="sort-link" @click="sortBy('{{ sort }}')">{{ label }}<span x-show="table.sort !== '{{ sort }}'">{{ ui.icon("sort", 13) }}</span><span x-show="ariaSort('{{ sort }}') === 'ascending'" x-cloak>{{ ui.icon("chevron-up", 13) }}</span><span x-show="ariaSort('{{ sort }}') === 'descending'" x-cloak>{{ ui.icon("chevron-down", 13) }}</span></button>{% else %}{{ label }}{% endif -%}
+          </th>
+          {% endfor %}
+        </tr></thead>
+        <tbody role="rowgroup">
+          <template x-for="r in table.items" :key="r.id">
+            <tr role="row" :class="{ sel: selected.has(r.id), 'is-active': activeId === r.id }" @click="rowClick($event, r.id)">
+              <td role="cell" data-col="select"><label class="d-check"><input type="checkbox" :checked="selected.has(r.id)" @change="toggleRow(r.id, $event.target.checked)" :aria-label="'Select ' + r.name"><span class="d-box"></span></label></td>
+              {% for key, label, _ in columns %}
+              <td role="cell" data-col="{{ key }}"{% if key != "company" %} data-label="{{ label }}"{% endif %}{% if key in numeric %} class="num"{% endif %}>{{ cell(key) }}</td>
+              {% endfor %}
+            </tr>
+          </template>
+        </tbody>
+      </table>
+      <div class="empty-state compact" x-show="!table.items.length && !table.loading && !table.error" x-cloak>
+        {{ ui.lunch_bag() }}
+        <h3 x-text="campaignId ? (chips().length ? 'No companies match.' : 'No companies saved yet.') : 'No search has been run for this city yet.'"></h3>
+        <p x-text="chips().length && campaignId ? 'Remove a filter, or search for something shorter.' : 'Start a search above to find companies.'"></p>
+        <div class="empty-actions" x-show="chips().length && campaignId"><button type="button" class="btn btn-primary" @click="clearFilters()">Clear all filters</button></div>
+      </div>
+    </div>
+
+    <nav class="pager" aria-label="Pages" x-show="table.items.length" x-cloak>
+      <span x-text="rangeText()"></span>
+      <div class="pager-controls">
+        <select class="select" aria-label="Rows per page" x-model.number="table.pageSize" @change="changeTable()">{% for n in page_sizes %}<option value="{{ n }}">{{ n }} rows</option>{% endfor %}</select>
+        <button type="button" class="btn" :disabled="table.page <= 1" @click="goPage(table.page - 1)" aria-label="Previous page">{{ ui.icon("chevron-left", 16) }}</button>
+        <span x-text="'Page ' + fmt(table.page) + ' of ' + fmt(table.pages)"></span>
+        <button type="button" class="btn" :disabled="table.page >= table.pages" @click="goPage(table.page + 1)" aria-label="Next page">{{ ui.icon("chevron-right", 16) }}</button>
+      </div>
+    </nav>
+    <p class="d-footnote">Discoveries are real public research. They are never treated as qualified leads, and nothing is sent to any company.</p>
+  </section>
+
+  <!-- Run history -->
+  <div class="dialog-wrap" x-show="historyOpen" x-cloak role="dialog" aria-modal="true" aria-labelledby="hist-title">
+    <div class="dialog-scrim" @click="historyOpen = false"></div>
+    <div class="d-history">
+      <div class="d-history-head"><h2 id="hist-title">Run history</h2><button type="button" class="icon-btn" @click="historyOpen = false" aria-label="Close run history">{{ ui.icon("x", 18) }}</button></div>
+      <div class="d-history-body">
+        <p class="d-muted" x-show="history.length === 0 && !historyLoading">No discovery runs yet.</p>
+        <p class="d-muted" x-show="historyLoading">Loading…</p>
+        <template x-for="h in history" :key="h.id">
+          <article class="d-run">
+            <header>
+              <div><strong x-text="'Run #' + h.id"></strong> <span class="d-runchip" :class="'rs-' + h.status" x-text="statusName(h.status)"></span><span class="d-sub-inline" x-show="h.rerun_of_id" x-text="' · rerun of #' + h.rerun_of_id"></span></div>
+              <div class="d-run-actions">
+                <button type="button" class="btn" @click="reopenRun(h)">Reopen results</button>
+                <button type="button" class="btn" @click="rerun(h)" :disabled="runActive">Run again</button>
+              </div>
+            </header>
+            <dl class="d-run-grid">
+              <div><dt>Campaign</dt><dd x-text="h.campaign_name"></dd></div>
+              <div><dt>City</dt><dd x-text="h.city_name"></dd></div>
+              <div><dt>Criteria</dt><dd x-text="criteriaText(h)"></dd></div>
+              <div><dt>Started</dt><dd x-text="when(h.started_at)"></dd></div>
+              <div><dt>Completed</dt><dd x-text="h.finished_at ? when(h.finished_at) : '—'"></dd></div>
+              <div><dt>Duration</dt><dd x-text="fmtDuration(h.elapsed_seconds)"></dd></div>
+              <div><dt>Companies</dt><dd x-text="(h.counters.inserted || 0) + ' new · ' + (h.counters.updated || 0) + ' updated' + (h.counters.deferred ? ' · ' + h.counters.deferred + ' deferred' : '')"></dd></div>
+              <div><dt>Records</dt><dd x-text="(h.counters.raw || 0).toLocaleString('en') + ' raw · ' + (h.counters.duplicates || 0) + ' duplicates merged'"></dd></div>
+              <div><dt>Completeness</dt><dd x-text="(h.sources_exhausted ? 'All enabled sources completed' : 'Incomplete: see sources') + (h.target_reached ? ' · discovery target reached' : '')"></dd></div>
+            </dl>
+            <div class="d-run-sources">
+              <template x-for="(p, key) in h.providers" :key="key">
+                <span class="d-src-pill" :class="'ps-' + p.status" :title="p.error || p.reason || ''"><strong x-text="p.label || key"></strong><span x-text="providerSummary(p)"></span></span>
+              </template>
+            </div>
+            <p class="d-run-err" x-show="h.error_summary" x-text="h.error_summary"></p>
+            <div class="d-run-recon">
+              <button type="button" class="d-linkbtn" @click="toggleRunStats(h)" :aria-expanded="(!!h._stats).toString()" x-text="h._stats ? 'Hide reconciliation' : 'Show reconciliation'"></button>
+              <template x-if="h._stats">
+                <div>
+                  <p class="d-muted" x-show="h._stats.legacy">This run predates the record funnel; only its totals were stored.</p>
+                  <ul class="d-recon">
+                    <template x-for="c in h._stats.checks" :key="c.name"><li :class="c.ok ? 'ok' : 'bad'"><span x-text="c.ok ? '✓' : '✗'"></span> <span x-text="c.name + ': ' + c.left + (c.right != null ? ' = ' + c.right : '')"></span></li></template>
+                  </ul>
+                </div>
+              </template>
+            </div>
+          </article>
+        </template>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

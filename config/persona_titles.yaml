@@ -1,0 +1,169 @@
+# Job titles and the persona of config/personas.yaml they stand for. Read by app/research/personas.py.
+# A phrase matches whole words, "*" at the end of a word allows any ending. If several phrases fit, the longest one
+# decides ("kaufmännischer Geschäftsführer" is finance, "Geschäftsführer" alone is not). A title without a match has no
+# persona. No title proves that somebody decides about purchases.
+
+office_workplace:
+  - office manag*
+  - office & workplace*
+  - head of office
+  - head of office management
+  - office lead*
+  - office coordinator*
+  - office administrator*
+  - büroleit*
+  - leit* büro
+  - leit* office*
+  - leit* sekretariat
+  - büromanag*
+  - team office
+
+hr_benefits:
+  - personalleit*
+  - personalchef*
+  - personalreferent*
+  - personalmanag*
+  - personalentwickl*
+  - personalabteilung
+  - personalwesen
+  - personalbetreuer*
+  - leit* personal*
+  - leit* hr
+  - leit* human resources
+  - leit* people*
+  - bereichsleit* personal*
+  - abteilungsleit* personal*
+  - vorstand* personal*
+  - geschäftsführ* personal*
+  - hr manag*
+  - hr lead*
+  - hr director*
+  - hr generalist*
+  - hr business partner*
+  - hr officer*
+  - head of hr
+  - head of human resources
+  - head of people*
+  - human resources*
+  - director human resources
+  - director of human resources
+  - director hr
+  - vp people*
+  - vp hr
+  - people manag*
+  - people lead*
+  - people operations*
+  - people & culture*
+  - people and culture*
+  - chief people officer*
+  - chief human resources officer*
+  - chief people & culture officer*
+  - chro
+  - benefits manag*
+  - compensation & benefits*
+  - arbeitsdirektor*
+
+workplace_facility:
+  - facility manag*
+  - facilities manag*
+  - facilit* coordinator*
+  - head of facilit*
+  - head of workplace*
+  - head of real estate*
+  - workplace manag*
+  - workplace experience*
+  - workplace lead*
+  - leit* facility*
+  - leit* gebäude*
+  - leit* liegenschaft*
+  - leit* immobilien
+  - leit* haustechnik
+  - leit* hausverwaltung
+  - leit* betriebsgastronomie
+  - leit* betriebsrestaurant*
+  - leit* kantine
+  - leit* allgemeine dienste
+  - gebäudemanag*
+  - haustechnik*
+  - kantinenleit*
+  - küchenleit*
+
+finance_controlling:
+  - cfo
+  - chief financial officer*
+  - chief finance officer*
+  - finanzleit*
+  - finanzchef*
+  - finanzvorstand*
+  - finanzdirektor*
+  - leit* finanz*
+  - leit* rechnungswesen
+  - leit* controlling
+  - leit* buchhaltung
+  - leit* finance*
+  - vorstand* finanz*
+  - geschäftsführ* finanz*
+  - kaufmännisch* leit*
+  - leit* kaufmännisch*
+  - kaufmännisch* geschäftsführ*
+  - kaufmännisch* vorstand*
+  - kaufmännisch* direktor*
+  - verwaltungsleit*
+  - leit* verwaltung
+  - head of finance*
+  - head of controlling
+  - finance manag*
+  - finance director*
+  - finance lead*
+  - director of finance*
+  - director finance*
+  - vp finance*
+  - financial controller*
+
+ceo_managing_director:
+  - geschäftsführ*
+  - geschäftsleit*
+  - alleingeschäftsführ*
+  - gf
+  - inhaber*
+  - firmeninhaber*
+  - inh
+  - vorstand
+  - vorständ*
+  - vorstandsvorsitz*
+  - vorstandssprecher*
+  - vorstandsmitglied*
+  - mitglied* des vorstand*
+  - ceo
+  - co ceo
+  - coo
+  - chief executive officer*
+  - chief operating officer*
+  - managing director*
+  - general manager*
+  - president
+  - owner
+  - company owner
+
+procurement:
+  - einkaufsleit*
+  - einkaufschef*
+  - leit* einkauf*
+  - leit* beschaffung*
+  - leit* materialwirtschaft
+  - bereichsleit* einkauf*
+  - strategisch* einkäufer*
+  - einkaufsmanag*
+  - einkaufsreferent*
+  - head of procurement*
+  - head of purchasing*
+  - head of sourcing
+  - chief procurement officer*
+  - chief purchasing officer*
+  - procurement manag*
+  - procurement lead*
+  - purchasing manag*
+  - purchasing director*
+  - director procurement
+  - director of procurement
+  - director purchasing

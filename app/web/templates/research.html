@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block head_extra %}<script src="{{ asset('js/research.js') }}"></script>{% endblock %}
+{% block content %}
+{% set tab_ids = ["jobs", "top10", "next"] %}
+<div class="stack research-page" x-data='tabs("jobs", {{ tab_ids|tojson }})'>
+  <div class="page-head">
+    <div>
+      <h2>Research</h2>
+      <p>Reads public pages of companies and looks for headcounts, people, food offers and buying signals. Results are proposals and never change a company record.</p>
+    </div>
+    <a class="btn" href="/companies">{{ ui.icon("building", 16) }}<span>Choose companies</span></a>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="Research" @keydown='key($event, {{ tab_ids|tojson }})'>
+    {% for id, label in (("jobs", "Research"), ("top10", "Top 10"), ("next", "Worth researching next")) %}<button type="button" role="tab" class="tab" id="tab-{{ id }}" aria-controls="panel-{{ id }}" :aria-selected="(tab === '{{ id }}').toString()" :tabindex="tab === '{{ id }}' ? 0 : -1" @click="select('{{ id }}')">{{ label }}</button>{% endfor %}
+  </div>
+
+  <div class="stack" id="panel-jobs" role="tabpanel" aria-labelledby="tab-jobs" x-show="tab === 'jobs'">
+  <section class="card detail-card" aria-labelledby="sec-city">
+    <h2 id="sec-city">Research a city</h2>
+    <form x-data="researchCity()" @submit.prevent="start()" @htmx:after-swap="shown()" hx-get="/partials/research/city" hx-target="#city-preview" hx-trigger="load, change[target.name!='search'], input[target.name=='count'] delay:400ms" hx-sync="this:replace">
+      <div class="research-form">
+        <label class="field">City<select class="select" name="city">{% for c in cities %}<option value="{{ c.key }}"{% if c.key == city %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></label>
+        <label class="field">Companies<input class="input" type="number" name="count" min="1" max="{{ limit }}" value="{{ limit }}" required aria-describedby="count-limit"></label>
+        <label class="check"><input type="checkbox" name="search" x-model="search" @change="touched = true">Search for new companies first</label>
+      </div>
+      <div class="research-preview" id="city-preview" aria-live="polite">{{ ui.skeleton(2) }}</div>
+      <p class="muted small" x-show="search" x-cloak>The search uses public directories, can take several minutes and saves new companies to the company list, like Discover.</p>
+      <div class="research-actions" style="margin-top:12px">
+        <button type="submit" class="btn btn-primary" :disabled="busy || $store.job.active">Start city research</button>
+        <span class="muted small" id="count-limit" x-show="!$store.job.active">At most {{ limit }} companies per job until the first results are reviewed. Other cities can be added in <a href="/discovery">Discover</a>.</span>
+        <span class="muted small" x-show="$store.job.active" x-cloak>Another job is active. Finish or cancel it first.</span>
+      </div>
+      <p class="research-error" role="alert" x-show="error" x-text="error" x-cloak style="margin-top:12px"></p>
+    </form>
+  </section>
+
+  <div x-data="researchProgress('/partials/research/progress{% if wanted %}?job={{ wanted }}{% endif %}')">
+    <p class="visually-hidden" role="status" x-text="said"></p>
+    <div class="error-state" role="alert" x-show="lost" x-cloak style="margin-bottom:16px">{{ ui.icon("alert", 20) }}<div><strong>Connection lost. Retrying.</strong><p>Below is the last known state.</p></div></div>
+    <div x-ref="view" :class="{ 'is-stale': lost }">{% include "partials/research_progress.html" %}</div>
+  </div>
+  </div>
+
+  <div x-data="researchRanking()" @htmx:after-settle="settled()" id="research-ranking" hx-get="/partials/research/ranking" hx-trigger="load, ranking" hx-sync="this:replace"><p class="muted" role="status" x-show="tab !== 'jobs'" x-cloak>Calculating the ranking&hellip;</p></div>
+</div>
+{% endblock %}

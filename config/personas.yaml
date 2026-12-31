@@ -1,0 +1,121 @@
+personas:
+  - key: office_workplace
+    title_de: Office Manager
+    title_en: Office Manager
+    department: Office & Workplace
+    typical_roles:
+      - Office Manager
+      - Head of Office Management
+      - Executive Assistant
+    pains:
+      - limited canteen capacity
+      - complex catering coordination
+      - complaints about lunch options
+    goals:
+      - reliable lunch supply
+      - satisfied employees
+      - low coordination effort
+    preferred_channels:
+      - email
+      - linkedin
+    language: de
+    purchasing_decision_maker_by_title: false
+  - key: hr_benefits
+    title_de: HR / People & Culture
+    title_en: HR / People & Culture
+    department: Human Resources
+    typical_roles:
+      - Head of HR
+      - Head of People & Culture
+      - Benefits Manager
+    pains:
+      - employee retention pressure
+      - need for attractive benefits
+      - manual lunch subsidy handling
+    goals:
+      - attractive employee benefits
+      - healthier workforce
+      - simple administration
+    preferred_channels:
+      - email
+      - linkedin
+    language: de
+    purchasing_decision_maker_by_title: false
+  - key: workplace_facility
+    title_de: Workplace / Facility Manager
+    title_en: Workplace / Facility Manager
+    department: Facilities & Workplace
+    typical_roles:
+      - Head of Workplace
+      - Facility Manager
+      - Facilities Coordinator
+    pains:
+      - no internal canteen
+      - food waste
+      - supplier coordination
+    goals:
+      - dependable on-site food service
+      - fewer operational tasks
+      - predictable costs
+    preferred_channels:
+      - email
+      - linkedin
+    language: de
+    purchasing_decision_maker_by_title: false
+  - key: finance_controlling
+    title_de: CFO / Finanzen
+    title_en: CFO / Finance
+    department: Finance
+    typical_roles:
+      - CFO
+      - Head of Controlling
+      - Finance Manager
+    pains:
+      - unclear cost per meal
+      - complex invoicing
+      - limited budget control
+    goals:
+      - transparent cost per employee
+      - tax-compliant invoicing
+      - budget predictability
+    preferred_channels:
+      - email
+    language: de
+    purchasing_decision_maker_by_title: false
+  - key: ceo_managing_director
+    title_de: CEO / Geschäftsführung
+    title_en: CEO / Managing Director
+    department: Executive Management
+    typical_roles:
+      - CEO
+      - Managing Director
+      - Geschäftsführer
+    pains:
+      - employer attractiveness
+      - office attendance and culture
+    goals:
+      - strong employer brand
+      - productive on-site days
+    preferred_channels:
+      - linkedin
+      - email
+    language: de
+    purchasing_decision_maker_by_title: false
+  - key: procurement
+    title_de: Einkauf / Procurement
+    title_en: Procurement
+    department: Procurement
+    typical_roles:
+      - Head of Procurement
+      - Strategic Buyer
+      - Purchasing Manager
+    pains:
+      - supplier consolidation
+      - contract and compliance requirements
+    goals:
+      - transparent supplier terms
+      - cost control
+    preferred_channels:
+      - email
+    language: de
+    purchasing_decision_maker_by_title: false

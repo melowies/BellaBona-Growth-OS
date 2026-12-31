@@ -1,0 +1,81 @@
+# Invented companies for trying the outreach drafts. None of them exists. Every name ends with "(Simulation)", every website uses
+# the reserved ending .example, and the people carry the placeholder names of German sample forms.
+# They are stored in data/outreach_simulation.db, never in the live database. Companies added here appear after a restart.
+companies:
+  - name: Musterwerk Software GmbH (Simulation)
+    website: https://musterwerk-software.example
+    industry: it_services
+    town: Nürnberg
+    facts:
+      - {field: decision_maker, value: Erika Mustermann, text: Erika Mustermann, title: Office Managerin, persona: office_workplace, quotation: "Erika Mustermann, Office Managerin"}
+      - {field: site_headcount, value: "180", text: 180 people, quotation: "Am Standort Nürnberg arbeiten 180 Menschen."}
+      - {field: benefit, value: drinks_snacks, text: Drinks and snacks, quotation: "Kaffee, Obst und Snacks stehen bereit."}
+      - {field: meals, value: no_canteen, text: There is no canteen, quotation: "Eine eigene Kantine haben wir nicht."}
+  - name: Beispiel Versicherungsmakler AG (Simulation)
+    website: https://beispiel-makler.example
+    industry: professional_services
+    town: Nürnberg
+    facts:
+      - {field: decision_maker, value: Max Mustermann, text: Max Mustermann, title: Leiter Personal, persona: hr_benefits, quotation: "Max Mustermann, Leiter Personal"}
+      - {field: benefit, value: pension, text: Pension, quotation: "Wir bieten eine betriebliche Altersvorsorge."}
+      - {field: benefit, value: health_fitness, text: Health and fitness, quotation: "Fitnessangebote für alle Mitarbeitenden."}
+      - {field: benefit, value: training, text: Training, quotation: "Weiterbildung ist fester Teil der Arbeit."}
+      - {field: buying_signal, value: benefits_initiative, text: New benefits, quotation: "Seit diesem Jahr gibt es neue Benefits."}
+      - {field: location, value: "Musterstraße 2, 90402 Nürnberg", text: "Musterstraße 2, 90402 Nürnberg", quotation: "Musterstraße 2, 90402 Nürnberg"}
+  - name: Phantasie Pharma GmbH & Co. KG (Simulation)
+    website: https://phantasie-pharma.example
+    industry: pharma
+    town: Nürnberg
+    facts:
+      - {field: decision_maker, value: Sabine Musterfrau, text: Sabine Musterfrau, title: Leiterin Facility Management, persona: workplace_facility, quotation: "Sabine Musterfrau, Leiterin Facility Management"}
+      - {field: buying_signal, value: relocation, text: "Planned: relocation", quotation: "Wir ziehen in ein neues Gebäude in Nürnberg um."}
+      - {field: site_headcount, value: "420", text: 420 people, quotation: "Rund 420 Beschäftigte arbeiten in Nürnberg."}
+      - {field: work_type, value: shifts, text: Shifts, quotation: "In der Produktion arbeiten wir in Schichten."}
+  - name: Testhaus Finanzen AG (Simulation)
+    website: https://testhaus-finanzen.example
+    industry: finance_insurance
+    town: Nürnberg
+    facts:
+      - {field: decision_maker, value: Thomas Beispiel, text: Thomas Beispiel, title: CFO, persona: finance_controlling, quotation: "Thomas Beispiel, CFO"}
+      - {field: employee_count, value: "1200", text: "1,200 people", quotation: "Mehr als 1.200 Menschen arbeiten im Unternehmen."}
+      - {field: meals, value: subsidy, text: Meals are subsidised, quotation: "Wir bezuschussen das Mittagessen."}
+      - {field: buying_signal, value: headcount_growth, text: Growing staff, quotation: "Unser Team wächst weiter."}
+  - name: Muster Medienhaus GmbH (Simulation)
+    website: https://muster-medienhaus.example
+    industry: media
+    town: Nürnberg
+    facts:
+      - {field: decision_maker, value: Julia Beispiel, text: Julia Beispiel, title: Geschäftsführerin, persona: ceo_managing_director, quotation: "Julia Beispiel, Geschäftsführerin"}
+      - {field: benefit, value: events, text: Events, quotation: "Regelmäßige Teamevents gehören dazu."}
+      - {field: buying_signal, value: return_to_office, text: Return to the office, quotation: "Ab Herbst arbeiten wir wieder an drei Tagen im Büro."}
+      - {field: site_headcount, value: "95", text: 95 people, quotation: "In Nürnberg arbeiten 95 Menschen."}
+  - name: Platzhalter Maschinenbau GmbH (Simulation)
+    website: https://platzhalter-maschinenbau.example
+    industry: manufacturing
+    town: Nürnberg
+    facts:
+      - {field: decision_maker, value: Peter Musterberg, text: Peter Musterberg, title: Leiter Einkauf, persona: procurement, quotation: "Peter Musterberg, Leiter Einkauf"}
+      - {field: meals, value: external_provider, text: An outside provider supplies lunch, quotation: "Unser Mittagessen liefert ein externer Caterer."}
+      - {field: site_headcount, value: "650", text: 650 people, quotation: "650 Beschäftigte am Standort Nürnberg."}
+      - {field: location, value: "Musterstraße 6, 90402 Nürnberg", text: "Musterstraße 6, 90402 Nürnberg", quotation: "Musterstraße 6, 90402 Nürnberg"}
+  - name: Demo Kanzlei PartG mbB (Simulation)
+    website: https://demo-kanzlei.example
+    industry: professional_services
+    town: Nürnberg
+    facts:
+      - {field: buying_signal, value: new_site, text: New site, quotation: "Wir haben ein neues Büro in Nürnberg eröffnet."}
+      - {field: benefit, value: flexible_hours, text: Flexible hours, quotation: "Flexible Arbeitszeiten sind bei uns üblich."}
+      - {field: location, value: "Musterstraße 7, 90402 Nürnberg", text: "Musterstraße 7, 90402 Nürnberg", quotation: "Musterstraße 7, 90402 Nürnberg"}
+  - name: Beispiel Logistik SE (Simulation)
+    website: https://beispiel-logistik.example
+    industry: logistics
+    town: Nürnberg
+    facts:
+      - {field: meals, value: canteen, text: There is an in-house canteen, quotation: "In unserer Kantine wird täglich gekocht."}
+      - {field: buying_signal, value: expansion, text: Expansion of a site, quotation: "Wir erweitern den Standort Nürnberg."}
+      - {field: location, value: "Musterstraße 8, 90402 Nürnberg", text: "Musterstraße 8, 90402 Nürnberg", quotation: "Musterstraße 8, 90402 Nürnberg"}
+  - name: Leerfeld Consulting GmbH (Simulation)
+    website: https://leerfeld-consulting.example
+    industry: professional_services
+    town: Nürnberg
+    facts: []
