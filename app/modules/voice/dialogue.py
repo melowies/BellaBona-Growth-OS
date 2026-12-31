@@ -18,6 +18,8 @@ BEFORE_THE_CALL = ("consent",)  # nothing about sales has been said yet
 _MIXED = re.compile(r"\b(?:ja|yes|yeah)\b.*\b(?:nein|nee|no|nope)\b(?! problem| worries| objection)", re.IGNORECASE | re.DOTALL)
 _SENTENCE = re.compile(r"(?<=[.!?])\s+")
 _NEVER = re.compile(r"\b(?:never|not|nie|niemals|nicht)\b|\bno more\b", re.IGNORECASE)
+_MONEY = re.compile(r"€|\beuros?\b", re.IGNORECASE)
+_SOMETIMES = re.compile(r"\b(?:sometimes|occasionally|now and then|rarely|often|some days|manchmal|gelegentlich|ab und zu|hin und wieder|selten|oft|kommt vor)\b", re.IGNORECASE)
 _PEOPLE_WORDS = re.compile(r"people|employees|staff|colleagues|persons|leute|mitarbeit|personen|beschäftigte|kolleg", re.IGNORECASE)
 READERS = {"de": when, "en": when_en}  # who reads and says days, times and numbers
 
@@ -162,7 +164,11 @@ class Dialogue:
         if state.step == "consent":
             return self._consent(state, reading, answered)
         if follow and not detail and not reading.kind and not reading.answer and intent in ("yes", "no", "unclear", "statement", follow):
-            if intent in ("unclear", "statement") and self.words.read_people(text) is None and not self.config.answer_words["lunch"].search(text):
+            # "About nine euros" answers the budget question, "sometimes" the question about closed canteen days.
+            budget = follow == "price" and bool(_MONEY.search(text))
+            if follow == "canteen" and intent in ("unclear", "statement") and _SOMETIMES.search(text):
+                intent = "yes"
+            if intent in ("unclear", "statement") and not budget and self.words.read_people(text) is None and not self.config.answer_words["lunch"].search(text):
                 state.follow_up = follow
                 return self.not_understood(state)
             state.unclear = 0
