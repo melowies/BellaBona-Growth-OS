@@ -35,7 +35,7 @@ def _segments(message: dict[str, Any]) -> list[dict[str, Any]]:
 
 def _message(m: dict[str, Any]) -> dict[str, Any]:
     label, colour = STATUS[m["status"]]
-    return m | {"segments": _segments(m), "status_label": label, "status_colour": colour, "writer": WRITERS[m["generator"]], "at": moment(m["at"]), "length": len(m["body"]),
+    return m | {"segments": _segments(m), "status_label": label, "status_colour": colour, "writer": WRITERS[m["generator"]], "at": moment(m["at"]), "written_at": moment(m["written_at"]) if m.get("written_at") else None, "length": len(m["body"]),
                 "versions": [v | {"ended_at": moment(v["ended_at"])} for v in m["versions"]]}
 
 

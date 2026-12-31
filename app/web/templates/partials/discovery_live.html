@@ -1,0 +1,15 @@
+<section class="card detail-card d-live" aria-labelledby="sec-live" x-data="liveSearch()">
+  <h2 id="sec-live">Search the public map now</h2>
+  <p class="muted">Asks OpenStreetMap for offices within 1 km of the city centre, at most 25. The results are not verified, not scored and not added to the company list.</p>
+  <form class="crm-search" @submit.prevent="search()">
+    <label class="field" for="live-city">City<select class="select" id="live-city" x-model="city">{% for c in live_cities %}<option value="{{ c.key }}">{{ c.name }}</option>{% endfor %}</select></label>
+    <button type="submit" class="btn btn-primary" :disabled="busy" x-text="busy ? tr('Searching…') : tr('Search now')"></button>
+  </form>
+  <p class="research-error" role="alert" x-show="error" x-text="error" x-cloak></p>
+  <p class="small" role="status" x-show="summary" x-text="summary" x-cloak></p>
+  <ul class="live-found" x-show="companies.length" x-cloak>
+    <template x-for="c in companies" :key="c.source"><li><strong x-text="c.name"></strong> <span class="muted" x-text="[c.kind, c.address].filter(Boolean).join(' · ')"></span>
+      <a :href="c.source" target="_blank" rel="noopener noreferrer">OpenStreetMap</a></li></template>
+  </ul>
+  <p class="muted small">Data © OpenStreetMap contributors, ODbL.</p>
+</section>

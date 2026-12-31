@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 {% import "_ui.html" as ui %}
-{% block head_extra %}<link rel="stylesheet" href="{{ asset('css/crm.css') }}"><link rel="stylesheet" href="{{ asset('css/voice.css') }}"><script src="{{ asset('js/voice.js') }}"></script>{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="{{ asset('css/crm.css') }}"><link rel="stylesheet" href="{{ asset('css/voice.css') }}"><script src="{{ asset('js/voice-picker.js') }}"></script>{% if demo %}<script src="{{ asset('js/voice-neural.js') }}"></script><script src="{{ asset('js/voice-ears.js') }}"></script>{% endif %}<script src="{{ asset('js/voice.js') }}"></script>{% endblock %}
 {% block content %}
 <div class="stack company-page crm-page voice-page">
   <div class="page-head">
     <div><h2>Voice Agent</h2><p>A practice call in German or English. You play the prospect at this computer, and the agent answers aloud.</p></div>
   </div>
-  <div class="honest">{{ ui.icon("info", 16) }}<span><strong>Simulation.</strong> No number is dialled and no company is contacted. {% if demo %}You type your answers and your browser reads the agent aloud.{% else %}Speech is processed on this computer only.{% endif %} A simulated call never counts as a lead.</span></div>
+  <div class="honest">{{ ui.icon("info", 16) }}<span><strong>Simulation.</strong> No number is dialled and no company is contacted. {% if demo %}You answer by typing or speaking, and your browser reads the agent aloud.{% else %}Speech is processed on this computer only.{% endif %} A simulated call never counts as a lead.</span></div>
   {% for key, name in languages.items() if problems[key] and not demo %}<div class="honest" role="status">{{ ui.icon("alert", 16) }}<span><strong>{{ name }} speech is not available.</strong> {{ problems[key] }} You can still type the answers.</span></div>{% endfor %}
 
   {% if not chosen %}
@@ -27,18 +27,72 @@
       <a href="/voice" x-show="!active">Choose another company</a>
     </div>
     <fieldset class="voice-language" x-show="!active"><legend>Language of the call</legend>
-      {% for key, name in languages.items() %}<label><input type="radio" name="voice-language" value="{{ key }}" x-model="language" :disabled="phase === 'starting'"{% if loop.first %} checked{% endif %}> {{ name }}</label>{% endfor %}
+      {% for key, name in languages.items() %}<label><input type="radio" name="voice-language" value="{{ key }}" x-model="language" :disabled="phase === 'starting'"> {{ name }}</label>{% endfor %}
     </fieldset>
+    <p class="muted small">Price per dish: {{ price.price_min }} to {{ price.price_max }}</p>
+    {% if demo %}<div class="voice-picker" x-show="!active">
+      <label class="field" for="voice-pick" x-show="voices.length"><span>Voice of the agent</span>
+        <select class="input" id="voice-pick" @change="pick($event.target.value)">
+          <template x-if="!voice"><option value="" selected x-text="tr('Choose a voice')"></option></template>
+          <template x-for="v in voices" :key="v.id"><option :value="v.id" :selected="v.id === voice" x-text="v.label"></option></template>
+        </select></label>
+      <div class="voice-buttons" x-show="voices.length">
+        <button type="button" class="btn" id="voice-preview" @click="preview()" :disabled="!voice || previewing">{{ ui.icon("mic", 16) }}<span>Preview</span></button>
+        <button type="button" class="btn" id="voice-preview-stop" @click="stopPreview()" :disabled="!previewing">{{ ui.icon("stop", 16) }}<span>Stop</span></button>
+      </div>
+      <p class="muted small" x-show="natural">The natural voice runs in your browser. It downloads about 80 MB once.</p>
+      <p class="muted small" x-show="natural">Voices made with Piper: Thorsten (Thorsten-Voice, CC0) and Cori (LibriVox readings, Hi-Fi TTS dataset by NVIDIA, CC BY 4.0).</p>
+      <p class="muted small" x-show="!natural && voices.length">An online voice may send the text to the browser's speech service.</p>
+      <p class="voice-none" role="status" x-show="!voices.length" x-cloak>No voice for this language on this device. You can still read the call and type your answers.</p>
+    </div>
+    <p class="muted small" x-show="active && voiceName" x-cloak><span x-text="tr('Voice of the agent')"></span>: <span x-text="voiceName"></span></p>
+    <fieldset class="voice-options" x-show="!active">
+      <label class="check"><input type="checkbox" id="voice-dictate" x-model="dictate" :disabled="!canDictate"><span>Answer by speaking. Your speech is recognised in this browser and never leaves it. It downloads about 80 MB once.</span></label>
+      <p class="muted small" x-show="!canDictate" x-cloak>This browser cannot recognise speech. Type your answers.</p>
+    </fieldset>{% endif %}
     <p class="voice-state" role="status" aria-live="polite" :data-phase="phase"><span class="voice-dot" aria-hidden="true" :style="phase === 'listening' ? 'transform:scale(' + (1 + level) + ')' : ''"></span><span x-text="label()">Ready to start.</span></p>
+    <p class="muted small" role="status" x-show="loading" x-cloak><span x-text="tr(loadingWhat)"></span> <span x-text="loading + ' %'"></span></p>
+    <div class="voice-mic" x-show="testing || (active && microphone)" x-cloak>
+      <span class="voice-badge" role="status" :data-on="phase === 'listening'" x-text="tr(phase === 'listening' ? 'Listening' : testing ? 'Microphone test' : 'Not listening')"></span>
+      <span class="voice-meter" role="meter" aria-label="Microphone level" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="Math.round(level * 100)"><span :style="'width:' + Math.round(level * 100) + '%'"></span></span>
+      <span class="muted small" x-text="device"></span>
+    </div>
+    <p class="voice-interim" aria-live="polite" x-show="active && (interim || heard)" x-cloak><span x-text="tr(interim ? 'Hearing:' : 'Heard:')"></span> <span :lang="spoken" x-text="interim || heard"></span></p>
+    <p class="voice-hint" role="status" x-show="hint && phase === 'listening'" x-cloak x-text="hint"></p>
+    <p class="voice-hint" role="status" x-show="tested && !active" x-cloak x-text="tested"></p>
     <p class="voice-error" role="alert" x-show="error" x-cloak x-text="error"></p>
     <div class="voice-buttons">
-      <button type="button" class="btn btn-primary" id="voice-start" x-show="!active" @click="begin()" :disabled="phase === 'starting'">{{ ui.icon("mic", 16) }}<span x-text="turns.length ? 'Start a new call' : 'Start the call'">Start the call</span></button>
-      <button type="button" class="btn" x-show="active && phase === 'listening'" x-cloak @click="finishSpeaking()">{{ ui.icon("check", 16) }}<span>I have finished speaking</span></button>
+      <button type="button" class="btn btn-primary" id="voice-start" x-show="!active" @click="ask()" :disabled="phase === 'starting'">{{ ui.icon("mic", 16) }}<span x-text="tr(turns.length ? 'Start a new call' : 'Start the call')">Start the call</span></button>
+      <button type="button" class="btn" id="voice-test" x-show="!active" @click="testMicrophone()" :disabled="testing || phase === 'starting'">{{ ui.icon("mic", 16) }}<span>Test microphone</span></button>
+      <button type="button" class="btn" id="voice-talk" x-show="active && microphone && (phase === 'typing' || (phase === 'listening' && !manual))" x-cloak @click="talk()">{{ ui.icon("mic", 16) }}<span>Push to talk</span></button>
+      <button type="button" class="btn" id="voice-done" x-show="active && phase === 'listening'" x-cloak @click="finishSpeaking()">{{ ui.icon("check", 16) }}<span>I have finished speaking</span></button>
       <button type="button" class="btn" id="voice-end" x-show="active" x-cloak @click="end()">{{ ui.icon("stop", 16) }}<span>End the call</span></button>
     </div>
+    <dialog class="voice-consent" x-ref="ask" aria-labelledby="voice-ask-title">
+      <h3 id="voice-ask-title">Record this practice call?</h3>
+      <p>If you agree, the whole conversation is recorded from the agent's first sentence. Nothing is recorded before you agree.</p>
+      {% if demo %}<p>The recording stays in this browser and is never uploaded. You can download or delete it after the call.</p>
+      <p x-show="natural">It holds your microphone and the agent, also with headphones.</p>
+      <p x-show="!natural">With a browser voice only your microphone is recorded. Choose the natural voice to record both sides.</p>
+      {% else %}<p>The recording is saved as a sound file on this computer, with your voice and the agent's, and linked to the CRM entry.</p>{% endif %}
+      <p>To stop it during the call, say that you do not want to be recorded. The recording is then deleted.</p>
+      <div class="voice-buttons">
+        <button type="button" class="btn btn-primary" id="voice-agree" @click="decide(true)">Agree and record</button>
+        <button type="button" class="btn" id="voice-no-record" @click="decide(false)">Call without recording</button>
+        <button type="button" class="btn" @click="$refs.ask.close()">Cancel</button>
+      </div>
+    </dialog>
+    {% if demo %}<p class="voice-taping" role="status" x-show="taping" x-cloak>Recording in your browser.</p>
+    <div class="voice-tape" x-show="tapeUrl" x-cloak>
+      <audio controls :src="tapeUrl || null" aria-label="Your recording of this call"></audio>
+      <a class="btn" :href="tapeUrl || null" :download="tapeName">Download the recording</a>
+      <button type="button" class="btn" @click="discard()">Delete the recording</button>
+    </div>{% endif %}
     <div class="voice-after" x-show="crm" x-cloak role="status">
-      <template x-if="crm && !crm.error"><div><h3>{{ ui.icon("circle-check", 16) }} Written to the CRM, as simulated</h3>
-        <dl class="kv"><dt>Status</dt><dd x-text="statuses[crm.status]"></dd><dt>Next step</dt><dd x-text="crm.next_step"></dd><dt>Due, German time</dt><dd x-text="due()"></dd><dt>Summary</dt><dd class="crm-text" x-text="summary || 'Being written.'"></dd></dl>
+      <template x-if="crm && !crm.error && !crm.status && result && result.result === 'unqualified'"><p>Not a fit, so not qualified: the call is noted in the CRM. The sales status and planned steps stay as they were.</p></template>
+      <template x-if="crm && !crm.error && !crm.status && !(result && result.result === 'unqualified')"><p>No consent: the sales status and planned steps stay as they were.</p></template>
+      <template x-if="crm && !crm.error && crm.status"><div><h3>{{ ui.icon("circle-check", 16) }} Written to the CRM, as simulated</h3>
+        <dl class="kv"><dt>Status</dt><dd x-text="tr(statuses[crm.status])"></dd><dt>Next step</dt><dd x-text="tr(crm.next_step)"></dd><dt>Due, German time</dt><dd x-text="due()"></dd><dt>Summary</dt><dd class="crm-text" x-text="summary || tr('Being written.')"></dd></dl>
         <audio controls preload="none" x-show="recording" :src="recording ? '/api/v1/voice/calls/' + call + '/recording.wav' : null" aria-label="Recording of this call"></audio>
         <p><a :href="'/crm/companies/' + crm.company_id">Open the company in the CRM</a></p></div></template>
       <template x-if="crm && crm.error"><p class="voice-error" x-text="'The CRM entry could not be written. ' + crm.error"></p></template>
@@ -53,7 +107,7 @@
   </section>
   {% endif %}
 
-  <section class="data-view detail-section crm-simulated" aria-labelledby="sec-past"><div class="data-frame">
+  <section class="data-view detail-section crm-simulated" aria-labelledby="sec-past"><div class="data-frame" id="voice-past">
     <div class="section-head"><h2 id="sec-past">Practice calls{% if calls %} <span class="section-count">{{ calls|length }}</span>{% endif %}</h2><span class="badge badge-simulated">{{ ui.icon("sparkles", 13) }}Simulated</span></div>
     {% for c in calls %}
     <details class="voice-past" id="call-{{ c.id }}"><summary><strong>{{ c.company }}</strong> <span>{{ c.result }}{% if c.appointment %}: {{ c.appointment }}{% endif %}</span> <span class="muted">{{ languages[c.language] }}, {{ c.started_at|berlin }}{% if c.seconds is not none %}, {{ c.seconds // 60 }} min {{ c.seconds % 60 }} s{% endif %}</span></summary>

@@ -10,6 +10,7 @@
       method: "POST", headers: { "Accept": "application/json", "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify(body || {})
     }).catch(function () { throw new Error("The application does not answer. Check that it is running."); }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (data) {
+        if (!r.ok && data.problems) throw new Error(tr(data.detail) + " " + data.problems.map(function (p) { return tr(p); }).join("; "));
         if (!r.ok) { var e = new Error(typeof data.detail === "string" ? data.detail : "The request was refused (" + r.status + ")"); e.status = r.status; throw e; }
         return data;
       });
@@ -44,7 +45,10 @@
   function writeCompany() {
     var d = view().dataset, settled = !!document.querySelector('[data-settled="true"]'), ai = useAI();
     function go() {
-      run(post("/companies/" + d.company + "/generate", { persona: d.persona, language: d.language, use_ai: ai, replace: settled }), written, "out-company", ai ? "Writing with the local model. This can take a minute." : "Writing");
+      var body = { persona: d.persona, language: d.language, use_ai: ai, replace: settled }, path = "/generate", own = {}, any = false;
+      document.querySelectorAll("#outreach-view [data-own-text]").forEach(function (f) { if (f.value.trim()) { own[f.dataset.ownText] = f.value.trim(); any = true; } });
+      if (any) { body.texts = own; path = "/generate-own"; }
+      run(post("/companies/" + d.company + path, body), written, "out-company", ai ? "Writing with the local model. This can take a minute." : "Writing");
     }
     if (settled) ask("Replace approved or edited drafts?", "All six " + d.languageName + " messages for this persona are written again and need a new approval. The old texts stay in the history.", "Write again", go);
     else go();

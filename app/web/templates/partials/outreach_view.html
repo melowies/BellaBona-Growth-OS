@@ -16,11 +16,11 @@
     <aside class="card outreach-list" aria-labelledby="out-list">
       <div class="outreach-list-head"><h3 id="out-list">Companies</h3>
         <button type="button" class="btn btn-sm" data-write-all{% if not listed.companies %} disabled{% endif %}>{{ ui.icon("sparkles", 15) }}<span>Write all missing</span></button></div>
-      {% if not simulation %}<p class="muted small">{% if listed.top %}{{ listed.top }} of 10 places of the Top 10 are filled. Further companies appear here as soon as research confirms them.{% else %}The Top 10 is still empty. Open a company and select "Outreach drafts" to write drafts anyway.{% endif %}</p>{% endif %}
+      {% if not simulation %}<p class="muted small">{% if listed.top %}{{ listed.top }} of 10 places of the Top 10 are filled: {{ listed.accepted }} <span>accepted by a person</span>, {{ listed.top - listed.accepted }} <span>awaiting review</span>.{% else %}The Top 10 is still empty. Open a company and select "Outreach drafts" to write drafts anyway.{% endif %}</p>{% endif %}
       <ol class="plain outreach-companies">
         {% for c in listed.companies %}<li><a href="{{ base }}&amp;company={{ c.id }}" data-item="{{ c.id }}" data-messages="{{ c.messages }}" data-name="{{ c.name }}"{% if detail and c.id == detail.id %} aria-current="true"{% endif %}>
           <strong>{% if c.rank %}<span class="tabular">{{ c.rank }}.</span> {% endif %}{{ c.name }}</strong>
-          <span class="muted small">{% if c.fit %}{{ c.fit }}<br>{% endif %}{{ c.facts }} usable fact{{ "" if c.facts == 1 else "s" }}, {% if c.messages %}{{ c.approved }} of {{ c.messages }} approved{% else %}no {{ language_name }} drafts yet{% endif %}</span></a></li>{% endfor %}
+          <span class="muted small">{% if c.fit %}{{ c.fit }}<br>{% endif %}{{ c.facts }} {% if c.facts == 1 %}usable fact{% else %}usable facts{% endif %}, {% if c.messages %}{{ c.approved }} of {{ c.messages }} approved{% else %}no {{ language_name }} drafts yet{% endif %}{% if c.messages and not c.specific %}<br><strong>General drafts, not personalised</strong>{% endif %}</span></a></li>{% endfor %}
       </ol>
       <p class="small" data-write-progress role="status"></p>
     </aside>
@@ -41,8 +41,15 @@
         <p class="outreach-contact">{% if detail.contact %}{{ ui.icon("users", 16) }}<span>Addressed to <strong>{{ detail.contact.words }}</strong>{% if detail.contact.title %}, {{ detail.contact.title }}{% endif %}</span>{% else %}{{ ui.icon("users", 16) }}<span class="muted">No contact is accepted for this role, so the messages address nobody by name.</span>{% endif %}</p>
         {% set strong = detail.facts|rejectattr("kind", "in", ["location", "decision_maker"])|list %}
         {% if not strong %}<p class="honest">{{ ui.icon("info", 16) }}<span><strong>{% if simulation %}No facts about this company.{% else %}No accepted facts about this company yet.{% endif %}</strong> The drafts can only be general.{% if not simulation %} <a href="/companies/{{ detail.id }}#proposed-research">Accept facts on the company page</a>, then write the drafts again.{% endif %}</span></p>{% endif %}
+        {% if demo %}<details class="own-texts"><summary>Write your own persona texts</summary>
+          <p class="small muted">Your sentences replace the standard ones for this persona. The company facts stay as accepted. Claims that are not confirmed are refused. Then select the write button below.</p>
+          <label class="field">Opening sentence<textarea class="input" rows="2" maxlength="200" data-own-text="intro" lang="{{ language }}"></textarea></label>
+          <label class="field">Benefit sentence<textarea class="input" rows="2" maxlength="240" data-own-text="value" lang="{{ language }}"></textarea></label>
+          <label class="field">Question<textarea class="input" rows="2" maxlength="160" data-own-text="question" lang="{{ language }}"></textarea></label>
+          <label class="field">Short version for LinkedIn<textarea class="input" rows="2" maxlength="160" data-own-text="short" lang="{{ language }}"></textarea></label>
+        </details>{% endif %}
         <div class="outreach-write">
-          <button type="button" class="btn btn-primary" data-write>{{ ui.icon("sparkles", 16) }}<span>{{ "Write both sequences again" if detail.sequences else "Write email and LinkedIn drafts" }} in {{ language_name }}</span></button>
+          <button type="button" class="btn btn-primary" data-write>{{ ui.icon("sparkles", 16) }}<span>{{ ("Write both sequences again" if detail.sequences else "Write email and LinkedIn drafts") ~ " in " ~ language_name }}</span></button>
           {% if ai_on %}<label class="check"><input type="checkbox" data-use-ai checked>Use the local AI model</label>{% endif %}
           <span class="small muted" data-busy role="status"></span>
         </div>
@@ -80,6 +87,7 @@
                 {% if f.quotation %}<q lang="de">{{ f.quotation|truncate(180) }}</q>{% endif %}<span class="small muted">{{ f.basis }}{% if f.url and not detail.simulated %}. {{ ui.source_link(f.url, "Source") }}{% endif %}</span></div></li>{% endfor %}</ol>
               {% else %}<p class="small muted">None. This text says nothing specific about the company.</p>{% endif %}
               <p class="small muted">Written by: {{ m.writer }}{% if m.edited %}, then edited by {{ m.edited }}{% endif %}</p>
+              {% if demo and m.written_at %}<p class="small muted"><span>Text saved:</span> {{ m.written_at }}{% if m.own_texts %}. <span>With your own persona texts.</span>{% endif %}</p>{% endif %}
               {% if m.ai_problem %}<p class="small message-problem">AI not used: {{ m.ai_problem }}</p>{% endif %}
               {% for p in m.problems %}<details class="small message-problem"><summary>Template used instead of the AI sentence</summary><p>{{ p }}</p></details>{% endfor %}
             </aside>
@@ -94,7 +102,7 @@
             </div>
             <span class="small muted">{% if m.status in ("approved", "rejected") %}{{ "Approved" if m.status == "approved" else "Rejected" }} by {{ m.by }}, {{ m.at }}. {% if m.reason %}{{ m.reason }} {% endif %}{% endif %}Not sent.</span>
           </footer>
-          {% if m.versions %}<details class="message-history"><summary>{{ m.versions|length }} earlier version{{ "" if m.versions|length == 1 else "s" }}</summary><ol class="plain">{% for v in m.versions %}<li><p class="small muted">{{ {"approved": "Approved", "rejected": "Rejected"}.get(v.was, "Not decided") }}{% if v.reviewed_by %} by {{ v.reviewed_by }}{% endif %}. {{ v.ended }} by {{ v.ended_by }}, {{ v.ended_at }}</p><div lang="{{ language }}">{% if v.subject %}<strong>{{ v.subject }}</strong>{% endif %}<p class="message-body">{{ v.body }}</p></div></li>{% endfor %}</ol></details>{% endif %}
+          {% if m.versions %}<details class="message-history"><summary>{{ m.versions|length }} {% if m.versions|length == 1 %}earlier version{% else %}earlier versions{% endif %}</summary><ol class="plain">{% for v in m.versions %}<li><p class="small muted">{{ {"approved": "Approved", "rejected": "Rejected"}.get(v.was, "Not decided") }}{% if v.reviewed_by %} by {{ v.reviewed_by }}{% endif %}. {{ v.ended }} by {{ v.ended_by }}, {{ v.ended_at }}</p><div lang="{{ language }}">{% if v.subject %}<strong>{{ v.subject }}</strong>{% endif %}<p class="message-body">{{ v.body }}</p></div></li>{% endfor %}</ol></details>{% endif %}
         </article>
         {% endfor %}
       </section>

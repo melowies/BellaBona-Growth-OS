@@ -18,11 +18,24 @@ log = logging.getLogger(__name__)
 LISTENER = "whisper-small"
 VOICES = {"de": "piper/de_DE-thorsten-medium.onnx", "en": "piper/en_GB-cori-medium.onnx"}
 MAX_SECONDS = 60
+UNSURE_LOGPROB = -1.0  # below this the words are a guess
+FOREIGN_BELOW = 0.15  # the chance of the call's language, below which the speech was in another one
 # Words of this call, so that short answers are heard as what they are.
 HINTS = {"de": "Ja Genau Nein Stimmt Passt Kantine Verkostung Online-Demo Bella und Bona", "en": "Yes Correct No Canteen Tasting Online demo Bella and Bona"}
 # How the name is spoken. The English voice needs the sounds, otherwise "Bona" is heard as another word;
 # the space belongs to them, or the name runs into the next word.
 NAME = {"de": "Bella und Bona", "en": "Bella and [[bˈɒnɑː ]]"}
+
+
+class Heard(str):
+    """What was said, and whether the recognition is sure enough to act on it."""
+
+    sure: bool = True
+
+    def __new__(cls, text: str, sure: bool = True) -> Heard:
+        heard = super().__new__(cls, text)
+        heard.sure = sure
+        return heard
 
 
 class SpeechUnavailable(GrowthOSError):
@@ -70,7 +83,7 @@ class Speech:
             self._voices[language].synthesize_wav(re.sub(r"Bella\s*(?:&|und|and)\s*Bona", NAME[language], text), file)
         return buffer.getvalue()
 
-    def listen(self, audio: bytes, language: str = "de") -> str:
+    def listen(self, audio: bytes, language: str = "de") -> Heard:
         """The words in a recording of the browser. Empty if nobody spoke."""
         self.load(language)
         with self._listening:
@@ -80,9 +93,24 @@ class Speech:
                     without_timestamps=True)
                 if info.duration > MAX_SECONDS:
                     raise InvalidRequestError(f"One answer may take {MAX_SECONDS} seconds at most")
-                return " ".join(s.text.strip() for s in segments if s.no_speech_prob < 0.8).strip()
+                kept = [s for s in segments if s.no_speech_prob < 0.8]
+                text = " ".join(s.text.strip() for s in kept).strip()
+                if not text:
+                    return Heard("")
+                sure = sum(s.avg_logprob for s in kept) / len(kept) >= UNSURE_LOGPROB
+                # A single short word is too little to tell one language from another.
+                if sure and info.duration >= 1.5 and len(text.split()) >= 2:
+                    sure = self._in_language(audio, language)
+                return Heard(text, sure)
             except GrowthOSError:
                 raise
             except Exception as exc:  # the decoder has many error types, all of them mean an unreadable file
                 log.warning("Unreadable recording: %s", type(exc).__name__)
                 raise InvalidRequestError("This recording cannot be read") from exc
+
+    def _in_language(self, audio: bytes, language: str) -> bool:
+        """Speech in another language comes out as nonsense in this one, so it is checked before the words are used."""
+        from faster_whisper.audio import decode_audio
+
+        found, _, chances = self._listener.detect_language(decode_audio(io.BytesIO(audio), sampling_rate=16_000))
+        return found == language or dict(chances).get(language, 0.0) >= FOREIGN_BELOW

@@ -30,3 +30,6 @@
   .creative-work, .creative-detail { grid-template-columns: minmax(0, 1fr); } .creative-files { position: static; max-height: none; }
   .creative-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; } .creative-filter a { padding: 9px 12px; }
 }
+.draft-results { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.draft-results figure { margin: 0; flex: 1 1 260px; max-width: 420px; display: grid; gap: 8px; justify-items: start; }
+.draft-results canvas { width: 100%; height: auto; border: 1px solid var(--border-strong); border-radius: 8px; }

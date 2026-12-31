@@ -28,7 +28,7 @@ from app.modules.voice import aftercall
 from app.modules.voice.aftercall import HUNG_UP
 from app.modules.voice.answers import Understood, ask_model
 from app.modules.voice.config import DEFAULT, VoiceConfig, load_voice_config, offer_words
-from app.modules.voice.dialogue import CallState, Dialogue, Reading, read_by_rules
+from app.modules.voice.dialogue import BEFORE_THE_CALL, CallState, Dialogue, Reading, read_by_rules
 from app.modules.voice.speech import Speech
 from app.research.service import ResearchService
 from app.settings import Settings
@@ -36,7 +36,7 @@ from app.settings import Settings
 log = logging.getLogger(__name__)
 OUTCOMES = {
     "booked": VoiceCallOutcome.INTERESTED, "callback": VoiceCallOutcome.CALLBACK_REQUESTED, "refused": VoiceCallOutcome.NOT_INTERESTED,
-    "no_consent": VoiceCallOutcome.NOT_INTERESTED, "unclear": VoiceCallOutcome.FAILED,
+    "no_consent": VoiceCallOutcome.PENDING, "unqualified": VoiceCallOutcome.PENDING, "unclear": VoiceCallOutcome.FAILED,
 }
 RESULT = "result"  # the last entry of a transcript: what the steps of the call recorded, not what a model concluded
 
@@ -52,7 +52,7 @@ class _Call:
     state: CallState = field(default_factory=CallState)
     turns: list[dict[str, Any]] = field(default_factory=list)
     audio: dict[int, bytes] = field(default_factory=dict)
-    heard: dict[int, bytes] = field(default_factory=dict)  # what the microphone recorded, by turn
+    heard: dict[int, bytes] = field(default_factory=dict)  # what the microphone recorded with consent, by turn
     crm: dict[str, Any] | None = None
     finished: threading.Event = field(default_factory=threading.Event)  # recording and summary are done
     lock: threading.Lock = field(default_factory=threading.Lock)
@@ -113,7 +113,8 @@ class VoiceService:
         return reading if got.intent == "unclear" else got
 
     # ---------------------------------------------------------------- the call
-    def start(self, company_id: int, language: str = DEFAULT) -> dict[str, Any]:
+    def start(self, company_id: int, language: str = DEFAULT, *, record: bool = False) -> dict[str, Any]:
+        """`record` is the consent given before the call. Without it no sound is kept at all."""
         config = load_voice_config(self._settings, language)
         offer = offer_words(config_for_settings(self._settings).offer, language)
         with self._starting, self._sessions() as session:
@@ -125,8 +126,9 @@ class VoiceService:
                 is_simulated=True, started_at=utc_now(), language=config.language, transcript=[])
             session.add(row)
             session.commit()
-            dialogue = Dialogue(config, offer, to_berlin(utc_now()).date())
+            dialogue = Dialogue(config, offer, to_berlin(utc_now()).date(), company.campaign.min_employees)
             call = _Call(row.id, company.id, dialogue, config, [dialogue.answer(k) for k in config.answers], facts)
+            call.state.recording = record
             previous, self._call = self._call, call
         if previous:
             with previous.lock:
@@ -142,15 +144,21 @@ class VoiceService:
         with call.lock:
             if call.state.result:
                 raise ConflictError("This call has ended")
-            heard = " ".join((self.speech.listen(audio, call.config.language) if audio is not None else text).replace("’", "'").split())[:1000]
+            raw = self.speech.listen(audio, call.config.language) if audio is not None else text
+            sure = getattr(raw, "sure", True)
+            heard = " ".join(raw.replace("’", "'").split())[:1000]
             first = len(call.turns)
             if not heard:
                 return self._view(call, first) | {"silent": True}
-            reading = self._understand(call, heard)
-            if audio is not None:
-                call.heard[len(call.turns) + 1] = audio
+            reading = self._understand(call, heard) if sure else Reading()
+            number = len(call.turns) + 1
             self._add(call, "prospect", heard, input="typed" if audio is None else "voice", understood=reading.intent, by=reading.by)
-            self._add(call, "agent", call.dialogue.reply(call.state, heard, reading))
+            # Words the recognition is not sure of are asked again: nothing is taken from them.
+            self._add(call, "agent", call.dialogue.reply(call.state, heard, reading) if sure else call.dialogue.not_understood(call.state))
+            if not call.state.recording:
+                call.heard.clear()
+            elif audio is not None:
+                call.heard[number] = audio
             self._store(call)
             return self._view(call, first)
 
@@ -213,8 +221,8 @@ class VoiceService:
             call.finished.set()
 
     def _record(self, call: _Call) -> None:
-        if not call.heard or call.state.result == "no_consent" or call.state.step == "consent" or self.speech.missing(call.config.language):
-            return  # nobody spoke, or nobody agreed to a recording
+        if not call.state.recording or call.state.result == "no_consent" or self.speech.missing(call.config.language):
+            return  # nobody agreed to a recording
         clips = []
         for turn in call.turns:
             if turn["who"] == "agent":
@@ -244,11 +252,11 @@ class VoiceService:
 
     def _write_crm(self, session: Session, call: _Call, note: str) -> dict[str, Any] | None:
         """In the same transaction as the end of the call. If the CRM refuses, the call itself is still stored."""
-        if call.state.result == HUNG_UP and call.state.step == "consent":
+        if call.state.result == HUNG_UP and call.state.step in BEFORE_THE_CALL:
             return None  # nothing was said yet
         try:
             with session.begin_nested():
-                entry = aftercall.write_crm(session, call.id, call.company_id, self.result(call.state), note).activity
+                entry = aftercall.write_crm(session, call.id, call.company_id, self.result(call.state), note)
         except GrowthOSError as exc:
             log.error("Call %d has no CRM entry: %s", call.id, exc)
             return {"error": exc.message}
@@ -280,7 +288,7 @@ class VoiceService:
     def result(state: CallState) -> dict[str, Any]:
         at = state.appointment if state.result == "booked" else None
         return {"who": RESULT, "result": state.result, "appointment_type": (state.kind or "tasting") if at else None,
-                "appointment_at": at.isoformat() if at else None, "people": state.people, "objections": list(state.objections)}
+                "appointment_at": at.isoformat() if at else None, "people": state.people, "reason": state.reason, "objections": list(state.objections), "recording": state.recording}
 
     def _store(self, call: _Call) -> None:
         ended = call.state.result
@@ -302,6 +310,6 @@ class VoiceService:
 
     def _view(self, call: _Call, first: int) -> dict[str, Any]:
         ended = call.state.result is not None
-        return {"id": call.id, "is_simulated": True, "step": call.state.step, "ended": ended,
+        return {"id": call.id, "is_simulated": True, "step": call.state.step, "ended": ended, "recording": call.state.recording,
                 "turns": [{k: t[k] for k in ("n", "who", "text")} for t in call.turns[first:]],
                 "result": self.result(call.state) if ended else None, "crm": call.crm}

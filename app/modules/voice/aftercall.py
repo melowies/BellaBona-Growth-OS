@@ -16,15 +16,20 @@ from sqlalchemy.orm import Session
 
 from app.ai.base import AIProvider, StructuredRequest
 from app.ai.errors import AIError
-from app.db.models import CrmStatus
-from app.modules.crm.service import StatusResult, record_status
+from app.db.models import CrmActivity, CrmStatus
+from app.modules.companies.service import get_company
+from app.modules.crm.service import record_status
 
 log = logging.getLogger(__name__)
 RATE = 22_050  # what both voices speak in
-PAUSE_SECONDS = 0.6
+PAUSE_SECONDS = 0.45
+LOUDNESS = 0.1  # both voices are brought to this level (about -20 dB)
+PEAK = 0.89  # and never above this, so nothing clips
 HUNG_UP = "hung_up"
+DECLINED_ACTIVITY = "voice_call_declined"  # no consent: noted, without a status, a next step or a task
+NOT_A_FIT_ACTIVITY = "voice_call_not_a_fit"  # too small or no company: noted the same way, never as a sales step
 STATUS = {
-    "booked": CrmStatus.APPOINTMENT_BOOKED, "callback": CrmStatus.CALLBACK, "refused": CrmStatus.NOT_INTERESTED, "no_consent": CrmStatus.NOT_INTERESTED,
+    "booked": CrmStatus.APPOINTMENT_BOOKED, "callback": CrmStatus.CALLBACK, "refused": CrmStatus.NOT_INTERESTED,
     "unclear": CrmStatus.CONTACTED, HUNG_UP: CrmStatus.CONTACTED,
 }
 NEXT_STEP = {"unclear": "Call again: the agent did not understand the prospect", HUNG_UP: "Decide whether to call again: the call ended early"}
@@ -37,14 +42,19 @@ def outcome_words(result: Mapping[str, Any]) -> str:
     if at := result.get("appointment_at"):
         when = datetime.fromisoformat(at)
         return f"Booked: {_KINDS[result['appointment_type']]} on {when:%A}, {when.day} {when:%B %Y}, {when:%H:%M}."
+    if result.get("result") == "unqualified":
+        why = "they said there is no company or office" if result.get("reason") == "no_company" else "too few people on site"
+        return f"Not a fit: {why}. Not qualified."
     return {
-        "callback": "They agreed to be contacted again later.", "refused": "They are not interested.", "no_consent": "They did not agree to the recording, so the call ended.",
+        "callback": "They agreed to be contacted again later.", "refused": "They are not interested.", "no_consent": "They did not agree to the call, so it ended.",
         "unclear": "The agent did not understand them and ended the call.",
     }.get(str(result.get("result")), "The call ended early, without a result.")
 
 
 def template_summary(result: Mapping[str, Any]) -> str:
     parts = [_OBJECTIONS[o] for o in result.get("objections") or []]
+    if result.get("recording") is False:
+        parts.append("They declined the recording.")
     if people := result.get("people"):
         parts.append(f"About {people} people are on site on a normal day.")
     return " ".join([*parts, outcome_words(result)])
@@ -91,12 +101,47 @@ def summary(turns: Sequence[Mapping[str, Any]], result: Mapping[str, Any], provi
     return f"{facts}\n\nFrom the conversation, written by the local AI: {more}" if more else facts
 
 
-def write_crm(session: Session, call_id: int, company_id: int, result: Mapping[str, Any], note: str) -> StatusResult:
-    """Always simulated. The same call is never written twice."""
+def write_crm(session: Session, call_id: int, company_id: int, result: Mapping[str, Any], note: str) -> CrmActivity:
+    """Always simulated. The same call is never written twice. A call that was not consented to changes no sales step."""
     outcome, at = str(result["result"]), result.get("appointment_at")
+    if outcome in ("no_consent", "unqualified"):
+        company = get_company(session, company_id)
+        kind, title = (DECLINED_ACTIVITY, "Practice call declined") if outcome == "no_consent" else (NOT_A_FIT_ACTIVITY, "Practice call: not a fit")
+        entry = CrmActivity(
+            company_id=company.id, campaign_id=company.campaign_id, activity_type=kind, title=title,
+            description=note, is_simulated=True, external_id=f"voice:{call_id}")
+        session.add(entry)
+        session.flush()
+        return entry
     return record_status(
         session, company_id, STATUS[outcome], is_simulated=True, note=note, next_step=NEXT_STEP.get(outcome),
-        appointment_type=result.get("appointment_type"), appointment_at=datetime.fromisoformat(at) if at else None, external_id=f"voice:{call_id}")
+        appointment_type=result.get("appointment_type"), appointment_at=datetime.fromisoformat(at) if at else None, external_id=f"voice:{call_id}").activity
+
+
+def _level(sound: Any, rate: int = RATE) -> Any:
+    """One sentence at the common loudness, with its silent ends shortened and no click where it starts or stops."""
+    import numpy as np
+
+    if not sound.size or float(np.abs(sound).max()) <= 0.01:
+        return sound
+    step = rate // 50
+    loud = np.array([float(np.sqrt(np.mean(sound[i:i + step] ** 2))) for i in range(0, len(sound), step)])
+    voiced = np.flatnonzero(loud > max(0.008, float(loud.max()) * 0.08))
+    if voiced.size:
+        sound = sound[max(0, voiced[0] - 6) * step:(voiced[-1] + 10) * step]
+        loud = loud[voiced]
+    gain = min(LOUDNESS / max(float(np.sqrt(np.mean(loud ** 2))), 1e-4), 12.0)
+    sound = sound * gain
+    peak = float(np.abs(sound).max())
+    if peak > PEAK:  # soften only what would clip, the rest keeps its loudness
+        over = np.abs(sound) > 0.6
+        sound = np.where(over, np.sign(sound) * (0.6 + (PEAK - 0.6) * np.tanh((np.abs(sound) - 0.6) / (PEAK - 0.6))), sound)
+    fade = min(int(rate * 0.012), len(sound) // 2)
+    if fade:
+        ramp = np.linspace(0.0, 1.0, fade)
+        sound[:fade] *= ramp
+        sound[-fade:] *= ramp[::-1]
+    return sound
 
 
 def save_recording(clips: Iterable[bytes], target: Path) -> None:
@@ -107,10 +152,7 @@ def save_recording(clips: Iterable[bytes], target: Path) -> None:
     pause = np.zeros(int(RATE * PAUSE_SECONDS), dtype=np.int16)
     parts = []
     for clip in clips:
-        sound = decode_audio(io.BytesIO(clip), sampling_rate=RATE)
-        peak = float(np.abs(sound).max()) if sound.size else 0.0
-        if peak > 0.01:  # a quiet microphone is raised to the level of the agent
-            sound = sound * min(0.85 / peak, 8.0)
+        sound = _level(np.array(decode_audio(io.BytesIO(clip), sampling_rate=RATE), dtype=np.float32))
         parts += [(np.clip(sound, -1, 1) * 32767).astype(np.int16), pause]
     target.parent.mkdir(parents=True, exist_ok=True)
     part = target.with_suffix(".part")

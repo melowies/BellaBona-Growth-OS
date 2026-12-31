@@ -1,12 +1,13 @@
 {% extends "base.html" %}
 {% import "_ui.html" as ui %}
 {% import "partials/creative_parts.html" as parts %}
-{% block head_extra %}<link rel="stylesheet" href="{{ asset('css/crm.css') }}"><link rel="stylesheet" href="{{ asset('css/creative.css') }}"><script src="{{ asset('js/creative.js') }}"></script>{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="{{ asset('css/crm.css') }}"><link rel="stylesheet" href="{{ asset('css/creative.css') }}"><script src="{{ asset('js/creative.js') }}"></script>{% if demo %}<script src="{{ asset('js/creative_draft.js') }}"></script>{% endif %}{% endblock %}
 {% block content %}
 {% macro link(b, f, s) %}/creative?batch={{ b|urlencode }}&amp;format={{ f }}&amp;show={{ s }}{% endmacro %}
 <div class="stack company-page crm-page creative-page">
   <div class="page-head"><div><h2>Creative Studio</h2><p>{% if demo %}Finished adverts for Meta and LinkedIn: pictures, carousels and short videos. Nothing is published.{% else %}Finished adverts for Meta and LinkedIn: pictures, carousels and short videos. Everything is made on this computer, and nothing is published.{% endif %}</p></div></div>
 
+  {% if demo %}{% include "partials/creative_draft.html" %}{% else %}
   <div class="settings-grid">
     <section class="card detail-card" aria-labelledby="sec-batch">
       <h2 id="sec-batch">New batch</h2>
@@ -36,6 +37,7 @@
       </form>
     </section>
   </div>
+  {% endif %}
 
   <div id="creative-live" class="stack"{% if work %} hx-get="{{ request_path }}" hx-select="#creative-live" hx-swap="outerHTML" hx-trigger="every 4s"{% endif %}>
     {% if work %}<section class="card detail-card creative-work" aria-label="Production" role="status">
@@ -61,9 +63,10 @@
 
     <section aria-labelledby="sec-gallery">
       <div class="section-head creative-head"><h2 id="sec-gallery">Library{% if total %} <span class="section-count">{{ total|number }}</span>{% endif %}</h2>
+        {% if total %}<p class="muted small">{{ ready }} <span>ready to use</span>, {{ rejected }} <span>rejected</span></p>{% endif %}
         {% if finished %}<div class="research-actions">
           <button type="button" class="btn" x-data="creativeAction('/sample-figures', {}, 'Sample figures entered. They are marked as sample figures.')" @click="run()" :disabled="busy">{{ ui.icon("sparkles", 16) }}<span>Fill in sample figures</span></button>
-          {% if export_batch %}<button type="button" class="btn" x-data="creativeAction('/export', { batch: '{{ export_batch }}' }, '{count} creatives exported to {folder}')" @click="run()" :disabled="busy">{{ ui.icon("download", 16) }}<span>Export this batch</span></button>{% endif %}
+          {% if export_batch and not demo %}<button type="button" class="btn" x-data="creativeAction('/export', { batch: '{{ export_batch }}' }, '{count} creatives exported to {folder}')" @click="run()" :disabled="busy">{{ ui.icon("download", 16) }}<span>Export this batch</span></button>{% endif %}
         </div>{% endif %}</div>
       {% if total %}
       <nav class="creative-filter" aria-label="Filter the library">
@@ -77,7 +80,7 @@
           <span class="muted">{{ _(c.angle) }}, {{ _(c.persona) }}</span>
           <span class="chips">{% if c.state == "done" %}<span class="badge{% if c.status == 'approved' %} badge-green{% elif c.status == 'rejected' %} badge-red{% endif %}">{{ _(c.decision) }}</span>{% if not c.passed %}<span class="badge badge-red">Check failed</span>{% endif %}{% else %}<span class="badge{% if c.state == 'failed' %} badge-red{% endif %}">{{ _(c.state_label) }}</span>{% endif %}<span class="badge">{{ _(c.format) }}</span><span class="badge">{{ c.language|upper }}</span></span></div>
       </li>{% else %}<li class="section-empty">No creative matches this filter.</li>{% endfor %}</ul>
-      {% else %}<p class="section-empty">No creatives yet. Start with a batch: it produces one after the other, and you can keep working.</p>{% endif %}
+      {% else %}{% if demo %}<p class="section-empty">This campaign has no saved adverts. The saved library belongs to another campaign: choose it in the workspace menu.</p>{% else %}<p class="section-empty">No creatives yet. Start with a batch: it produces one after the other, and you can keep working.</p>{% endif %}{% endif %}
     </section>
   </div>
 </div>

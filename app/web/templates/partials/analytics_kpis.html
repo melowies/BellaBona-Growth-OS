@@ -4,6 +4,7 @@
     <div><dt>Qualified leads</dt><dd>{{ f.qualified|count }}</dd></div>
     <div><dt>Budget, {{ eco.horizon_days }} days</dt><dd>{{ f.total|euro }}</dd></div>
   </dl>
+  {% if f.qualified %}<p class="small muted eco-basis"><span>Cost per lead divides the budget by the unrounded forecast:</span> {{ "%.2f"|format(f.qualified) }} <span>leads.</span> <span>At the target of {{ target }} leads the same budget would be</span> €{{ "{:,.2f}".format(f.total / target) }} <span>per lead.</span></p>{% endif %}
   {% if problems %}<span class="eco-blocked">Correct the marked entry to export</span>
   {% else %}<span class="eco-export"><a class="btn" href="/analytics/plan{{ query }}" target="_blank" rel="noopener">Print view</a><a class="btn btn-primary" href="/analytics/plan.pdf{{ query }}" download>One-page PDF</a></span>{% endif %}
 </section>

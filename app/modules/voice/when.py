@@ -33,7 +33,8 @@ _ORDINAL = re.compile(r"\b(" + "|".join(sorted(NUMBERS, key=len, reverse=True)) 
 _CLOCK = re.compile(r"\b(\d{1,2})(?:[:.](\d{2}))?\s*uhr(?:\s*(\d{1,2})\b)?|\b(\d{1,2}):(\d{2})\b", re.I)
 _HALF = re.compile(r"\bhalb\s+(\d{1,2})\b", re.I)
 _AT = re.compile(r"\b(?:um|gegen|ab)\s+(\d{1,2})\b(?!\s*(?:uhr|[.:]\d))", re.I)
-_DATE = re.compile(r"\b(\d{1,2})\.?\s*(?:(\d{1,2})\.|(" + "|".join(MONTHS) + r"))(?:\s*(\d{4}))?", re.I)
+# A date in figures needs the dot between day and month, or "um 11." at the end of a sentence would be the 1st of January.
+_DATE = re.compile(r"\b(\d{1,2})(?:\.\s*(\d{1,2})\.|\.?\s*(" + "|".join(MONTHS) + r"))(?:\s*(\d{4}))?", re.I)
 
 
 CHOICE = re.compile(r"\b(?:de[rnm]|das|die|beim)\s+(?:(erste|frühere)|(zweite|letzte|spätere))[rsnm]?\b(?!\s*(?:januar|februar|märz|april|mai|ju[nl]i|august|\w+ber))", re.I)

@@ -2,27 +2,44 @@
 # {dishes}, {price_min} and {price_max} come from there. Anything else is passed on to a colleague.
 language: de
 steps:
-  consent: "Guten Tag, hier spricht der digitale Assistent von Bella und Bona. Ich bin eine künstliche Intelligenz. Dieses Gespräch ist eine Simulation und wird aufgezeichnet. Ist das für Sie in Ordnung?"
-  lunch: "Bella und Bona liefert frische Mittagessen ins Büro. Ihre Mitarbeitenden bestellen einzeln, aus rund {dishes} Gerichten, und die Karte wechselt jede Woche. Wie ist das Mittagessen bei Ihnen heute geregelt?"
+  consent: "Guten Tag, ich bin der KI-Assistent von Bella und Bona. Das ist ein Übungsgespräch. Ist es in Ordnung, wenn wir fortfahren?"
+  lunch: "Wir liefern frische Mittagessen ins Büro, mit rund {dishes} Gerichten pro Woche. Wie ist das Mittagessen bei Ihnen heute geregelt?"
   people: "Wie viele Mitarbeitende sind an einem normalen Tag bei Ihnen vor Ort?"
+  rough: "Eine grobe Schätzung genügt: Sind es eher mehr oder weniger als {minimum} Personen?"
+  size: "Sie sagten, etwa {people} Personen. Im Moment suchen wir Büros ab {minimum} Personen vor Ort. Gibt es Tage oder Standorte, an denen es mehr sind?"
+  company: "Damit ich Sie richtig verstehe: Gibt es kein Unternehmen und kein Büro, für das das Mittagessen wäre?"
   offer: "Möchten Sie uns bei einer Verkostung kennenlernen, oder lieber in einer kurzen Online-Demo?"
   when: "Wann passt es Ihnen? Ich kann zum Beispiel {slot_1} oder {slot_2} vorschlagen."
   confirm: "Ich habe notiert: {appointment}. Ist das richtig?"
   callback: "Darf sich eine Kollegin später noch einmal bei Ihnen melden?"
 # The same question again, after an objection or a question.
 again:
-  consent: "Sind Sie mit der Aufzeichnung dieser Simulation einverstanden?"
-  lunch: "Wie ist das Mittagessen bei Ihnen heute geregelt?"
+  consent: "Sollen wir mit dem Übungsgespräch fortfahren? Ja oder Nein genügt."
+  lunch: "Wie läuft das Mittagessen bei Ihnen: Bringt jeder etwas mit, wird bestellt, oder gehen Sie raus?"
+  people: "Eine ungefähre Zahl reicht: Wie viele Personen sind an einem normalen Tag im Büro?"
+  size: "Wie viele Personen sind es an einem gut besuchten Tag?"
+  company: "Wäre das Mittagessen für ein Unternehmen oder Büro? Bitte sagen Sie Ja, es gibt keines, oder Nein, es gibt eines."
+  offer: "Was ist Ihnen lieber: eine Verkostung oder eine kurze Online-Demo?"
   when: "Welcher Tag und welche Uhrzeit passen Ihnen? Zum Beispiel {slot_1} oder {slot_2}."
 phrases:
-  thanks: "Vielen Dank."
-  thanks_people: "Danke, das hilft mir weiter."
+  start: "Schön."
+  ack: "Verstehe."
+  ack_own: "Verstehe, mittags bringt man sich also selbst etwas mit."
+  ack_order: "Verstehe, Sie lassen also schon liefern."
+  ack_out: "Verstehe, mittags geht es also nach draußen."
+  noted: "In Ordnung."
+  noted_yes: "Dann könnten genau diese Tage interessant sein."
+  noted_price: "Gut zu wissen."
+  thanks_people: "Rund {people} Personen, das passt gut."
   which_time: "Um wie viel Uhr passt es Ihnen am {day}?"
   which_day: "An welchem Tag passt es Ihnen um {time}?"
   bad_time: "Da kann ich leider keinen Termin anbieten. Möglich ist Montag bis Freitag außer an Feiertagen, zwischen {first_hour} und {last_hour} Uhr."
   unclear: "Das habe ich leider nicht verstanden."
   no_answer_known: "Das kann ich Ihnen nicht verlässlich sagen. Eine Kollegin klärt das gern mit Ihnen."
+  slots: "Ich kann {slot_1} oder {slot_2} anbieten."
+  not_recorded: "Kein Problem, ich zeichne nicht auf."
 close:
+  unqualified: "Dann passt unser Angebot im Moment leider nicht. Danke für Ihre Offenheit und auf Wiederhören."
   booked: "Wunderbar, {appointment} ist vorgemerkt. Vielen Dank für das Gespräch und auf Wiederhören."
   callback: "Gern, ich gebe das so weiter. Vielen Dank für das Gespräch und auf Wiederhören."
   refused: "Das respektiere ich. Vielen Dank für Ihre Zeit und auf Wiederhören."
@@ -30,8 +47,9 @@ close:
   unclear: "Ich verstehe Sie leider nicht gut genug. Ich beende das Gespräch hier. Vielen Dank und auf Wiederhören."
 # Prepared answers. Each one answers an objection or a question by itself, without the model.
 answers:
-  canteen: "Das verstehe ich. Wir möchten Ihre Kantine nicht ersetzen. Bella und Bona kann sie ergänzen: Jeder bestellt einzeln, aus rund {dishes} Gerichten, die jede Woche wechseln."
-  price: "Das verstehe ich. Ein Gericht kostet zwischen {price_min} und {price_max}. Ihr Unternehmen kann das Essen bezuschussen. Wie hoch der Zuschuss ist, entscheiden Sie."
+  canteen: "Wir könnten die Tage abdecken, an denen die Kantine geschlossen ist. Kommt das bei Ihnen vor?"
+  price: "Gerichte gibt es ab {price_min}. Ob Sie sie bezuschussen, entscheiden Sie. Welches Budget würde für Sie passen?"
+  price_range: "Ein Gericht kostet zwischen {price_min} und {price_max}. Ob Ihr Unternehmen bezuschusst, entscheidet es selbst."
   menu: "Es gibt rund {dishes} Gerichte zur Auswahl, und die Karte wechselt jede Woche."
   delivery: "Das Essen wird frisch ins Büro geliefert, in Mehrwegverpackungen."
   customers: "Bella und Bona beliefert mehr als 300 Unternehmen in München, Berlin und Nordrhein-Westfalen. Nürnberg kommt jetzt dazu."
@@ -49,17 +67,29 @@ booking:
   closed_days: ["01-01", "01-06", "05-01", "10-03", "11-01", "12-24", "12-25", "12-26", "12-31"]
 # What the prospect says, read by rules first. The first match wins. The model is only asked if no rule fits.
 rules:
-  refusal: '\bkein(?:erlei)? interesse\b|nicht interessiert|nicht mehr anrufen|nie wieder|rufen sie (?:uns|mich|hier)? ?(?:bitte )?nicht|lassen sie (?:uns|mich) in ruhe|leg\w* (?:jetzt )?auf\b|(?:möchte|will) (?:das|dieses) gespräch (?:jetzt )?beenden|brauchen wir nicht'
+  refusal: '\bkein(?:erlei)? interesse\b|nicht interessiert|nicht mehr anrufen|nie wieder|rufen sie (?:uns|mich|hier)? ?(?:bitte )?nicht|lassen sie (?:uns|mich) in ruhe|leg\w* (?:jetzt )?auf\b|beenden sie (?:bitte )?(?:den anruf|das gespräch)|bitte auflegen|(?:möchte|will) (?:das|dieses) gespräch (?:jetzt )?beenden|brauchen wir nicht'
   callback: 'später noch ?mal|zurückrufen|rückruf|ruf\w* sie (?:\w+ ){0,6}(?:wieder )?an\b|(?:gerade|jetzt) (?:keine|wenig) zeit|(?:gerade|jetzt) (?:schlecht|ungünstig)|melden sie sich'
   repeat: 'wiederhol|wie bitte|noch ?mal,? bitte|nicht verstanden|was haben sie gesagt'
   identity: '(?:sind|bist) (?:sie|du) (?:\w+ ){0,3}(?:mensch|roboter|maschine|computer|echt|ki)\b|spreche ich mit (?:einem|einer) (?:mensch|maschine|roboter|computer|ki)'
   price: 'zu teuer|teuer|zu viel geld|kein (?:budget|geld)|budget|was kostet|wie teuer|kosten\b|\bpreis|kostet'
   canteen: '(?<!keine )(?<!keine eigene )kantine|betriebsrestaurant|casino|eigene küche|eigenen koch'
 answer_words:
+  lunch: 'mitbring|bring\w*\b.*\bmit\b|kantine|casino|restaurant|bestell|liefer|koch|küche|essen\b|bäcker|imbiss|supermarkt|außer haus|\braus\b|draußen|gar nicht|nichts|selbst|selber|jeder|jede[rn]? für sich|unterschiedlich|gemischt|kühlschrank|cater|snack|brot|brotzeit|döner|pizza|salat|obst|automat|essensmarken|zuschuss|mittag(?!essen bei)|weiß (?:ich )?nicht'
+  ack_own: 'mitbring|bring\w*\b.*\bmit\b|selbst|selber'
+  ack_order: 'bestell|liefer|cater'
+  ack_out: '\braus\b|draußen|bäcker|imbiss|supermarkt|restaurant|außer haus'
+  dont_know: 'weiß (?:ich |es |das )?(?:gerade |leider )?nicht|keine ahnung|schwer zu sagen|nicht sicher|unsicher'
+  no_company: '\b(?:ich|wir) (?:habe|haben|hab) (?:gar )?(?:kein|keine|keinen) (?:unternehmen|firma|büro|betrieb|mitarbeiter|angestellten)|\bes gibt (?:gar )?(?:kein|keine|keins|keines)\b(?: (?:unternehmen|firma|büro))?|\b(?:ich bin|bin) (?:eine )?privatperson\b|\bkein (?:unternehmen|büro|firma)\b|\b(?:ich )?arbeite (?:allein|alleine|von zu ?hause)|\bich bin (?:arbeitslos|student\w*|schüler\w*|rentner\w*)\b'
+  more: '\bmehr\b|\büber \d|\bdrüber\b|\bdarüber\b'
+  fewer: '\bweniger\b|\bunter \d|\bdrunter\b|\bdarunter\b|\bnur\b'
   "yes": '\b(?:ja|jawohl|gern\w*|okay|ok|einverstanden|in ordnung|passt|genau|richtig|stimmt|klar|natürlich|sicher|klingt gut|perfekt|korrekt|kein problem)\b'
   "no": '\b(?:nein|nee|nicht|falsch|lieber nicht|kein\w*\b(?! problem))\b'
   tasting: 'verkost|probier|probe|kosten lassen|tasting'
   demo: '\bdemo\b|online|vorführ|videocall|präsentation'
+  availability: '\bwelche (?:termine?|zeiten|uhrzeit\w*|tage)\b|\bwann (?:hätten|haben|hast) (?:sie|du) (?:zeit|termine?|etwas frei|was frei)\b|\bwas (?:haben|hätten) sie (?:noch )?frei\b|\bwann (?:ginge|geht) es\b|\bwann wäre (?:ein termin|das möglich)\b'
+  no_recording: 'nicht (?:aufgenommen|aufgezeichnet|aufnehmen|aufzeichnen)|keine (?:aufnahme|aufzeichnung)|(?:aufnahme|aufzeichnung) (?:stoppen|beenden|abbrechen|aus\b)'
+  no_contact: '\bkein(?:erlei)? interesse\b|nicht interessiert|nicht mehr anrufen|nie wieder|rufen sie (?:uns|mich|hier)? ?(?:bitte )?nicht|in ruhe|brauchen wir nicht'
+  price_range: '\b(?:höchstens|maximal|teuerste\w*|preisspanne|bis zu)\b'
   question: '\?\s*$|^(?:was|wie|wer|wo|wann|warum|welche\w*|gibt es|haben sie|liefern sie|können sie|kann man|bieten sie|ist das|sind (?:sie|die))\b'
 ai:
   enabled: true

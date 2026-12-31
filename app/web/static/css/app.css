@@ -140,6 +140,7 @@ code { font: 12px var(--mono); background: var(--rose); padding: 1px 5px; border
 .stat-item dd { margin: 4px 0 0; font: 500 clamp(36px, 4vw, 52px)/1.05 var(--serif); letter-spacing: -.02em; color: var(--burgundy); font-variant-numeric: lining-nums tabular-nums; }
 .stat-item dd small { font-size: .55em; color: var(--text-2); letter-spacing: 0; }
 .stat-item dd.is-unavailable { color: var(--text-2); }
+.stat-item dd.stat-note { font: 400 13px/1.35 var(--font); letter-spacing: 0; color: var(--text-2); }
 
 .split { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(300px, 1fr); gap: clamp(32px, 5vw, 72px); padding-top: 40px; align-items: start; min-width: 0; }
 .pipeline { min-width: 0; }
@@ -782,3 +783,8 @@ td { padding: 14px 12px; } tbody tr:hover td { background: #FFF1F6; }
 @media (max-width: 720px) { .eco-kpis { gap: 8px; padding: 8px 0; } .eco-kpis dl { width: 100%; justify-content: space-between; gap: 12px; } .eco-kpis dt { font-size: 12px; } .eco-kpis dd { font-size: 22px; } .eco-page .card { padding: 18px; } .eco-value .input { height: 44px; font-size: 16px; } .eco-weeks { grid-template-columns: minmax(0, 1fr); } .eco-table { font-size: 13px; } .eco-table th { white-space: normal; } .eco-table .n { padding-left: 8px; } .eco-table td, .eco-table th { padding-right: 4px; } }
 /* Phones: the header has to fit 360 px with the menu button on screen. */
 @media (max-width: 440px) { .topbar-inner { padding: 0 14px; gap: 8px; } .topbar-tools { gap: 6px; } .brand-word { font-size: 24px; } .lang-switch a { min-width: 34px; padding: 0 6px; } .btn { max-width: 100%; white-space: normal; } }
+/* The smallest phones: the menu button must stay on the screen. */
+@media (max-width: 370px) { .topbar-inner { padding: 0 10px; gap: 4px; } .topbar-tools { gap: 2px; } .brand-word { font-size: 20px; } .brand-sub { font-size: 9px; } .lang-switch a { min-width: 30px; padding: 0 4px; } .topbar-tools .icon-link { padding: 0 4px; } .topbar .avatar { width: 34px; height: 34px; } .menu-toggle { width: 38px; height: 38px; } }
+/* Whatever is scrolled or tabbed into view stays clear of the fixed bar, so that a click does not land on the menu. */
+html { scroll-padding-top: calc(var(--topbar-h) + 16px); }
+.eco-basis { flex-basis: 100%; margin: 0; }

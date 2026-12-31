@@ -16,43 +16,116 @@
 <style>{{ css|safe }}
 .text { max-width: 46em; padding: 32px 20px 56px; margin: 0 auto; }
 .text h1 { font-size: 34px; margin: 0 0 8px; } .text h2 { font-size: 22px; margin: 28px 0 8px; }
+.text table { border-collapse: collapse; width: 100%; } .text th, .text td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+.text ul { padding-left: 20px; } .text li { margin: 6px 0; } .text p, .text li { overflow-wrap: anywhere; }
 .text hr { border: 0; border-top: 1px solid var(--line); margin: 48px 0; }
 </style>
 </head>
 <body>
 <div class="notice"><div class="wrap">Eigenständige Demo im Rahmen einer Bewerbungs-Fallstudie, keine offizielle Seite von Bella&amp;Bona. / Independent recruitment case study demo, not an official Bella&amp;Bona page.</div></div>
 <div class="text">
-<p><a href="./">← Zum Rechner</a> · <a href="#en">English</a></p>
+<p><a href="./">{% if c.demo_only %}← Zur Demo{% else %}← Zum Rechner{% endif %}</a> · <a href="#en">English</a></p>
 {{ imprint("Impressum", "Angaben nach § 18 Abs. 1 MStV.", "Eigenständige Demo im Rahmen einer Bewerbungs-Fallstudie, keine offizielle Seite von Bella&Bona.", ["Name", "Postanschrift", "E-Mail-Adresse"]) }}
 <hr>
-<h1>Datenschutzhinweise zum Rechner für Essenszuschüsse</h1>
-{% if c.demo_only %}<h2>1. Wer ist verantwortlich?</h2>
-<p>{{ need(c.controller_name, "Name") }}, {% if c.controller_address or c.established_in_germany %}{{ need(c.controller_address, "Postanschrift") }}, {% endif %}{{ need(c.controller_email, "E-Mail-Adresse") }}.<br>Diese Seite ist eine eigenständige Demo im Rahmen einer Bewerbungs-Fallstudie. Sie ist keine offizielle Seite von Bella&amp;Bona.</p>
-<h2>2. Nur erfundene Testdaten</h2>
-<p><strong>Bitte geben Sie keine echten Daten ein</strong>, weder über sich noch über andere. Die Berechnung läuft in Ihrem Browser. Wenn Sie das Formular absenden, werden der eingegebene Name, das Unternehmen, die E-Mail-Adresse, die Zahl der Mitarbeitenden, die Berechnung und der Zeitpunkt gespeichert. Angenommen werden nur E-Mail-Adressen bei example.com, example.org, example.net oder mit der Endung .test, .example, .invalid.</p>
-<p>Die Einträge liegen in einer Datenbank bei Cloudflare, die auf die Europäische Union beschränkt ist. Sie werden in ein Demo-CRM auf einem Computer der verantwortlichen Person übertragen, dort als Test mit einer Aufgabe gespeichert und danach bei Cloudflare gelöscht. Cloudflare kann gelöschte Datenbankstände noch bis zu 7 Tage lang wiederherstellen. Die Seite setzt keine Cookies, speichert nichts auf Ihrem Gerät, zählt keine Besuche und lädt nichts von anderen Anbietern. Es wird keine E-Mail verschickt.</p>
-<h2>3. Hosting</h2>
-<p>Die Seite läuft bei Cloudflare, Inc., 101 Townsend Street, San Francisco, CA 94107, USA. Cloudflare verarbeitet technisch notwendige Daten wie Ihre IP-Adresse, den Zeitpunkt und die aufgerufene Seite, um die Seite auszuliefern und zu schützen (berechtigtes Interesse, Art. 6 Abs. 1 Buchst. f DSGVO). Die Demo selbst speichert keine IP-Adresse. Dabei können Daten in die USA gelangen; Cloudflare ist nach dem EU-US Data Privacy Framework zertifiziert, und sein Vertrag zur Auftragsverarbeitung enthält die Standardvertragsklauseln der EU.</p>
-<h2>4. Speicherdauer und Rechte</h2>
-<p>Die Einträge werden nach der Übertragung bei Cloudflare gelöscht. Spätestens am {{ c.delete_by.strftime("%d.%m.%Y") }} werden alle Einträge gelöscht und das Formular geschlossen. Haben Sie doch echte Daten eingegeben, schreiben Sie uns, dann werden sie früher gelöscht. Sie haben das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung und Widerspruch und können sich bei einer Datenschutzbehörde beschweren. Kontakt: {{ need(c.controller_email, "E-Mail-Adresse") }}.</p>
-<p>Stand: {{ need(c.approved_on, "Datum der Freigabe") }}</p>
+{% if c.demo_only %}<h1>Datenschutzhinweise zur öffentlichen Demo</h1>
+<h2>1. Verantwortlich</h2>
+<p>{{ c.controller_name }}, {{ c.controller_address }}, {{ c.controller_email }}.<br>Diese Seite ist eine eigenständige Demo im Rahmen einer Bewerbungs-Fallstudie. Sie ist keine offizielle Seite von Bella&amp;Bona.</p>
+<h2>2. Bitte nur erfundene Angaben</h2>
+<p>Tragen Sie keine echten Daten über sich oder andere ein, auch nicht in Freitextfeldern, Gesprächen oder Aufnahmen. Das Rechnerformular nimmt nur E-Mail-Adressen bei example.com, example.org, example.net oder mit der Endung .test, .example, .invalid an. Es wird nichts versendet und niemand kontaktiert.</p>
+<h2>3. Wer die Seite betreibt und wo verarbeitet wird</h2>
+<ul>
+<li><strong>Cloudflare, Inc.</strong> (USA) nimmt jede Anfrage unter lunchbenefit.pages.dev entgegen und leitet sie weiter. Die Verarbeitung erfolgt in einem weltweiten Netz, in der Regel in Ihrer Nähe.</li>
+<li><strong>Render Services, Inc.</strong> (USA) betreibt den Anwendungsserver in der Region Frankfurt am Main.</li>
+<li><strong>Cloudflare D1</strong> speichert Ihre Änderungen in einer Datenbank, die auf die Europäische Union beschränkt ist.</li>
+</ul>
+<p>Dabei werden technisch notwendige Daten wie IP-Adresse, Zeitpunkt, aufgerufene Seite und Browserkennung verarbeitet. Daten können in die USA gelangen. Cloudflare und Render sind nach dem EU-US Data Privacy Framework zertifiziert; ihre Verträge zur Auftragsverarbeitung enthalten die Standardvertragsklauseln der EU.</p>
+<p>Die Anwendung schreibt keine IP-Adresse in eine Datenbank oder Protokolldatei. Zum Schutz vor Überlastung zählt sie Anfragen je IP-Adresse nur im Arbeitsspeicher; dieser wird spätestens beim Ruhezustand oder Neustart des Servers geleert. Cloudflare und Render führen eigene technische Protokolle nach ihren Bedingungen.</p>
+<p>Rechtsgrundlage ist das berechtigte Interesse, die Demo sicher bereitzustellen (Art. 6 Abs. 1 Buchst. f DSGVO).</p>
+<h2>4. Cookies, Browser-Speicher und getrennte Besucherdaten</h2>
+<table><thead><tr><th>Name</th><th>Zweck</th><th>Dauer</th></tr></thead><tbody><tr><td>bb_demo</td><td>zufällige Kennung, damit nur Sie Ihre Änderungen sehen</td><td>7 Tage</td></tr><tr><td>bb_lang</td><td>gewählte Sprache</td><td>1 Jahr</td></tr><tr><td>bb_campaign</td><td>gewählte Stadt</td><td>1 Jahr</td></tr></tbody></table>
+<p>Im Speicher Ihres Browsers bleiben außerdem Tabelleneinstellungen, kurzzeitig Ihre Auswahl auf der Seite und, wenn Sie die natürliche Stimme oder die Spracherkennung nutzen, deren Dateien im Zwischenspeicher. Es gibt kein Tracking, keine Werbung und keine Statistik-Cookies. Die Cookies sind für die von Ihnen gewünschten Funktionen erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG).</p>
+<p>Solange Sie nur lesen, sehen Sie denselben Ausgangsstand wie alle. Mit Ihrer ersten Änderung erhalten Sie eine eigene Kopie. In der Datenbank steht statt der Kennung nur deren Prüfsumme (SHA-256). Andere Besucher sehen Ihre Einträge nicht. Wer Ihr Cookie besitzt, hat Zugriff auf Ihre Kopie.</p>
+<h2>5. Sprache und Aufnahme</h2>
+<ul>
+<li><strong>Natürliche Stimme (voreingestellt):</strong> Thorsten (Deutsch) und Cori (Englisch) laufen in Ihrem Browser. Dafür lädt er einmalig etwa 80 MB von unserer Adresse und hält sie in seinem Zwischenspeicher; Sie können diesen jederzeit in den Browsereinstellungen leeren. Die Sätze des Agenten gehen an unseren Server, der sie in Lautschrift-Codes umrechnet und nicht gesondert speichert. An den Browser-Anbieter geht dabei nichts.</li>
+<li><strong>Browserstimme (wählbar):</strong> Ihr Browser liest den Agenten vor. Bei als „online“ gekennzeichneten Stimmen können die Sätze des Agenten (vorgegebene Texte und Terminzeiten, nicht Ihre Antworten) an den Anbieter des Browsers gehen, auch außerhalb der EU.</li>
+<li>Die Stimmenwahl wird nicht gespeichert.</li>
+<li><strong>Spracherkennung:</strong> Wenn Sie gesprochen antworten, wird Ihre Sprache in Ihrem Browser erkannt (Whisper). Der Ton verlässt Ihr Gerät nicht und geht weder an uns noch an den Browser-Anbieter. Dafür lädt Ihr Browser einmalig etwa 80 MB von unserer Adresse und hält sie in seinem Zwischenspeicher. Unsere Server erhalten nur den erkannten Text. Sie können das abschalten und tippen.</li>
+<li><strong>Aufnahme des Übungsgesprächs:</strong> nur mit Ihrer vorherigen Einwilligung (Art. 6 Abs. 1 Buchst. a DSGVO). Sie werden vor dem Gespräch in einem eigenen Dialog gefragt und können auch ohne Aufnahme sprechen; bei Zustimmung beginnt die Aufnahme mit dem ersten Satz des Agenten. Mit der natürlichen Stimme enthält die Aufnahme Ihr Mikrofon und den Agenten, auch mit Kopfhörern. Mit einer Browserstimme wird nur Ihr Mikrofon aufgenommen. Das Mikrofon erfasst auch andere Geräusche im Raum. Die Aufnahme entsteht und bleibt in Ihrem Browser und wird nicht hochgeladen. Sie können sie herunterladen oder verwerfen; beim Neuladen oder Schließen der Seite ist sie weg. Die Einwilligung können Sie jederzeit widerrufen, indem Sie das Gespräch beenden und die Aufnahme löschen. Sagen Sie im Gespräch, dass Sie nicht aufgenommen werden möchten, oder lehnen Sie das Gespräch ab, wird sie verworfen. Nehmen Sie keine anderen Personen ohne deren Zustimmung auf.</li>
+<li><strong>Gespeichert zum Übungsgespräch:</strong> in Ihrer eigenen Kopie der Gesprächstext (Ihre getippten oder erkannten Antworten), das Ergebnis, ob eine Aufnahme erlaubt wurde, und ein simulierter CRM-Eintrag.</li>
+</ul>
+<h2>6. Anzeigen, Anschreiben und Unternehmenssuche</h2>
+<ul>
+<li>Angaben aus dem Rechnerformular der Demo werden als Testeintrag in Ihrer eigenen Kopie gespeichert.</li>
+<li>Neue Anzeigen zeichnet Ihr Browser. Ihre Texte gehen zur Prüfung der Aussagen an den Server und werden dort nicht gespeichert.</li>
+<li>Neue Anschreiben entstehen auf dem Server aus Vorlagen, gespeicherten Unternehmensangaben und Ihren Texten. Sie werden in Ihrer eigenen Kopie gespeichert.</li>
+<li>Bei der Live-Suche fragt unser Server die öffentliche Overpass-Schnittstelle von OpenStreetMap ab. Übermittelt werden nur die Koordinaten der gewählten Stadt und der Suchradius, keine Angaben über Sie. Die Ergebnisse werden höchstens zehn Minuten im Arbeitsspeicher vorgehalten und nicht dauerhaft gespeichert.</li>
+<li>Wenn Sie die Seite „Entdecken" mit der Karte öffnen, lädt Ihr Browser Kartenbilder direkt von den Servern der OpenStreetMap Foundation, die dabei Ihre IP-Adresse erhält.</li>
+</ul>
+<h2>7. Speicherdauer</h2>
+<ul>
+<li>Ihre Änderungen: 7 Tage nach Ihrer letzten Änderung sind sie nicht mehr abrufbar. Gelöscht werden sie, sobald danach ein neuer Besucher etwas speichert, spätestens am 31.01.2027.</li>
+<li>„Meine Demo-Daten zurücksetzen" löscht sie sofort.</li>
+<li>Werden mehr als 500 Besucherkopien gespeichert, wird die am längsten unveränderte früher gelöscht.</li>
+<li>Cloudflare kann gelöschte Datenbankstände noch bis zu 7 Tage wiederherstellen.</li>
+<li>Einträge aus der früheren, eigenständigen Rechnerseite liegen in einer getrennten Cloudflare-Datenbank in der EU, werden in ein Demo-CRM auf einem Computer der verantwortlichen Person übertragen und dort als Test gespeichert; alle werden spätestens am 31.01.2027 gelöscht.</li>
+</ul>
+<h2>8. Ihre Rechte</h2>
+<p>Sie haben das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit und Widerspruch und können sich bei einer Datenschutzaufsichtsbehörde beschweren. Kontakt: {{ c.controller_email }}.</p>
+<p>Stand: {{ c.approved_on }}</p>
 <hr>
 <div lang="en" id="en">
 {{ imprint("Legal notice", "Information under § 18(1) of the German Interstate Media Treaty (MStV).", "Independent recruitment case study demo, not an official Bella&Bona page.", ["name", "postal address", "email address"]) }}
 <hr>
-<h1>Privacy notice for the meal subsidy calculator</h1>
-<h2>1. Who is responsible?</h2>
-<p>{{ need(c.controller_name, "name") }}, {% if c.controller_address or c.established_in_germany %}{{ need(c.controller_address, "postal address") }}, {% endif %}{{ need(c.controller_email, "email address") }}.<br>This page is an independent recruitment case study demo. It is not an official Bella&amp;Bona page.</p>
-<h2>2. Fictional test data only</h2>
-<p><strong>Please do not enter real data</strong>, neither about yourself nor about anyone else. The calculation runs in your browser. If you send the form, the name, company, email address and number of employees you typed, the calculation and the time are stored. Only email addresses at example.com, example.org, example.net or ending in .test, .example, .invalid are accepted.</p>
-<p>The entries are held in a database at Cloudflare that is restricted to the European Union. They are transferred to a demo CRM on a computer of the person responsible, stored there as a test with a task, and then deleted at Cloudflare. Cloudflare can still restore deleted database states for up to 7 days. The page sets no cookies, stores nothing on your device, counts no visits and loads nothing from other providers. No email is sent.</p>
-<h2>3. Hosting</h2>
-<p>The page runs at Cloudflare, Inc., 101 Townsend Street, San Francisco, CA 94107, USA. Cloudflare processes technically necessary data such as your IP address, the time and the page requested, to deliver and protect the page (legitimate interest, Art. 6(1)(f) GDPR). The demo itself stores no IP address. Data may reach the USA in the process; Cloudflare is certified under the EU-US Data Privacy Framework, and its data processing addendum contains the EU Standard Contractual Clauses.</p>
-<h2>4. Retention and your rights</h2>
-<p>Entries are deleted at Cloudflare after the transfer. By {{ c.delete_by.strftime("%d %B %Y") }} at the latest all entries are deleted and the form is closed. If you entered real data after all, write to us and they are deleted earlier. You have the right to access, correction, deletion, restriction and objection, and you can complain to a data protection authority. Contact: {{ need(c.controller_email, "email address") }}.</p>
-<p>Last updated: {{ need(c.approved_on, "date of approval") }}</p>
+<h1>Privacy notice for the public demo</h1>
+<h2>1. Controller</h2>
+<p>{{ c.controller_name }}, {{ c.controller_address }}, {{ c.controller_email }}.<br>This page is an independent recruitment case study demo. It is not an official Bella&amp;Bona page.</p>
+<h2>2. Invented details only</h2>
+<p>Do not enter real data about yourself or anyone else, including in text fields, calls or recordings. The calculator form accepts only email addresses at example.com, example.org, example.net or ending in .test, .example, .invalid. Nothing is sent and nobody is contacted.</p>
+<h2>3. Who runs the page and where data is processed</h2>
+<ul>
+<li><strong>Cloudflare, Inc.</strong> (USA) receives every request at lunchbenefit.pages.dev and passes it on. It processes on a worldwide network, usually near you.</li>
+<li><strong>Render Services, Inc.</strong> (USA) runs the application server in its Frankfurt region.</li>
+<li><strong>Cloudflare D1</strong> stores your changes in a database restricted to the European Union.</li>
+</ul>
+<p>Technically necessary data is processed, such as your IP address, the time, the page requested and your browser identifier. Data may reach the USA. Cloudflare and Render are certified under the EU-US Data Privacy Framework, and their data processing agreements contain the EU Standard Contractual Clauses.</p>
+<p>The application writes no IP address to a database or log file. To protect against overload it counts requests per IP address in working memory only, which is cleared at the latest when the server sleeps or restarts. Cloudflare and Render keep technical logs of their own under their terms.</p>
+<p>The legal basis is the legitimate interest in providing the demo securely (Art. 6(1)(f) GDPR).</p>
+<h2>4. Cookies, browser storage and separation of visitors</h2>
+<table><thead><tr><th>Name</th><th>Purpose</th><th>Lifetime</th></tr></thead><tbody><tr><td>bb_demo</td><td>random identifier so that only you see your changes</td><td>7 days</td></tr><tr><td>bb_lang</td><td>chosen language</td><td>1 year</td></tr><tr><td>bb_campaign</td><td>chosen city</td><td>1 year</td></tr></tbody></table>
+<p>Your browser also keeps table settings, briefly your selection on a page and, if you use the natural voice or speech recognition, their files in the cache. There is no tracking, advertising or statistics cookie. The cookies are necessary for the functions you ask for (§ 25(2) no. 2 TDDDG).</p>
+<p>While you only read, you see the same starting data as everyone. With your first change you get a copy of your own. The database holds only a hash (SHA-256) of your identifier. Other visitors do not see your entries. Anyone who has your cookie has access to your copy.</p>
+<h2>5. Speech and recording</h2>
+<ul>
+<li><strong>Natural voice (preselected):</strong> Thorsten (German) and Cori (English) run in your browser. For this it downloads about 80 MB once from our address and keeps it in its cache, which you can clear in the browser settings at any time. The agent's sentences go to our server, which turns them into sound codes and does not store them separately. Nothing goes to the browser maker.</li>
+<li><strong>Browser voice (optional):</strong> your browser reads the agent. With voices marked "online", the agent's sentences (fixed texts and appointment times, not your answers) may be sent to the browser maker, also outside the EU.</li>
+<li>Your voice choice is not stored.</li>
+<li><strong>Speech recognition:</strong> if you answer by speaking, your speech is recognised inside your browser (Whisper). The sound does not leave your device and goes neither to us nor to the browser maker. For this your browser downloads about 80 MB once from our address and keeps it in its cache. Our servers receive only the recognised text. You can switch this off and type instead.</li>
+<li><strong>Recording of the practice call:</strong> only with your prior consent (Art. 6(1)(a) GDPR). A dialog asks before the call, and you can also talk without recording; if you agree, the recording starts with the agent's first sentence. With the natural voice the recording holds your microphone and the agent, also with headphones. With a browser voice only your microphone is recorded. The microphone also picks up other sounds in the room. The recording is made and stays in your browser and is not uploaded. You can download or discard it; reloading or closing the page removes it. You can withdraw consent at any time by ending the call and deleting the recording. If you say during the call that you do not want to be recorded, or decline the call, it is discarded. Do not record other people without their agreement.</li>
+<li><strong>Stored about the practice call:</strong> in your own copy, the text of the call (your typed or recognised answers), the result, whether recording was allowed, and a simulated CRM entry.</li>
+</ul>
+<h2>6. Adverts, outreach and company search</h2>
+<ul>
+<li>What you enter in the demo's calculator form is stored as a test entry in your own copy.</li>
+<li>New adverts are drawn by your browser. Your texts go to the server to check their claims and are not stored there.</li>
+<li>New outreach drafts are written on the server from templates, saved company facts and your texts. They are stored in your own copy.</li>
+<li>For the live search our server queries the public Overpass interface of OpenStreetMap. Only the coordinates of the chosen city and the search radius are sent, nothing about you. The results are held in working memory for at most ten minutes and are not stored permanently.</li>
+<li>When you open the Discover page with its map, your browser loads map images directly from the servers of the OpenStreetMap Foundation, which receives your IP address.</li>
+</ul>
+<h2>7. Retention</h2>
+<ul>
+<li>Your changes: 7 days after your last change they can no longer be retrieved. They are deleted when a new visitor next saves something after that, and by 31 January 2027 at the latest.</li>
+<li>"Reset my demo data" deletes them at once.</li>
+<li>If more than 500 visitor copies are stored, the one unchanged longest is deleted earlier.</li>
+<li>Cloudflare can restore deleted database states for up to 7 days.</li>
+<li>Entries from the earlier calculator-only page are in a separate Cloudflare database in the EU, are transferred to a demo CRM on a computer of the controller and stored there as tests; all are deleted by 31 January 2027 at the latest.</li>
+</ul>
+<h2>8. Your rights</h2>
+<p>You have the right to access, rectification, erasure, restriction, data portability and objection, and you can complain to a data protection supervisory authority. Contact: {{ c.controller_email }}.</p>
+<p>Last updated: {{ c.approved_on }}</p>
 </div>
-{% else %}<h2>1. Wer ist verantwortlich?</h2>
+{% else %}<h1>Datenschutzhinweise zum Rechner für Essenszuschüsse</h1>
+<h2>1. Wer ist verantwortlich?</h2>
 <p>{{ need(c.controller_name, "Name") }}, {{ need(c.controller_address, "Postanschrift") }}, {{ need(c.controller_email, "E-Mail-Adresse") }}.<br>Diese Seite ist eine eigenständige Demo im Rahmen einer Bewerbungs-Fallstudie. Sie ist keine offizielle Seite von Bella&amp;Bona.</p>
 <h2>2. Den Rechner benutzen</h2>
 <p>Sie können rechnen, ohne etwas über sich anzugeben. Die Berechnung läuft in Ihrem Browser, Ihre Eingaben werden dabei nicht übertragen. Die Seite setzt keine Cookies, speichert nichts auf Ihrem Gerät, zählt keine Besuche und lädt nichts von anderen Anbietern, auch keine Schriftarten.</p>

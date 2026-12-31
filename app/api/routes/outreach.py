@@ -6,11 +6,15 @@ from datetime import date
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import Response
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
 
 from app.api.origin import require_own_origin
 from app.api.routes.research import Id
+from app.core.config_loader import config_for_settings
+from app.core.errors import NotFoundError
+from app.modules.creative.claims import claim_problems
+from app.modules.creative.config import load_creative_config, with_offer
 from app.modules.outreach.export import to_csv, to_markdown
 from app.modules.outreach.service import OutreachService, Space
 
@@ -34,6 +38,17 @@ class GenerateRequest(_Body):
     language: Annotated[str, Field(max_length=8)] | None = None  # without it the default of config/outreach.yaml
     use_ai: StrictBool = True
     replace: StrictBool = False  # confirms that approved or edited drafts are replaced
+
+
+class PersonaTexts(_Body):
+    intro: str = Field(default="", max_length=200)
+    value: str = Field(default="", max_length=240)
+    question: str = Field(default="", max_length=160)
+    short: str = Field(default="", max_length=160)
+
+
+class OwnGenerateRequest(GenerateRequest):
+    texts: PersonaTexts
 
 
 class VersionRequest(_Body):
@@ -70,6 +85,21 @@ def company(space: Space, company_id: Id, service: Outreach, persona: str | None
 @router.post("/companies/{company_id}/generate")
 def generate(space: Space, company_id: Id, body: GenerateRequest, service: Outreach) -> dict[str, Any]:
     return service.generate(space, company_id, body.persona, language=body.language, use_ai=body.use_ai, replace=body.replace)
+
+
+@router.post("/companies/{company_id}/generate-own")
+def generate_own(request: Request, space: Space, company_id: Id, body: OwnGenerateRequest, service: Outreach) -> Any:
+    """Public demo only: new drafts from persona texts the visitor wrote, with the same claim rules as adverts."""
+    if not getattr(request.app.state, "demo", False):
+        raise NotFoundError("This function exists only in the public demo")
+    texts = {key: value.strip() for key, value in body.texts.model_dump().items() if value.strip()}
+    settings = request.app.state.settings
+    rules = with_offer(load_creative_config(settings, "de" if (body.language or service.config.language) == "de" else "en"), config_for_settings(settings).offer)
+    problems = [p for text in texts.values() for p in claim_problems(text, rules)]
+    problems += ["contains a curly bracket" for text in texts.values() if "{" in text or "}" in text]
+    if problems:
+        return JSONResponse({"detail": "This text makes a claim an outreach message may not make.", "problems": problems}, status_code=422)
+    return service.generate(space, company_id, body.persona, language=body.language, use_ai=False, replace=body.replace, own_texts=texts)
 
 
 @router.post("/messages/{message_id}/regenerate")

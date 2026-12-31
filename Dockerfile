@@ -5,6 +5,9 @@ ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 DEMO_HOST=0.0.0.0 PORT=10000 MA
 WORKDIR /srv
 COPY requirements-demo.txt .
 RUN pip install --no-cache-dir -r requirements-demo.txt
+# The voices the visitor's browser speaks with: fetched here, checked by their SHA-256 sums, never kept in git.
+COPY scripts/demo_voices.py scripts/
+RUN python scripts/demo_voices.py /srv/data/demo-voices
 COPY app app
 COPY config config
 COPY deploy/seed deploy/seed

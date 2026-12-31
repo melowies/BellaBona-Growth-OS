@@ -20,7 +20,7 @@ from app.core.config_loader import AppConfig, config_for_settings
 from app.core.errors import ConflictError, GrowthOSError, InvalidRequestError, NotFoundError
 from app.db.base import utc_now
 from app.db.models import Company, DecisionMaker, HumanApproval, OutreachMessage, OutreachSequence
-from app.db.models.enums import ApprovalStatus, OutreachMessageStatus, OutreachSequenceStatus
+from app.db.models.enums import ApprovalStatus, OutreachMessageStatus, OutreachSequenceStatus, PipelineStage
 from app.modules.acceptance.service import approver
 from app.modules.companies.service import get_company
 from app.modules.outreach.config import OutreachConfig, Step, load_outreach_configs, offer_values
@@ -48,6 +48,13 @@ def _note(row: HumanApproval) -> Note:
 
 def _write_note(row: HumanApproval, note: Mapping[str, Any]) -> None:
     row.review_note = json.dumps(note, ensure_ascii=False)
+
+
+def _with_texts(config: OutreachConfig, persona: str, texts: Mapping[str, str] | None) -> OutreachConfig:
+    """The configuration with persona texts that a visitor of the public demo wrote for this one request."""
+    if not texts:
+        return config
+    return config.model_copy(update={"personas": {**config.personas, persona: config.personas[persona].model_copy(update=dict(texts))}})
 
 
 class OutreachService:
@@ -117,7 +124,8 @@ class OutreachService:
             raise InvalidRequestError(f"Unknown persona '{persona}'")
         return persona or suggested_persona(facts, self.config)
 
-    def generate(self, space: Space, company_id: int, persona: str | None = None, *, language: str | None = None, use_ai: bool = True, replace: bool = False) -> dict[str, Any]:
+    def generate(self, space: Space, company_id: int, persona: str | None = None, *, language: str | None = None, use_ai: bool = True, replace: bool = False,
+                 own_texts: Mapping[str, str] | None = None) -> dict[str, Any]:
         """Writes or replaces the email and the LinkedIn sequence of a company for one persona in one language. Other languages stay as they are."""
         sessions, config = self.sessions(space), self.language(language)
         with self._writing:
@@ -126,6 +134,7 @@ class OutreachService:
                 self._own_space(company, space)
                 facts = company_facts(session, company, config)
                 persona = self._persona(persona, facts)
+                config = _with_texts(config, persona, own_texts)
                 known = self._sequences(session, company_id, persona, config.language)
                 messages = [m for s in known.values() for m in s.messages]
                 kept = [m for m in messages if m.status == OutreachMessageStatus.APPROVED or _note(_version(m)).get("edited")]
@@ -157,7 +166,7 @@ class OutreachService:
                     if days != sorted(set(days)):
                         days = [d.step.day for d in mine]
                     for draft, day in zip(mine, days):
-                        self._store(session, sequence, old.get(draft.number), draft, facts, config, day=day, variant=variant, problem=problem)
+                        self._store(session, sequence, old.get(draft.number), draft, facts, config, day=day, variant=variant, problem=problem, own_texts=own_texts)
                 session.commit()
         return {"company_id": company_id, "persona": persona, "language": config.language, "messages": len(drafts), "by_ai": sum(d.by_ai for d in drafts), "ai_problem": problem}
 
@@ -170,6 +179,8 @@ class OutreachService:
                 config = self._of(message)
                 company, persona, only = message.sequence.company, message.sequence.persona_key, (message.channel, message.step_number)
                 facts, note = company_facts(session, company, config), _note(_version(message))
+                own_texts = note.get("own_texts")
+                config = _with_texts(config, persona, own_texts)
                 variant = int(note.get("variant", 0)) + 1
                 if message.step_number > len(config.channels[message.channel].steps):
                     raise ConflictError("The configuration has no such step any more. Write the sequences again")
@@ -179,12 +190,12 @@ class OutreachService:
                 message = self._message(session, message_id, version)
                 if {f.id for f in facts} != {f.id for f in company_facts(session, message.sequence.company, config)}:
                     raise ConflictError("The accepted facts changed while the draft was written. Try again")
-                self._store(session, message.sequence, message, drafts[0], facts, config, day=note["day"], variant=variant, problem=problem)
+                self._store(session, message.sequence, message, drafts[0], facts, config, day=note["day"], variant=variant, problem=problem, own_texts=own_texts)
                 session.commit()
         return {"message_id": message_id, "by_ai": drafts[0].by_ai, "ai_problem": problem}
 
     def _store(self, session: Session, sequence: OutreachSequence, message: OutreachMessage | None, draft: Draft, facts: Sequence[CompanyFact], config: OutreachConfig, *, day: int,
-               variant: int, problem: str | None) -> None:
+               variant: int, problem: str | None, own_texts: Mapping[str, str] | None = None) -> None:
         if message is None:
             message = OutreachMessage(sequence=sequence, step_number=draft.number, channel=draft.channel, body="", language=config.language, is_simulated=sequence.is_simulated)
             session.add(message)
@@ -192,7 +203,7 @@ class OutreachService:
         used = {i for s in draft.sentences for i in s["facts"]}
         self._new_version(session, message, {
             "purpose": draft.step.purpose, "label": draft.step.label, "day": day, "variant": variant, "sentences": draft.sentences, "facts": {f.id: f.as_dict() for f in facts if f.id in used},
-            "generator": "ai" if draft.by_ai else "template", "ai_problem": problem, "problems": draft.problems, "texts_version": config.version}, "Written again")
+            "generator": "ai" if draft.by_ai else "template", "ai_problem": problem, "problems": draft.problems, "texts_version": config.version} | ({"own_texts": dict(own_texts)} if own_texts else {}), "Written again")
 
     def _new_version(self, session: Session, message: OutreachMessage, note: Note, reason: str) -> None:
         for row in message.approvals:
@@ -232,7 +243,7 @@ class OutreachService:
             sentences = [s for s in (*sentences, _by_person(rest)) if s]
             used = {i for s in sentences for i in s["facts"]}
             message.subject, message.body, message.status = subject, body, OutreachMessageStatus.PENDING_APPROVAL
-            self._new_version(session, message, {k: note[k] for k in ("purpose", "label", "day", "variant", "generator", "texts_version")} | {
+            self._new_version(session, message, {k: note[k] for k in ("purpose", "label", "day", "variant", "generator", "texts_version", "own_texts") if k in note} | {
                 "sentences": sentences, "facts": {k: v for k, v in note["facts"].items() if k in used}, "edited": approver(), "problems": [], "ai_problem": None}, "Edited")
             session.commit()
         return {"message_id": message_id, "changed": True}
@@ -313,6 +324,7 @@ class OutreachService:
         return {
             "id": message.id, "version": row.id, "step": message.step_number, "channel": message.channel, "label": note["label"], "purpose": note["purpose"], "day": note["day"],
             "subject": message.subject, "body": message.body, "status": status, "limit": step.max_chars, "generator": note["generator"], "edited": note.get("edited"),
+            "own_texts": bool(note.get("own_texts")), "written_at": note.get("written_at"),
             "sentences": [s | {"marks": [order.index(i) + 1 for i in s["facts"] if i in order]} for s in note["sentences"]],
             "facts": [note["facts"][i] | {"mark": n, "gone": note["facts"][i]["shown"] in gone} for n, i in enumerate(order, start=1)], "withdrawn": gone,
             "problems": note.get("problems") or [], "ai_problem": note.get("ai_problem"), "by": row.reviewed_by, "at": row.decided_at, "reason": note.get("reason"),
@@ -372,18 +384,21 @@ class OutreachService:
             more = set(messages) | ({extra} if extra else set())
             ids = list(dict.fromkeys([*ranks, *simulated, *sorted(more)]))
             rows = {c.id: c for c in session.scalars(select(Company).where(Company.id.in_(ids)))}
-            out = []
+            out, accepted = [], 0
             for i in ids:
                 company = rows.get(i)
                 if company is None or company.is_simulated != (space == "simulation"):
                     continue
                 facts = {code: company_facts(session, company, config) for code, config in self.configs.items()}
                 mine = [m for m in messages.get(i, []) if language in (None, m.language)]
-                out.append({"id": i, "name": company.name, "city": company.city, "simulated": company.is_simulated, "rank": ranks[i]["rank"] if i in ranks else None,
+                specific = sum(f.kind not in ("location", "decision_maker") for f in facts[self.config.language])
+                if i in ranks and company.pipeline_stage not in (PipelineStage.DISCOVERED, PipelineStage.ENRICHED):
+                    accepted += 1
+                out.append({"specific": specific, "id": i, "name": company.name, "city": company.city, "simulated": company.is_simulated, "rank": ranks[i]["rank"] if i in ranks else None,
                             "fit": None if space == "simulation" else ranks[i]["state_label"] if i in ranks else NOT_TOP,
                             "facts": len(facts[self.config.language]), "messages": len(mine), "languages": sorted({m.language for m in messages.get(i, [])}),
                             "approved": sum(m.status == OutreachMessageStatus.APPROVED and not self._withdrawn(session, company, _version(m), facts.get(m.language)) for m in mine)})
-        return {"companies": out, "top": len(ranks), "problem": problem}
+        return {"companies": out, "top": len(ranks), "accepted": accepted, "problem": problem}
 
     def exportable(self, space: Space, company_id: int | None = None) -> list[dict[str, Any]]:
         """Every draft of one list with the company it belongs to, in the order of the page."""

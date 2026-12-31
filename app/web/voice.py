@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_db, get_settings_dep
 from app.api.origin import require_own_origin
 from app.api.routes.voice import Voice
+from app.core.config_loader import config_for_settings
 from app.core.errors import NotFoundError
 from app.db.models import Company, VoiceCallSession
 from app.modules.crm.service import APPOINTMENT_LABELS, STATUS_LABELS, find_companies
@@ -24,7 +25,7 @@ from app.web.routes import render
 router = APIRouter(include_in_schema=False, dependencies=[Depends(require_own_origin)])
 RESULTS = {
     "booked": "Appointment booked", "callback": "Callback agreed", "refused": "Not interested", "no_consent": "No consent, ended at once",
-    "unclear": "Ended, not understood", "hung_up": "Call ended early",
+    "unqualified": "Not a fit, not qualified", "unclear": "Ended, not understood", "hung_up": "Call ended early",
 }
 
 
@@ -49,6 +50,8 @@ def voice_page(
     chosen = session.get(Company, company) if company else None
     if company and chosen is None:
         raise NotFoundError(f"Company {company} not found")
+    history = chosen.campaign_id if chosen else number  # a call with another city's company is listed where it was made
     return render(
         request, settings, "voice.html", "voice", "Voice Agent", campaign=campaign, chosen=chosen, q=q.strip(), results=RESULTS, statuses=STATUS_LABELS,
-        found=find_companies(session, number, q), languages=LANGUAGES, problems={k: voice.speech.missing(k) for k in LANGUAGES}, calls=[_past(c) for c in voice.recent(number)])
+        found=find_companies(session, number, q), languages=LANGUAGES,
+        price={k: f"€{float(v):.2f}" for k, v in (("price_min", config_for_settings(settings).offer.meal_price_min_eur), ("price_max", config_for_settings(settings).offer.meal_price_max_eur))}, problems={k: voice.speech.missing(k) for k in LANGUAGES}, calls=[_past(c) for c in voice.recent(history)])

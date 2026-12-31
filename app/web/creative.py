@@ -29,7 +29,7 @@ AppSettings = Annotated[Settings, Depends(get_settings_dep)]
 Config = Annotated[AppConfig, Depends(get_config_dep)]
 STATES = {QUEUED: "Waiting", "copy": "Writing the text", "render": "Rendering", DONE: "Finished", FAILED: "Failed"}
 DECISIONS = {CreativeAssetStatus.IN_REVIEW: "Open", CreativeAssetStatus.APPROVED: "Approved", CreativeAssetStatus.REJECTED: "Rejected"}
-SHOW = {"": "All", "open": "To review", "approved": "Approved", "rejected": "Rejected", "failed": "Failed"}
+SHOW = {"": "Ready to use", "all": "All", "open": "To review", "approved": "Approved", "rejected": "Rejected", "failed": "Failed"}
 TEST_FIELDS = (("angle_key", "Angle"), ("hook_key", "Hook"), ("format_key", "Format"), ("persona_key", "Persona"))
 
 
@@ -57,6 +57,8 @@ def _entry(asset: CreativeAsset, labels: dict[str, dict[str, str]]) -> dict[str,
 def _shown(asset: CreativeAsset, show: str) -> bool:
     if show == "failed":
         return asset.render_state == FAILED or asset.check_status == "rejected"
+    if not show:  # what can be handed over: rejected and failed work is one click away
+        return asset.status is not CreativeAssetStatus.REJECTED and asset.render_state != FAILED and asset.check_status != "rejected"
     wanted = {"open": CreativeAssetStatus.IN_REVIEW, "approved": CreativeAssetStatus.APPROVED, "rejected": CreativeAssetStatus.REJECTED}.get(show)
     return wanted is None or asset.status is wanted
 
@@ -98,7 +100,7 @@ def creative_page(request: Request, session: Db, settings: AppSettings, app_conf
         batch=batch, format_key=format, show=show, content_language=campaign.content_language if campaign else "de",
         work={"left": len(open_work), "done": sum(a.render_state == DONE for a in group), "all": len(group), "now": _entry(now, labels) if now else None}
         if open_work else None,
-        finished=states[DONE], results=_results(everything, config, labels),
+        finished=states[DONE], ready=sum(_shown(a, "") for a in everything), rejected=sum(_shown(a, "rejected") for a in everything), results=_results(everything, config, labels),
         export_batch=batch or (batches[0] if batches else ""),
     )
 

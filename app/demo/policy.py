@@ -29,12 +29,20 @@ _CHANGE = {
         r"/context/content-language", rf"/discovery/companies/{_ID}/(restore|industry)",
         rf"{_API}/discovery/companies/{_ID}/(restore|industry)",
         rf"{_API}/research/companies/{_ID}/(facts/[^/]{{1,200}}/(accept|reject)|decisions(/{_ID}/undo)?)",
-        rf"{_API}/outreach/(real|simulation)/(companies/{_ID}/generate|messages/{_ID}/(regenerate|edit|approve|reject)|sequences/{_ID}/timing)",
+        rf"{_API}/outreach/(real|simulation)/(companies/{_ID}/generate(-own)?|messages/{_ID}/(regenerate|edit|approve|reject)|sequences/{_ID}/timing)",
         rf"{_API}/voice/calls(/{_ID}/(turns|end))?", rf"{_API}/crm/(companies/{_ID}/status|tasks/{_ID})",
         rf"{_API}/creative/(assets/{_ID}/(decision|figures)|sample-figures)", rf"{_API}/calculator/enquiries",
     ),
     "DELETE": _any(rf"/discovery/companies/{_ID}/industry", rf"{_API}/discovery/companies/{_ID}/industry"),
 }
+
+
+# Requests that send a brief and get an answer without changing anything: they need no copy of the data.
+_ASK = _any(r"/creative-draft", r"/discovery-live", r"/voice-sounds")
+
+
+def changes_nothing(method: str, path: str) -> bool:
+    return method == "POST" and _ASK.fullmatch(path) is not None
 
 
 def is_read(method: str) -> bool:
@@ -44,5 +52,7 @@ def is_read(method: str) -> bool:
 def allowed(method: str, path: str) -> bool:
     if is_read(method):
         return path.startswith("/static/") or _READ.fullmatch(path) is not None
+    if changes_nothing(method, path):
+        return True
     pattern = _CHANGE.get(method)
     return pattern is not None and pattern.fullmatch(path) is not None

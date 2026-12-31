@@ -7,6 +7,7 @@ computed honestly (for example cost per qualified lead with zero qualified leads
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
 
 from sqlalchemy import func, or_, select
@@ -371,8 +372,19 @@ def _campaign_cost(session: Session, campaign_id: int | None) -> dict[str, float
     return costs
 
 
+def _awaiting_review(session: Session, campaign_id: int | None, matched: Sequence[int]) -> int:
+    """Matches found by research whose company record has not reached ICP matched yet."""
+    if not matched:
+        return 0
+    before_match = (PipelineStage.DISCOVERED, PipelineStage.ENRICHED)
+    return int(session.scalar(select(func.count()).select_from(Company).where(
+        Company.id.in_(matched), Company.campaign_id == campaign_id, NOT_EXCLUDED,
+        Company.is_simulated.is_(False), Company.pipeline_stage.in_(before_match))) or 0)
+
+
 def build_dashboard(
-    session: Session, config: AppConfig, campaign_id: int | None = None, *, top_limit: int = 25, activity_limit: int = 12
+    session: Session, config: AppConfig, campaign_id: int | None = None, *, research_matches: Sequence[int] = (),
+    top_limit: int = 25, activity_limit: int = 12,
 ) -> dict[str, Any]:
     summary = build_summary(session, campaign_id)
     campaign = summary["campaign"]
@@ -420,6 +432,7 @@ def build_dashboard(
         "campaign": campaign,
         "remaining_leads": remaining,
         "kpis": kpis,
+        "research_waiting": _awaiting_review(session, scope_id, research_matches),
         "funnel": funnel,
         "evidence_quality": _evidence_quality(session, scope_id),
         "top_companies": _top_companies(

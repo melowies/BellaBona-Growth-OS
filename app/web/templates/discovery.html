@@ -7,7 +7,7 @@
 <script src="{{ asset('vendor/leaflet/leaflet.js') }}"></script>
 <script src="{{ asset('vendor/leaflet/leaflet.markercluster.js') }}"></script>
 <script src="{{ asset('js/discover-table.js') }}"></script>
-<script src="{{ asset('js/discover.js') }}"></script>
+<script src="{{ asset('js/discover.js') }}"></script>{% if demo %}<script src="{{ asset('js/discover_live.js') }}"></script>{% endif %}
 {% endblock %}
 {% set columns = [("company", "Company", "name"), ("industry", "Industry", "industry"), ("location", "Location", "city"), ("distance", "Distance", "distance"),
   ("employees", "Employees", "employees"), ("status", "Status", ""), ("verification", "Verification", ""), ("completeness", "Data", "completeness"),
@@ -59,9 +59,11 @@
 
   <!-- Header -->
   <div class="d-head">
-    <h1 class="d-title">Discover <em>companies</em></h1>
+    <h1 class="d-title">{% if ui_language() == "de" %}{{ "Unternehmen" }} <em>{{ "entdecken" }}</em>{% else %}Discover <em>companies</em>{% endif %}</h1>
     <button type="button" class="d-link" @click="openHistory()" aria-haspopup="dialog">{{ ui.icon("history", 18) }}<span>Run history</span></button>
   </div>
+
+  {% if demo %}{% include "partials/discovery_live.html" %}{% endif %}
 
   <!-- Search criteria -->
   <form class="d-filters" @submit.prevent="primaryAction()" aria-label="Search criteria">
@@ -69,7 +71,7 @@
       <label for="f-city">City</label>
       <div class="d-select-wrap">
         <select id="f-city" class="select" x-model="cityKey" @change="onCityChange($event)" :disabled="busy">
-          <template x-for="c in cities" :key="c.key"><option :value="c.key" :selected="c.key === cityKey" x-text="c.name"></option></template>
+          <template x-for="c in cities" :key="c.key"><option :value="c.key" :selected="c.key === cityKey" x-text="tr(c.name)"></option></template>
           <option value="__other__">Other city…</option>
         </select>
       </div>
@@ -116,14 +118,14 @@
         <p class="d-hint">Companies below the minimum size or outside the selected industries are kept for audit but hidden by default.</p>
       </div>
     </div>
-    <div class="d-field d-field-btn">
+    {% if not demo %}<div class="d-field d-field-btn">
       <label class="visually-hidden">Search</label>
       <button type="submit" class="btn-pill d-start" :class="{ 'is-running': runActive }" :disabled="starting || (run && run.status === 'pausing') || (run && run.status === 'cancelling')">
         <span x-show="!runActive || (run && run.status==='paused')">{{ ui.icon("search", 18) }}</span>
         <span x-show="runActive && run.status!=='paused'" x-cloak>{{ ui.icon("pause", 18) }}</span>
         <span x-text="primaryLabel()"></span>
       </button>
-    </div>
+    </div>{% endif %}
   </form>
   <p class="d-form-error" role="alert" x-show="formError" x-text="formError" x-cloak></p>
 

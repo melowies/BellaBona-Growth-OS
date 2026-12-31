@@ -4,4 +4,5 @@
 !app
 !config
 !deploy/seed
+!scripts/demo_voices.py
 **/__pycache__

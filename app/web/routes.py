@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import logging
+
 import platform
 from pathlib import Path
 from typing import Any, Literal
@@ -74,6 +76,7 @@ def _format_datetime(value: Any) -> str:
 
 templates.env.filters["dt"] = _format_datetime
 
+logger = logging.getLogger(__name__)
 router = APIRouter(include_in_schema=False)
 
 
@@ -168,6 +171,15 @@ def switch_content_language(body: ContentLanguage, request: Request, session: Se
     return {"language": campaign.content_language}
 
 
+def _research_matches(request: Request) -> list[int]:
+    """Overview stays usable when the research database does not."""
+    try:
+        return request.app.state.research.matched_companies()
+    except Exception:
+        logger.warning("Research matches are not shown on Overview", exc_info=True)
+        return []
+
+
 @router.get("/", response_class=HTMLResponse)
 def overview(
     request: Request,
@@ -176,7 +188,7 @@ def overview(
     config: AppConfig = Depends(get_config_dep),
 ) -> HTMLResponse:
     campaign = resolve_campaign(request, session)
-    data = build_dashboard(session, config, campaign.id if campaign else None)
+    data = build_dashboard(session, config, campaign.id if campaign else None, research_matches=_research_matches(request))
     return render(request, settings, "overview.html", "overview", "Overview", d=data, summary=data["summary"],
                   verification_labels=VERIFICATION_LABELS)
 
@@ -189,7 +201,7 @@ def overview_partial(
     config: AppConfig = Depends(get_config_dep),
 ) -> HTMLResponse:
     campaign = resolve_campaign(request, session)
-    data = build_dashboard(session, config, campaign.id if campaign else None)
+    data = build_dashboard(session, config, campaign.id if campaign else None, research_matches=_research_matches(request))
     return render(
         request, settings, "partials/overview_content.html", "overview", "Overview", d=data, summary=data["summary"],
         verification_labels=VERIFICATION_LABELS,
@@ -313,7 +325,7 @@ def discovery_page(
         "industry_groups": [g.model_dump() for g in manager.cfg.industry_groups],
         "labels": {"status": STATUS_LABELS, "verification": VERIFICATION_LABELS, "completeness": COMPLETENESS_LABELS},
     }
-    return render(request, settings, "discovery.html", "discovery", "Discover", boot=boot, page_sizes=PAGE_SIZES)
+    return render(request, settings, "discovery.html", "discovery", "Discover", boot=boot, page_sizes=PAGE_SIZES, live_cities=config.cities.cities)
 
 
 def _industry_options(request: Request, config: AppConfig) -> list[tuple[str, str]]:

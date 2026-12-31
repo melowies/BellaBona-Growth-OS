@@ -29,7 +29,7 @@ from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse, Response
 
 from app import i18n
-from app.demo import policy, state
+from app.demo import policy, state, voices
 from app.demo.store import D1Store, FileStore, Store, StoreError, StoreFull
 from app.main import create_app
 from app.settings import PROJECT_ROOT, Settings
@@ -42,6 +42,7 @@ INNER_HOST = "127.0.0.1"
 MAX_BODY = 64 * 1024
 MAX_APPS = int(os.environ.get("DEMO_MAX_APPS") or 4)
 CHANGES_PER_MINUTE, REQUESTS_PER_MINUTE, CHANGES_PER_MINUTE_TOTAL = 40, 400, 300
+VOICE_FILES_PER_MINUTE = 60
 # Domains that can never belong to anybody, so no real address is collected.
 RESERVED_MAIL = re.compile(r"@(?:[a-z0-9-]+\.)*(?:example\.(?:com|org|net)|[a-z0-9-]+\.(?:test|example|invalid))$", re.IGNORECASE)
 CALCULATOR_NOTICE = (
@@ -192,6 +193,8 @@ class Demo:
         # The first is set by the entry proxy: the host has a proxy of its own, which overwrites the others.
         client = (request.headers.get("x-demo-client") or request.headers.get("cf-connecting-ip") or request.headers.get("x-forwarded-for", "").split(",")[0].strip()
                   or (request.client.host if request.client else ""))
+        if path.startswith("/voices/") and policy.is_read(method):
+            return self._voice_file(path.removeprefix("/voices/"), client)
         change = not policy.is_read(method)
         if self._too_many(f"all:{client}", REQUESTS_PER_MINUTE) or (change and (
                 self._too_many(f"change:{client}", CHANGES_PER_MINUTE) or self._too_many("change", CHANGES_PER_MINUTE_TOTAL))):
@@ -213,6 +216,15 @@ class Demo:
             response.set_cookie(COOKIE, sid_cookie, max_age=7 * 24 * 3600, httponly=True, samesite="lax", secure=secure)
         return response
 
+    def _voice_file(self, name: str, client: str) -> Response:
+        """A voice model or the runtime for it. Large and unchanging: the browser keeps it, and downloads are limited."""
+        kind, file = voices.FILES.get(name), voices.FOLDER / name
+        if kind is None or not file.is_file():
+            return _refuse(404, NOT_HERE)
+        if self._too_many(f"voices:{client}", VOICE_FILES_PER_MINUTE):
+            return _refuse(429, "Too many requests. Wait a minute and try again.")
+        return FileResponse(file, media_type=kind, headers={"Cache-Control": "public, max-age=31536000, immutable"})
+
     async def _answer(self, request: Request, sid: str, method: str, path: str) -> Response:
         if path == "/demo/reset" and method == "POST":
             return await self._reset(sid)
@@ -229,7 +241,7 @@ class Demo:
         if path == "/api/v1/calculator/enquiries" and not _reserved_mail(body):
             return _refuse(422, "Public demo: use an invented address such as name@example.com. Real addresses are not accepted.")
 
-        change = not policy.is_read(method)
+        change = not policy.is_read(method) and not policy.changes_nothing(method, path)
         try:
             space = await self._space_for(sid, change=change)
         except StoreError as exc:

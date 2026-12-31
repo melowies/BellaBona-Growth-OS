@@ -1,0 +1,17 @@
+# Who is responsible for the public calculator. Everything here is shown to every visitor in the privacy notice.
+# While a value is empty, the page can be previewed but scripts/build_public_calculator.py --publish refuses.
+# established_in_germany: true or false. Telemedia of a provider established in Germany that are not purely personal
+# must name the provider and a postal address (§ 18 Abs. 1 with § 1 Abs. 7 MStV). Not set: publishing is refused.
+established_in_germany: true
+# demo_only: the published form asks for fictitious test data and accepts reserved email domains (example.com, .test) only.
+# Keep DEMO_ONLY in cloudflare/wrangler.toml the same.
+demo_only: true
+controller_name: "Selin YOZKYOK"
+controller_address: "10999 Berlin"          # postal address, one line
+controller_email: "selinyozkyok@gmail.com"
+reading_country_de: ""          # where enquiries are read, for example "der Türkei"
+reading_country_en: ""          # for example "Türkiye"
+reading_outside_eu: true        # adds the sentences on transfer outside the EU to the notice and the consent
+capture_approved_on: ""         # only for demo_only: false. Date of the explicit yes to collecting real names and emails
+delete_by: 2027-01-31           # keep ACCEPT_UNTIL in cloudflare/wrangler.toml the same
+approved_on: "2026-12-31"                 # date on which the person responsible approved the notice, for example 2026-12-31

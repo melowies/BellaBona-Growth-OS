@@ -6,6 +6,7 @@ A clear refusal ends the call at once, wherever it comes.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 
@@ -13,6 +14,11 @@ from app.modules.voice import when, when_en
 from app.modules.voice.config import INTENTS, OBJECTIONS, VoiceConfig
 
 MAX_UNCLEAR = 3
+BEFORE_THE_CALL = ("consent",)  # nothing about sales has been said yet
+_MIXED = re.compile(r"\b(?:ja|yes|yeah)\b.*\b(?:nein|nee|no|nope)\b(?! problem| worries| objection)", re.IGNORECASE | re.DOTALL)
+_SENTENCE = re.compile(r"(?<=[.!?])\s+")
+_NEVER = re.compile(r"\b(?:never|not|nie|niemals|nicht)\b|\bno more\b", re.IGNORECASE)
+_PEOPLE_WORDS = re.compile(r"people|employees|staff|colleagues|persons|leute|mitarbeit|personen|beschäftigte|kolleg", re.IGNORECASE)
 READERS = {"de": when, "en": when_en}  # who reads and says days, times and numbers
 
 
@@ -36,7 +42,12 @@ class CallState:
     people: int | None = None
     objections: list[str] = field(default_factory=list)
     unclear: int = 0
-    result: str | None = None  # booked, callback, refused, no_consent, unclear
+    result: str | None = None  # booked, callback, refused, no_consent, unqualified, unclear
+    reason: str | None = None  # why unqualified: size or no_company
+    large: bool = False  # said to be above the minimum, without a number
+    resume: str | None = None  # the step to go back to after a check
+    recording: bool = False  # agreed before the call; the prospect can withdraw it
+    follow_up: str | None = None  # the objection whose own question is waiting for an answer
 
     @property
     def appointment(self) -> datetime | None:
@@ -51,6 +62,8 @@ def read_by_rules(text: str, config: VoiceConfig) -> Reading:
             return Reading(intent, kind)
     if words["question"].search(text):
         return Reading("question", kind)
+    if _MIXED.search(text):  # "Ja, ja, no": neither one nor the other
+        return Reading("unclear", kind)
     # "Nein, das passt nicht" contains both; a no is never read as a yes.
     if words["no"].search(text):
         return Reading("no", kind)
@@ -60,10 +73,10 @@ def read_by_rules(text: str, config: VoiceConfig) -> Reading:
 
 
 class Dialogue:
-    def __init__(self, config: VoiceConfig, offer: dict[str, str], today: date) -> None:
-        self.config, self.today, self.words = config, today, READERS[config.language]
+    def __init__(self, config: VoiceConfig, offer: dict[str, str], today: date, minimum: int = 50) -> None:
+        self.config, self.today, self.words, self.minimum = config, today, READERS[config.language], minimum
         self._slots = first, second = when.proposals(config.booking, today)
-        self._values = offer | {
+        self._values = offer | {"minimum": str(minimum),
             "slot_1": self.words.say_slot(first), "slot_2": self.words.say_slot(second),
             "first_hour": self.words.say_hour(config.booking.first_hour), "last_hour": self.words.say_hour(config.booking.last_hour)}
 
@@ -85,19 +98,37 @@ class Dialogue:
         if state.step == "when" and state.at and not state.day:
             return self._say(self.config.phrases["which_day"], time=self.words.say_time(state.at))
         text = (self.config.again.get(state.step) if again else None) or self.config.steps[state.step]
-        return self._say(text, appointment=self.appointment_words(state))
+        return self._say(text, appointment=self.appointment_words(state), people=str(state.people or ""))
+
+    def not_understood(self, state: CallState) -> str:
+        """Asks again, in other words. Nothing is taken from what was heard; the third time in a row ends the call."""
+        state.unclear += 1
+        if state.unclear >= MAX_UNCLEAR:
+            return self._end(state, "unclear")
+        return f"{self._say(self.config.phrases['unclear'])} {self.ask(state, again=True)}"
 
     def answer(self, key: str) -> str:
         return self._say(self.config.answers[key])
 
     def needs_model(self, state: CallState, text: str, reading: Reading) -> bool:
-        """Only what no rule explains: a question, or words that do not answer the open question."""
-        if reading.intent == "question":
-            return not self._takes(state, text)
-        return reading.intent == "unclear" and state.step != "lunch" and not self._takes(state, text)
+        """Only for questions no rule explains. Words that are unclear are asked again, never guessed by a model."""
+        return reading.intent == "question" and not self._asks_for_times(state, text) and not self._takes(state, text)
+
+    def _asks_for_times(self, state: CallState, text: str) -> bool:
+        """"What times do you have?" is answered with the two times the agent can really offer."""
+        return bool(self.config.answer_words["availability"].search(text)) and not self._takes(state, text)
+
+    def _detail(self, state: CallState, text: str) -> bool:
+        """Whether an answer to an objection's question also carries a day, a time or a number of people."""
+        if self.words.read_day(text, self.today) is not None or self._choice(text) is not None:
+            return True
+        if state.follow_up != "price" and self.words.read_time(text) is not None:  # "around nine" is a budget there
+            return True
+        people = self.words.read_people(text)
+        return bool(people) and (people >= 30 or bool(_PEOPLE_WORDS.search(text)))
 
     def _takes(self, state: CallState, text: str) -> bool:
-        if state.step == "people":
+        if state.step in ("people", "size"):
             return self.words.read_people(text) is not None
         if state.step == "when" and self._choice(text) is not None:
             return True
@@ -107,37 +138,68 @@ class Dialogue:
     def reply(self, state: CallState, text: str, reading: Reading) -> str:
         """Changes the state and returns what the agent says. The call is over once `state.result` is set."""
         intent = reading.intent
+        follow = state.follow_up
+        detail = bool(follow) and self._detail(state, text)
+        state.follow_up = None
+        unrecorded = bool(self.config.answer_words["no_recording"].search(text))
+        if unrecorded:
+            state.recording = False
         if intent == "refusal" and reading.by == "ai" and state.step != "callback":  # only the model thinks so: ask instead of hanging up
             return self._go(state, "callback")
         if intent == "refusal":
-            return self._end(state, "no_consent" if state.step == "consent" else "refused")
+            # Ending before the call has begun is no statement about lunch, unless they also say they want no contact.
+            unasked = state.step in BEFORE_THE_CALL and not self.config.answer_words["no_contact"].search(text)
+            return self._end(state, "no_consent" if unasked else "refused")
         if intent == "repeat":
             return self.ask(state)
         if intent == "callback" and state.step != "callback":
             return self._end(state, "callback")
+        if unrecorded:
+            return f"{self._say(self.config.phrases['not_recorded'])} {self.ask(state, again=True)}"
+        if state.step != "consent" and (checked := self._qualify(state, text, reading)) is not None:
+            return checked
         answered = self._answered(state, text, reading)
         if state.step == "consent":
             return self._consent(state, reading, answered)
+        if follow and not detail and not reading.kind and not reading.answer and intent in ("yes", "no", "unclear", "statement", follow):
+            if intent in ("unclear", "statement") and self.words.read_people(text) is None and not self.config.answer_words["lunch"].search(text):
+                state.follow_up = follow
+                return self.not_understood(state)
+            state.unclear = 0
+            key = "noted_price" if follow == "price" else "noted_yes" if intent == "yes" else "noted"
+            return f"{self._say(self.config.phrases[key])} {self.ask(state, again=True)}"
         if reading.kind:
             state.kind = reading.kind
         moved = self._advance(state, text, reading, answered is not None)
         if state.result:
             return moved or ""
         if answered is None and moved is None:
-            state.unclear += 1
-            if state.unclear >= MAX_UNCLEAR:
-                return self._end(state, "unclear")
-            return f"{self._say(self.config.phrases['unclear'])} {self.ask(state, again=True)}"
+            return self.not_understood(state)
         state.unclear = 0
+        if answered and answered.endswith("?"):  # the answer asks something itself: one question at a time
+            if not reading.kind and not self._takes(state, text):
+                state.follow_up = reading.intent
+                return answered
+            answered = self._statements(answered)
         return " ".join(p for p in (answered, moved if moved is not None else self.ask(state, again=True)) if p)
+
+    @staticmethod
+    def _statements(text: str) -> str:
+        return " ".join(s for s in _SENTENCE.split(text) if not s.endswith("?"))
 
     def _answered(self, state: CallState, text: str, reading: Reading) -> str | None:
         if reading.intent in OBJECTIONS:
             state.objections += [o for o in OBJECTIONS if self.config.rules[o].search(text) and o not in state.objections]
             both = [o for o in OBJECTIONS if self.config.rules[o].search(text)] or [reading.intent]
-            return " ".join(self.answer(o) for o in both)
+            if "price" in both and self.config.answer_words["price_range"].search(text):
+                both[both.index("price")] = "price_range"
+            answers = [self.answer(o) for o in both]
+            return " ".join([*(self._statements(a) for a in answers[:-1]), answers[-1]])
         if reading.intent == "identity":
             return self.answer("identity")
+        if self._asks_for_times(state, text):
+            # From the offer on, the open question itself names the times.
+            return None if state.step in ("offer", "when", "confirm") else self._say(self.config.phrases["slots"])
         if reading.answer:
             return reading.answer
         if reading.topic in self.config.answers:
@@ -148,32 +210,35 @@ class Dialogue:
 
     def _consent(self, state: CallState, reading: Reading, answered: str | None) -> str:
         if answered:
-            return f"{answered} {self.ask(state, again=True)}"
+            return f"{self._statements(answered)} {self.ask(state, again=True)}"
         if reading.intent == "no":
             return self._end(state, "no_consent")
         if reading.intent == "yes":
-            return f"{self._say(self.config.phrases['thanks'])} {self._go(state, 'lunch')}"
-        state.unclear += 1
-        if state.unclear >= MAX_UNCLEAR:
-            return self._end(state, "unclear")
-        return f"{self._say(self.config.phrases['unclear'])} {self.ask(state, again=True)}"
+            state.unclear = 0
+            return f"{self._say(self.config.phrases['start'])} {self._go(state, 'lunch')}"
+        return self.not_understood(state)
 
     def _advance(self, state: CallState, text: str, reading: Reading, answered: bool) -> str | None:
         """The next words if the open question was answered, otherwise None."""
         phrases, intent, step = self.config.phrases, reading.intent, state.step
+        if step in ("offer", "when", "confirm") and self._asks_for_times(state, text):
+            state.day = state.at = None
+            return self._go(state, "when")
         if step == "lunch":
-            if intent == "canteen" or not answered and len(text.split()) > 1 or intent in ("yes", "no"):
-                return self._go(state, "people") if answered else f"{self._say(phrases['thanks'])} {self._go(state, 'people')}"
-        elif step == "people":
+            described = bool(self.config.answer_words["lunch"].search(text))
+            if not (intent == "canteen" or described or reading.kind and intent != "question"):
+                return None  # words that say nothing about lunch are asked again
+            ack = "" if answered else f"{self._say(phrases[self._lunch_ack(text)])} "
+            return ack + self._sized(state)
+        if step == "people":
             if intent not in OBJECTIONS and (people := self.words.read_people(text)):
                 state.people = people
-                return f"{self._say(phrases['thanks_people'])} {self._go(state, 'offer')}"
-            if not answered and len(text.split()) > 1 and intent in ("no", "yes"):  # "Das weiß ich nicht genau"
-                return self._go(state, "offer")
+                return self._sized(state)
+            if not answered and self.config.answer_words["dont_know"].search(text):
+                return self._go(state, "rough")
+            return None
         if answered and not reading.kind and not self._takes(state, text):
             return None
-        if step in ("lunch", "people") and reading.kind and intent not in ("question", "no"):
-            return self._time(state, text)
         if step == "offer":
             if intent == "no" and not self._takes(state, text):
                 return self._go(state, "callback")
@@ -200,6 +265,71 @@ class Dialogue:
             return None
         if step == "callback":
             return self._end(state, "callback" if intent in ("yes", "callback") else "refused") if intent in ("yes", "no", "callback") else None
+        return None
+
+    def _lunch_ack(self, text: str) -> str:
+        """A short sentence that shows what was understood, or a neutral one if the answer also says "not"."""
+        if self.config.answer_words["no"].search(text):
+            return "ack"
+        return next((key for key in ("ack_own", "ack_order", "ack_out") if self.config.answer_words[key].search(text)), "ack")
+
+    def _sized(self, state: CallState) -> str:
+        """Where the call goes once lunch is described: nothing is offered before the size of the office is known to fit."""
+        if state.people is None and not state.large:
+            return self._go(state, "people")
+        if state.people is not None and state.people < self.minimum:
+            return self._go(state, "size")
+        words = self._say(self.config.phrases["thanks_people"], people=str(state.people)) + " " if state.people else ""
+        return words + self._go(state, "when" if state.kind else "offer")
+
+    def _qualify(self, state: CallState, text: str, reading: Reading) -> str | None:
+        """No company, or too few people: checked once with the prospect, then a polite goodbye. None if neither applies."""
+        words, step = self.config.answer_words, state.step
+        absent = bool(words["no_company"].search(text))
+        if step == "company":
+            if absent or reading.intent == "yes":
+                state.reason = "no_company"
+                return self._end(state, "unqualified")
+            if reading.intent != "no":
+                return self.not_understood(state)
+            state.step, state.unclear = state.resume or "lunch", 0
+            return f"{self._say(self.config.phrases['noted'])} {self.ask(state, again=True)}"
+        if absent:
+            state.resume, state.follow_up = step, None
+            return self._go(state, "company")
+        people = self.words.read_people(text)
+        if step == "size":
+            if people is not None:
+                state.people = people
+            elif reading.intent == "yes" or (words["more"].search(text) and not _NEVER.search(text)):  # "nie mehr" is no more
+                state.unclear = 0
+                return self.ask(state, again=True)  # "yes, some days": how many then?
+            elif not (reading.intent == "no" or words["fewer"].search(text)):
+                return self.not_understood(state)
+            state.unclear = 0
+            if state.people >= self.minimum:
+                return self._sized(state)
+            state.reason = "size"
+            return self._end(state, "unqualified")
+        if step == "rough":
+            if people is not None:
+                state.people, state.unclear = people, 0
+                return self._sized(state)
+            if words["fewer"].search(text):
+                state.reason = "size"
+                return self._end(state, "unqualified")
+            if words["more"].search(text):
+                state.large, state.unclear = True, 0
+                return self._sized(state)
+            if words["dont_know"].search(text):
+                return self._go(state, "callback")  # no booking on a size nobody knows
+            return self.not_understood(state)
+        # A number of people said in passing, at any other step, is taken as said.
+        if people is not None and step != "people" and _PEOPLE_WORDS.search(text):
+            state.people = people
+            if people < self.minimum:
+                state.follow_up = None
+                return self._go(state, "size")
         return None
 
     def _time(self, state: CallState, text: str) -> str:

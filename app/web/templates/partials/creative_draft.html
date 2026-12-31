@@ -1,0 +1,19 @@
+<section class="card detail-card" aria-labelledby="sec-draft" x-data="creativeDraft()">
+  <h2 id="sec-draft">Make a new advert</h2>
+  <p class="muted">Choose your brief. Your browser draws the advert now. Headlines are checked against the claim rules, and nothing is stored or published.</p>
+  <form class="crm-form" @submit.prevent="make()">
+    <div class="crm-pair">
+      <label class="field" for="d-persona">Persona<select class="select" id="d-persona" x-model="persona">{% for key, label in labels.persona_key.items() %}<option value="{{ key }}">{{ _(label) }}</option>{% endfor %}</select></label>
+      <label class="field" for="d-angle">Angle<select class="select" id="d-angle" x-model="angle">{% for key, label in labels.angle_key.items() %}<option value="{{ key }}">{{ _(label) }}</option>{% endfor %}</select></label>
+      <label class="field" for="d-hook">Hook<select class="select" id="d-hook" x-model="hook">{% for key, label in labels.hook_key.items() %}<option value="{{ key }}">{{ _(label) }}</option>{% endfor %}</select></label>
+      <label class="field" for="d-format">Format<select class="select" id="d-format" x-model="format"><option value="square">Picture, square</option><option value="portrait">Picture, upright</option><option value="landscape">Picture, landscape</option><option value="carousel">Carousel, three cards</option><option value="video" x-show="canRecord">Short video</option></select></label>
+      <label class="field" for="d-headline">Your own headline (optional)<input class="input" id="d-headline" x-model="headline" maxlength="60" autocomplete="off"></label>
+      <label class="field" for="d-subline">Your own second line (optional)<input class="input" id="d-subline" x-model="subline" maxlength="100" autocomplete="off"></label>
+    </div>
+    <label class="field" for="d-language">Language of the advert<select class="select" id="d-language" x-model="language"><option value="de">German</option><option value="en">English</option></select></label>
+    <p class="research-error" role="alert" x-show="error" x-text="error" x-cloak></p>
+    <div class="research-actions"><button type="submit" class="btn btn-primary" :disabled="busy" x-text="busy ? tr('Drawing…') : tr('Draw the advert')"></button></div>
+  </form>
+  <p class="muted small" role="status" x-show="made" x-text="made" x-cloak></p>
+  <div class="draft-results" x-ref="results" aria-live="polite"></div>
+</section>

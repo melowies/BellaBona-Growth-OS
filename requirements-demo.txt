@@ -1,4 +1,4 @@
-# The public demo (Dockerfile). No speech models, no AI runtime, no rendering. Versions as in requirements.txt.
+# The public demo (Dockerfile). No speech recognition, no AI runtime, no rendering. piper-tts only turns text into sound codes. Versions as in requirements.txt.
 fastapi>=0.115,<1
 uvicorn>=0.32,<1
 pydantic>=2.9,<3
@@ -12,3 +12,4 @@ defusedxml==0.7.1
 pypdf==7.4.2
 av==18.1.1
 websockets==17.4
+piper-tts==1.9.3

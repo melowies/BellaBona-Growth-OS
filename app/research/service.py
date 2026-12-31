@@ -32,7 +32,7 @@ from app.research.recheck import Doubt, recheck
 from app.research.resolve_stage import live_reader
 from app.research.results import read_results
 from app.research.score_stage import Scorer, profile_reader
-from app.research.scoring_config import load_scoring_rules
+from app.research.scoring_config import ICP_MATCH, load_scoring_rules
 from app.research.stages import build_stages, company_reader
 from app.research.store import ResearchStore, research_db_path
 from app.settings import Settings
@@ -327,6 +327,14 @@ class ResearchService:
         suitable = [int(e["company_id"]) for e in entries if opened.scorer.rules.ranked(str(e["state"]))]
         return rank(entries, opened.scorer.rules, same_company_reader(self._session_factory, opened.store)(suitable)) | {
             "calculated": done, "calculated_for": opened.scorer.today().isoformat()}
+
+    def matched_companies(self) -> list[int]:
+        """Companies whose sources confirm the ICP. These are proposals: the company record changes only when a person accepts the facts."""
+        opened = self._existing()
+        if opened is None:
+            return []
+        # The stored scores, not recalculated here: Overview must stay quick. The Research page brings them to today.
+        return [int(e["company_id"]) for e in opened.scorer.all_current() if e["state"] == ICP_MATCH]
 
     def results(self, company_id: int) -> dict[str, object]:
         """Facts, sources and score of one company for today and for its live record as it is now. `results` is None if it was

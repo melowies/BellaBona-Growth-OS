@@ -63,7 +63,7 @@
   }
   document.addEventListener("alpine:initialized", function () { setTimeout(restoreState, 60); });
   document.addEventListener("click", function (e) {
-    var link = e.target.closest("[data-language]");
+    var link = e.target.closest("a[data-language]"); // the outreach view names its own language the same way
     if (!link) return;
     e.preventDefault();
     if (link.classList.contains("is-current")) return;

@@ -30,6 +30,7 @@ class StartRequest(BaseModel):
 
     company_id: int = Field(ge=1, lt=2**63)
     language: Literal["de", "en"] = "de"
+    record: bool = Field(default=False, description="The consent to record, given before the call. Never assumed")
 
 
 class TurnRequest(BaseModel):
@@ -47,7 +48,7 @@ class TurnRequest(BaseModel):
 
 @router.post("/calls")
 def start_call(body: StartRequest, voice: Voice) -> dict[str, Any]:
-    return voice.start(body.company_id, body.language)
+    return voice.start(body.company_id, body.language, record=body.record)
 
 
 @router.post("/calls/{call_id}/turns")

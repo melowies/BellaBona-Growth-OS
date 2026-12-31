@@ -17,13 +17,14 @@ from app.settings import Settings
 FILES = {"de": "voice.yaml", "en": "voice.en.yaml"}
 LANGUAGES = {"de": "German", "en": "English"}
 DEFAULT = "de"
-STEPS = ("consent", "lunch", "people", "offer", "when", "confirm", "callback")
-CLOSINGS = ("booked", "callback", "refused", "no_consent", "unclear")
+STEPS = ("consent", "lunch", "people", "rough", "size", "company", "offer", "when", "confirm", "callback")
+CLOSINGS = ("booked", "callback", "refused", "no_consent", "unqualified", "unclear")
 OBJECTIONS = ("canteen", "price")
 INTENTS = ("refusal", "callback", "repeat", "identity", *OBJECTIONS)
-WORDS = ("yes", "no", "tasting", "demo", "question")
-PHRASES = ("thanks", "thanks_people", "which_time", "which_day", "bad_time", "unclear", "no_answer_known")
-FIELDS = frozenset({"dishes", "price_min", "price_max", "slot_1", "slot_2", "appointment", "day", "time", "first_hour", "last_hour"})
+WORDS = ("yes", "no", "tasting", "demo", "question", "availability", "no_recording", "no_contact", "price_range",
+         "lunch", "ack_own", "ack_order", "ack_out", "dont_know", "no_company", "more", "fewer")
+PHRASES = ("start", "ack", "ack_own", "ack_order", "ack_out", "noted", "noted_yes", "noted_price", "thanks_people", "which_time", "which_day", "bad_time", "unclear", "no_answer_known", "slots", "not_recorded")
+FIELDS = frozenset({"dishes", "price_min", "price_max", "slot_1", "slot_2", "appointment", "day", "time", "first_hour", "last_hour", "people", "minimum"})
 
 
 class _M(BaseModel):
@@ -77,7 +78,7 @@ class VoiceConfig(_M):
     @model_validator(mode="after")
     def _complete(self) -> VoiceConfig:
         for name, wanted in (("steps", STEPS), ("close", CLOSINGS), ("rules", INTENTS), ("answer_words", WORDS), ("phrases", PHRASES),
-                             ("answers", (*OBJECTIONS, "identity")), ("appointment_names", ("tasting", "demo"))):
+                             ("answers", (*OBJECTIONS, "identity", "price_range")), ("appointment_names", ("tasting", "demo"))):
             if missing := set(wanted) - set(getattr(self, name)):
                 raise ValueError(f"{name} lacks {', '.join(sorted(missing))}")
         for texts in (self.steps, self.again, self.phrases, self.close, self.answers):

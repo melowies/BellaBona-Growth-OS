@@ -73,4 +73,4 @@ def plan_page(request: Request, session: Db, settings: Config) -> HTMLResponse:
 @router.get("/analytics/plan.pdf")
 def plan_pdf(request: Request, session: Db, settings: Config) -> Response:
     return Response(print_one_page(_plan(request, session, settings)), media_type="application/pdf",
-                    headers={"Content-Disposition": 'attachment; filename="bella-bona-nuremberg-30-day-plan.pdf"'})
+                    headers={"Content-Disposition": 'attachment; filename="bella-bona-30-day-plan.pdf"'})
