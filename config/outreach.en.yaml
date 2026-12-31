@@ -40,36 +40,54 @@ personas:
     value: "For you this means no group orders and no lists, because everybody chooses and orders for themselves."
     question: "Would that take some work off your hands?"
     short: "Office lunch that everybody orders for themselves takes work off office management."
+    followup: "How does the lunch order work at {company} on busy office days? One more thought to add to our first message."
+    ask: "Who organises lunch at {company} when many people are in the office at once?"
+    invite: "To finish, an invitation: try at {company} how ordering works without a list."
   hr_benefits:
     subject: ["Lunch as a benefit at {company}", "A benefit people notice every day", "Invitation to a tasting for {company}"]
     intro: "Benefits work best when people notice them in their everyday work."
     value: "A subsidised lunch is a benefit that people notice on every office day. You decide how high the subsidy is."
     question: "Would that fit what you want to offer your employees?"
     short: "A subsidised lunch is a benefit that employees notice on every office day."
+    followup: "One more thought on benefits at {company}: what people notice on every office day counts most."
+    ask: "What part does lunch play among the benefits at {company} today?"
+    invite: "To finish, an invitation: see with a few colleagues at {company} what this benefit feels like."
   workplace_facility:
     subject: ["Lunch on site at {company}", "Office lunch, simply organised", "Invitation to a tasting for {company}"]
     intro: "Good lunch provision should cause as little work as possible for site operations."
     value: "For site operations this means that orders run through the platform, and reusable packaging leaves less single-use waste."
     question: "Is lunch provision a topic for you at the moment?"
     short: "Office lunch, ordered individually and delivered in reusable packaging, means little work for site operations."
+    followup: "One practical point for site operations at {company}, to add to our first message."
+    ask: "How is lunch provision handled at the {company} site today?"
+    invite: "To finish, an invitation: check at {company} how a delivery to the office works day to day."
   finance_controlling:
     subject: ["A lunch subsidy with a clear price range", "What a lunch costs per person", "Invitation to a demo for {company}"]
     intro: "With employee benefits, it matters that costs stay predictable."
     value: "A meal costs between {price_min} and {price_max} euros. This makes a subsidy per person easy to calculate, and you set the amount yourself."
     question: "Would an offer with a clear price range be of interest to you?"
     short: "Office lunch with a clear price range: {price_min} to {price_max} euros per meal, and you set the subsidy."
+    followup: "One addition on the budget at {company}: a subsidy can be planned per person."
+    ask: "Does {company} already have a budget or a subsidy for lunch?"
+    invite: "To finish, an invitation: in a short demo we can work out which subsidy could suit {company}."
   ceo_managing_director:
     subject: ["Having lunch together at {company}", "The lunch break as part of team culture", "Invitation to a tasting for {company}"]
     intro: "Having lunch together is often the simplest occasion for people to meet in the office."
     value: "Everybody eats what they like, and they still sit at one table."
     question: "Could that be a building block for the culture in your company?"
     short: "Having lunch together, even when everybody orders something different, is a simple building block of good team culture."
+    followup: "On team culture at {company}, one more thought to add to our first message."
+    ask: "How do the teams at {company} spend their lunch break today?"
+    invite: "To finish, an invitation: test with your team at {company} whether a shared break works like this."
   procurement:
     subject: ["Office lunch: prices and key facts", "Bella&Bona in your supplier comparison", "Invitation to a demo for {company}"]
     intro: "A supplier comparison needs clear key facts above all."
     value: "A meal costs between {price_min} and {price_max} euros, and we already supply companies in several regions. We are happy to discuss contract questions in a conversation."
     question: "Is office lunch currently part of a tender or a comparison at your company?"
     short: "Office lunch with clear key facts: {price_min} to {price_max} euros per meal, delivered in reusable packaging."
+    followup: "For a comparison at {company}, two more key facts to add to our first message."
+    ask: "When is the next catering comparison due at {company}?"
+    invite: "To finish, an invitation: in a short demo we can clear up the open points for {company}."
 
 texts:
   greeting_named: "Hello {contact},"
@@ -77,9 +95,7 @@ texts:
   closing: "Kind regards\n{sender}"
   closing_short: "{sender}"
   reply: "A short reply is enough, and we will send you more details."
-  followup: "We would like to add one thought to our first message."
   short_call: "We would be happy to show you in a short call what this could look like at your company."
-  invite_open: "To finish, we would like to invite you."
   tasting: "At a tasting, you and your team can try some of the dishes yourselves."
   demo: "If you prefer, we can show you the platform in a short demo."
   no_pressure: "If this is not relevant for you, a short note is enough and we will not contact you again."
@@ -116,7 +132,7 @@ fact_texts:
     short: "You already work with an external provider for lunch."
   "meals:shared_meals":
     introduction: "Eating together is already part of your working life."
-    value: "Eating together is already part of your working life. Our offer builds on that."
+    value: "Eating together is already part of your working life. For the days without a shared meal, a delivery to the office could complement it."
     short: "Eating together is already part of your working life."
   "meals:subsidy":
     introduction: "You already subsidise meals for your employees."

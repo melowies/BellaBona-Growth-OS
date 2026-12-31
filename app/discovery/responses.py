@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Protocol
 
 from sqlalchemy.orm import Session, sessionmaker
@@ -26,6 +26,7 @@ class FetchResult:
     attempts: int = 1
     content: bytes = b""  # empty for cached results
     headers: dict[str, str] = field(default_factory=dict)  # lower-case names
+    fetched_at: datetime | None = None  # when a cached answer was originally fetched
 
     @property
     def not_modified(self) -> bool:
@@ -53,7 +54,7 @@ class DatabaseCache:
                 return None
             return FetchResult(
                 url=entry.url, status_code=entry.status_code, text=entry.body, from_cache=True,
-                content_type=entry.content_type, attempts=0,
+                content_type=entry.content_type, attempts=0, fetched_at=entry.fetched_at,
             )
 
     def put(self, key: str, url: str, result: FetchResult) -> None:

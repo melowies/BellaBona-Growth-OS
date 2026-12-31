@@ -1,0 +1,367 @@
+{
+ "provider": "OpenStreetMap Overpass",
+ "fetched_at": "2026-12-31T22:32:53+00:00",
+ "radius_km": 1.5,
+ "companies": [
+  {
+   "name": "Nestbau GmbH",
+   "kind": "insurance",
+   "address": "Kornmarkt 4, 90402",
+   "website": "https://www.nest-bau.de/",
+   "source": "https://www.openstreetmap.org/node/2689413169",
+   "distance_km": 0.5,
+   "score": 70,
+   "reasons": [
+    "industry:finance_insurance",
+    "legal_form",
+    "website"
+   ]
+  },
+  {
+   "name": "M-net Telekommunikations GmbH",
+   "kind": "telecommunication",
+   "address": "Am Plärrer 35, 90443",
+   "website": "https://www.m-net.de/",
+   "source": "https://www.openstreetmap.org/node/3585979997",
+   "distance_km": 1.2,
+   "score": 70,
+   "reasons": [
+    "industry:technology",
+    "legal_form",
+    "website"
+   ]
+  },
+  {
+   "name": "Streetspotr",
+   "kind": "it",
+   "address": "Emilienstraße 9, 90489",
+   "website": "https://streetspotr.com/",
+   "source": "https://www.openstreetmap.org/node/2630204012",
+   "distance_km": 0.8,
+   "score": 55,
+   "reasons": [
+    "industry:it_services",
+    "website"
+   ]
+  },
+  {
+   "name": "redworkgroup GmbH",
+   "kind": "company",
+   "address": "Plobenhofstraße 1-9, 90403",
+   "website": "https://www.redworkgroup.com/",
+   "source": "https://www.openstreetmap.org/node/2530655165",
+   "distance_km": 0.1,
+   "score": 45,
+   "reasons": [
+    "legal_form",
+    "website"
+   ]
+  },
+  {
+   "name": "Meissner Bolte & Partner GbR",
+   "kind": "patent_attorney;lawyer",
+   "address": "Bankgasse 3, 90402",
+   "website": "https://www.meissnerbolte.com/de/standorte/standort-detailseite/nuernberg/",
+   "source": "https://www.openstreetmap.org/node/2428010200",
+   "distance_km": 0.2,
+   "score": 45,
+   "reasons": [
+    "industry:professional_services",
+    "website"
+   ]
+  },
+  {
+   "name": "AXA",
+   "kind": "insurance",
+   "address": "",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/1601033466",
+   "distance_km": 0.6,
+   "score": 45,
+   "reasons": [
+    "industry:finance_insurance"
+   ]
+  },
+  {
+   "name": "Anwälte Wecks",
+   "kind": "lawyer",
+   "address": "Karl-Grillenberger-Straße 3a, 90402",
+   "website": "https://www.anwaelte-wecks.de/",
+   "source": "https://www.openstreetmap.org/node/1741667679",
+   "distance_km": 0.6,
+   "score": 45,
+   "reasons": [
+    "industry:professional_services",
+    "website"
+   ]
+  },
+  {
+   "name": "AOK",
+   "kind": "insurance",
+   "address": "Frauentorgraben 49, 90443",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/1582449758",
+   "distance_km": 0.9,
+   "score": 45,
+   "reasons": [
+    "industry:finance_insurance"
+   ]
+  },
+  {
+   "name": "AlbiSoft GmbH",
+   "kind": "company",
+   "address": "Pirckheimerstraße 68, 90408",
+   "website": "https://albisoft.de/",
+   "source": "https://www.openstreetmap.org/node/1394881925",
+   "distance_km": 0.9,
+   "score": 45,
+   "reasons": [
+    "legal_form",
+    "website"
+   ]
+  },
+  {
+   "name": "Gothaer Versicherung",
+   "kind": "insurance",
+   "address": "",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/856544715",
+   "distance_km": 0.9,
+   "score": 45,
+   "reasons": [
+    "industry:finance_insurance"
+   ]
+  },
+  {
+   "name": "AN-Zeitarbeit GmbH",
+   "kind": "company",
+   "address": "Dennerstraße 6, 90429",
+   "website": "https://web.archive.org/web/20221129152439/http://an-zeitarbeit.de/",
+   "source": "https://www.openstreetmap.org/node/1602706997",
+   "distance_km": 1.0,
+   "score": 45,
+   "reasons": [
+    "legal_form",
+    "website"
+   ]
+  },
+  {
+   "name": "HUK-Coburg Geschäfts- und Schadenaußenstelle",
+   "kind": "insurance",
+   "address": "Willy-Brandt-Platz 16, 90402",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/3371387260",
+   "distance_km": 1.0,
+   "score": 45,
+   "reasons": [
+    "industry:finance_insurance"
+   ]
+  },
+  {
+   "name": "Robert Sedlak Architekten",
+   "kind": "architect",
+   "address": "Großweidenmühlstraße 21, 90419",
+   "website": "https://www.sedlak-architekten.de",
+   "source": "https://www.openstreetmap.org/node/2052006210",
+   "distance_km": 1.1,
+   "score": 45,
+   "reasons": [
+    "industry:professional_services",
+    "website"
+   ]
+  },
+  {
+   "name": "VIACTIV Krankenkasse",
+   "kind": "insurance",
+   "address": "Am Plärrer 14, 90429",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/2314214496",
+   "distance_km": 1.1,
+   "score": 45,
+   "reasons": [
+    "industry:finance_insurance"
+   ]
+  },
+  {
+   "name": "universa Versicherung",
+   "kind": "insurance",
+   "address": "",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/856544688",
+   "distance_km": 1.1,
+   "score": 45,
+   "reasons": [
+    "industry:finance_insurance"
+   ]
+  },
+  {
+   "name": "Ergo",
+   "kind": "insurance",
+   "address": "Juvenellstraße 20, 90419",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/2360587184",
+   "distance_km": 1.4,
+   "score": 45,
+   "reasons": [
+    "industry:finance_insurance"
+   ]
+  },
+  {
+   "name": "Peter Hoffmann",
+   "kind": "lawyer",
+   "address": "Vordere Sterngasse 18, 90402",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/1811783290",
+   "distance_km": 0.7,
+   "score": 35,
+   "reasons": [
+    "industry:professional_services"
+   ]
+  },
+  {
+   "name": "Werner Knorr",
+   "kind": "lawyer",
+   "address": "Vordere Sterngasse 18, 90402",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/1811783270",
+   "distance_km": 0.7,
+   "score": 35,
+   "reasons": [
+    "industry:professional_services"
+   ]
+  },
+  {
+   "name": "Lederer",
+   "kind": "employment_agency",
+   "address": "Sulzbacher Straße 48, 90489",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/290077026",
+   "distance_km": 1.4,
+   "score": 35,
+   "reasons": [
+    "industry:professional_services"
+   ]
+  },
+  {
+   "name": "stm°architekten",
+   "kind": "architect",
+   "address": "Wöhrder Hauptstraße 27, 90489",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/434749498",
+   "distance_km": 1.4,
+   "score": 35,
+   "reasons": [
+    "industry:professional_services"
+   ]
+  },
+  {
+   "name": "101 Haar-Center",
+   "kind": "company",
+   "address": "Klaragasse 28, 90402",
+   "website": "https://www.101haar.com/",
+   "source": "https://www.openstreetmap.org/node/3374606093",
+   "distance_km": 0.6,
+   "score": 30,
+   "reasons": [
+    "website"
+   ]
+  },
+  {
+   "name": "E. Engelhardt Elektro Sanitär Heizung",
+   "kind": "company",
+   "address": "Bielingstraße 12-14, 90419",
+   "website": "https://www.e-engelhardt.de/",
+   "source": "https://www.openstreetmap.org/node/3112969905",
+   "distance_km": 1.1,
+   "score": 30,
+   "reasons": [
+    "website"
+   ]
+  },
+  {
+   "name": "Salvia Gebäudetechnik",
+   "kind": "company",
+   "address": "Allersberger Straße 36",
+   "website": "https://www.salvia-gebäudetechnik.de/index.php/de/29-unternehmen/standorte/243-nuernberg",
+   "source": "https://www.openstreetmap.org/node/982603912",
+   "distance_km": 1.3,
+   "score": 30,
+   "reasons": [
+    "website"
+   ]
+  },
+  {
+   "name": "Internationales Ermittlungsbüro",
+   "kind": "private_investigator",
+   "address": "Lorenzer Straße 11, 90402",
+   "website": "https://www.detektiv-007.de/",
+   "source": "https://www.openstreetmap.org/node/2671932389",
+   "distance_km": 0.5,
+   "score": 20,
+   "reasons": [
+    "website"
+   ]
+  },
+  {
+   "name": "Obermeyer",
+   "kind": "company",
+   "address": "Burgschmietstraße 2-4, 90419",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/2675620026",
+   "distance_km": 0.6,
+   "score": 20,
+   "reasons": []
+  },
+  {
+   "name": "Lieferando.de",
+   "kind": "company",
+   "address": "Juvenellstraße 27, 90419",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/2094066232",
+   "distance_km": 1.4,
+   "score": 20,
+   "reasons": []
+  },
+  {
+   "name": "Kundendialog Bayern",
+   "kind": "yes",
+   "address": "",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/1539285443",
+   "distance_km": 1.0,
+   "score": 10,
+   "reasons": []
+  },
+  {
+   "name": "Lottoakademie",
+   "kind": "yes",
+   "address": "Nelson-Mandela-Platz 22, 90459",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/2768543785",
+   "distance_km": 1.2,
+   "score": 10,
+   "reasons": []
+  },
+  {
+   "name": "Projektbüro Volksbad",
+   "kind": "yes",
+   "address": "Rothenburger Straße 10, 90443",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/2971727245",
+   "distance_km": 1.3,
+   "score": 10,
+   "reasons": []
+  },
+  {
+   "name": "Savas Grafik",
+   "kind": "graphic_design",
+   "address": "Breitscheidstraße 50, 90459",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/1100469671",
+   "distance_km": 1.5,
+   "score": 10,
+   "reasons": []
+  }
+ ],
+ "excluded": 30
+}

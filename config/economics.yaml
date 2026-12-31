@@ -3,7 +3,7 @@
 #
 # kind: benchmark = published by others · price = list price · measured = from this project · own = our own judgement
 # US dollar prices and benchmarks are taken 1:1 as euros. This is a simplification, not an exchange rate.
-version: "2026-12-30"
+version: "2027-01-01"
 horizon_days: 30
 
 inputs:
@@ -28,7 +28,7 @@ inputs:
     max: 100
     step: 0.1
     kind: measured
-    reason: 155 of 2,278 meet every criterion except a confirmed headcount. All of them get one letter.
+    reason: "155 of 2,278 met every criterion but the headcount (29 Dec). Research has since read 208 and found 51 matches, so a list of 155 needs more research first."
     source: {label: "Phase 4 capacity check", ref: docs/phase4/capacity.md, date: 2026-12-29}
   - key: letter_reply_rate
     group: Letter and human call

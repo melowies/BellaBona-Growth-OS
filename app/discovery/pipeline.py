@@ -344,6 +344,10 @@ def add_evidence_row(
 ) -> bool:
     """Insert one evidence row unless the same field/source/excerpt already exists. Returns True when new."""
     fingerprint = evidence_fingerprint(company_id, field_name, source_url, excerpt)
+    # Rows added but not flushed yet are invisible to the query: one page can state the same sentence twice.
+    if any(isinstance(row, ResearchEvidence) and row.company_id == company_id and row.fingerprint == fingerprint
+           for row in session.new):
+        return False
     if session.scalar(
         select(ResearchEvidence.id).where(
             ResearchEvidence.company_id == company_id, ResearchEvidence.fingerprint == fingerprint

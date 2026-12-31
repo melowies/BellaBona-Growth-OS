@@ -36,6 +36,7 @@ ol { padding-left: 10pt; } li { margin-bottom: 1pt; } p + p, table + p, ol + p {
       {% for c in (f.linkedin, f.meta) %}<tr><td>{{ c.label }}</td><td class="n" colspan="2">they come to us</td><td class="n">{{ c.leads|count }}</td><td class="n">{{ c.qualified|count }}</td><td class="n">{{ c.cost|euro }}</td></tr>{% endfor %}
       <tr class="total"><td>All</td><td class="n">{{ f.found|count }}</td><td class="n">{{ f.contacted|count }}</td><td class="n">{{ f.replied|count }}</td><td class="n">{{ f.qualified|count }}</td><td></td></tr>
     </table>
+    <p>Sensitivity: {% for s in scenarios[1:] %}{{ s.label|lower }}: {{ s.qualified|count }} leads at {{ s.cost|euro }} (budget {{ s.total|euro }}){% if not loop.last %}; {% endif %}{% endfor %}.</p>
   </div>
   <div>
     <h2>Budget</h2>
@@ -47,7 +48,7 @@ ol { padding-left: 10pt; } li { margin-bottom: 1pt; } p + p, table + p, ol + p {
 <table>{% for key in ("contactable_share", "letter_reply_rate", "call_share", "call_success_rate", "outbound_qualified_rate", "linkedin_cpl", "linkedin_qualified_rate", "meta_cpl", "meta_qualified_rate") %}{{ why(key) }}{% endfor %}</table>
 <div class="two">
   <div>
-    <h2>If a lead costs twice as much ({{ double.double_cost }})</h2>
+    <h2>If a qualified lead costs twice as much ({{ double.double_cost }})</h2>
     <p>{{ double.trigger }}</p>
     <ol>{% for a in double.actions %}<li>{{ a }}</li>{% endfor %}</ol>
   </div>

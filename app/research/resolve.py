@@ -37,6 +37,7 @@ def resolve(evidence: Iterable[Evidence], sites: Sequence[Site], today: date, co
     groups: dict[tuple[object, ...], list[Item]] = defaultdict(list)
     for e in sorted(evidence, key=lambda e: e.order):
         groups[_key(e)].append((e, standing(e, today, config)))
+    _merge_vacancies(groups)
     facts: list[Fact] = []
     for key in sorted(groups, key=str):
         items = groups[key]
@@ -52,6 +53,17 @@ def resolve(evidence: Iterable[Evidence], sites: Sequence[Site], today: date, co
 
 
 # ------------------------------------------------------------------ which findings speak of the same thing
+def _merge_vacancies(groups: dict[tuple[object, ...], list[Item]]) -> None:
+    """One advertisement read with a shorter and a longer title is one vacancy: the same sentence of the same page."""
+    seen: dict[tuple[str, str], tuple[object, ...]] = {}
+    for key in sorted((k for k in groups if k[:2] == ("hiring", "vacancy")), key=str):
+        marks = {(e.url, " ".join(tokens(e.quotation))) for e, _ in groups[key]}
+        first = next((seen[m] for m in sorted(marks) if m in seen), None)
+        if first is not None:
+            groups[first] += groups.pop(key)
+        seen.update({m: first or key for m in marks})
+
+
 def _town_of(e: Evidence) -> str:
     return str((e.site or {}).get("town") or e.place or "")
 
@@ -295,7 +307,7 @@ def _exclusive(facts: Sequence[Fact]) -> list[Fact]:
 
 
 def _same_town(facts: Sequence[Fact]) -> list[Fact]:
-    """"Frankfurt" and "Frankfurt am Main" are grouped apart, because one short name can fit several towns. If their numbers
+    """"Neustadt" and "Neustadt an der Aisch" are grouped apart, because one short name can fit several towns. If their numbers
     cannot both be true, that has to show."""
     out = list(facts)
     sites = [(n, f) for n, f in enumerate(facts) if f.field == "employee_count" and f.details.get("scope") == "location" and f.state != EXPIRED and not f.details.get("machine_readable")]

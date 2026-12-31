@@ -2,7 +2,7 @@
 # this one, such as outreach.en.yaml, holds the same texts in another language; steps, days and limits always come from here.
 # A sentence about a company is only built from facts a person accepted. {placeholders} are filled from config/offer.yaml
 # and from the company record; an unknown placeholder stops the application from using this file.
-version: "1.0"
+version: "1.1"
 language: de
 language_name: German
 sender: Ihr Team von Bella&Bona
@@ -69,6 +69,9 @@ personas:
     value: "Für Sie heißt das: keine Sammelbestellung und keine Listen, weil jede Person selbst auswählt und bestellt."
     question: "Wäre das eine Entlastung für Ihren Büroalltag?"
     short: "Mittagessen im Büro, das jede Person selbst bestellt: Das nimmt dem Office Management Arbeit ab."
+    followup: "wie läuft bei {company} an vollen Bürotagen die Mittagsbestellung? Dazu noch ein Gedanke zu unserer ersten Nachricht."
+    ask: "Wer organisiert bei {company} das Mittagessen, wenn viele gleichzeitig im Büro sind?"
+    invite: "zum Abschluss eine Einladung: Probieren Sie bei {company} aus, wie eine Bestellung ohne Liste läuft."
     offer: [packaging, price]
     prefers: [meals, benefit:drinks_snacks, site_headcount, buying_signal]
   hr_benefits:
@@ -78,6 +81,9 @@ personas:
     value: "Ein bezuschusstes Mittagessen ist ein Benefit, der an jedem Bürotag spürbar ist. Über die Höhe des Zuschusses entscheiden Sie."
     question: "Passt das zu dem, was Sie Ihren Mitarbeitenden bieten möchten?"
     short: "Ein bezuschusstes Mittagessen ist ein Benefit, den Mitarbeitende an jedem Bürotag merken."
+    followup: "zum Thema Benefits bei {company} noch ein Gedanke: Am stärksten wirkt, was man an jedem Bürotag erlebt."
+    ask: "Welche Rolle spielt das Mittagessen heute unter den Benefits bei {company}?"
+    invite: "zum Abschluss eine Einladung: Erleben Sie mit einigen Kolleginnen und Kollegen bei {company}, wie sich dieser Benefit anfühlt."
     offer: [price, packaging]
     prefers: [benefit, buying_signal:benefits_initiative, hiring, buying_signal]
   workplace_facility:
@@ -87,6 +93,9 @@ personas:
     value: "Für den Betrieb am Standort heißt das: Die Bestellungen laufen über die Plattform, und durch die Mehrwegverpackung fällt weniger Einwegmüll an."
     question: "Ist die Mittagsversorgung bei Ihnen gerade ein Thema?"
     short: "Mittagessen ins Büro, einzeln bestellt und in Mehrwegverpackung geliefert: wenig Aufwand für den Betrieb am Standort."
+    followup: "für den Betrieb am Standort bei {company} noch ein praktischer Punkt zu unserer ersten Nachricht."
+    ask: "Wie ist die Mittagsversorgung am Standort von {company} heute gelöst?"
+    invite: "zum Abschluss eine Einladung: Prüfen Sie bei {company}, wie eine Lieferung ins Büro im Alltag abläuft."
     offer: [price, reach]
     prefers: [buying_signal:relocation, buying_signal:new_site, buying_signal:workplace_change, site_headcount, meals, work_type]
   finance_controlling:
@@ -96,6 +105,9 @@ personas:
     value: "Ein Gericht kostet zwischen {price_min} und {price_max} Euro. So lässt sich ein Zuschuss pro Person klar kalkulieren, und seine Höhe legen Sie selbst fest."
     question: "Wäre ein Angebot mit klarem Preisrahmen für Sie interessant?"
     short: "Mittagessen im Büro mit klarem Preisrahmen: {price_min} bis {price_max} Euro je Gericht, den Zuschuss legen Sie fest."
+    followup: "zum Budget bei {company} noch eine Ergänzung: Ein Zuschuss lässt sich pro Person planen."
+    ask: "Gibt es bei {company} bereits ein Budget oder einen Zuschuss für das Mittagessen?"
+    invite: "zum Abschluss eine Einladung: In einer kurzen Demo klären wir, welcher Zuschuss für {company} passen könnte."
     offer: [ordering, packaging]
     prefers: [site_headcount, employee_count, buying_signal:headcount_growth, benefit, buying_signal]
   ceo_managing_director:
@@ -105,6 +117,9 @@ personas:
     value: "So isst jede Person, was ihr schmeckt, und trotzdem sitzen alle an einem Tisch."
     question: "Wäre das ein Baustein für die Kultur in Ihrem Haus?"
     short: "Gemeinsam Mittag essen, auch wenn jede Person etwas anderes bestellt: ein einfacher Baustein für gute Teamkultur."
+    followup: "beim Stichwort Teamkultur bei {company} noch ein Gedanke zu unserer ersten Nachricht."
+    ask: "Wie verbringen die Teams bei {company} heute ihre Mittagspause?"
+    invite: "zum Abschluss eine Einladung: Testen Sie mit Ihrem Team bei {company}, ob eine gemeinsame Pause so funktioniert."
     offer: [packaging, price]
     prefers: [benefit, site_headcount, buying_signal, work_type]
   procurement:
@@ -114,6 +129,9 @@ personas:
     value: "Ein Gericht kostet zwischen {price_min} und {price_max} Euro, und wir beliefern bereits Unternehmen in mehreren Regionen. Vertragliche Fragen klären wir gern im Gespräch."
     question: "Ist die Mittagsverpflegung bei Ihnen gerade Teil einer Ausschreibung oder eines Vergleichs?"
     short: "Mittagessen fürs Büro mit klaren Eckdaten: {price_min} bis {price_max} Euro je Gericht, geliefert in Mehrwegverpackung."
+    followup: "für einen Vergleich bei {company} noch zwei Eckdaten als Ergänzung zu unserer ersten Nachricht."
+    ask: "Wann steht bei {company} der nächste Vergleich zur Verpflegung an?"
+    invite: "zum Abschluss eine Einladung: In einer kurzen Demo klären wir die offenen Punkte für {company}."
     offer: [ordering, reach]
     prefers: [meals, site_headcount, employee_count, buying_signal]
 
@@ -129,7 +147,7 @@ messages:
       - [closing]
     value:
       - [greeting]
-      - [text:followup]
+      - [persona_followup]
       - [personal]
       - [persona_offer:0, offer:reach]
       - [persona_offer:1, persona_short]
@@ -137,7 +155,7 @@ messages:
       - [closing]
     invitation:
       - [greeting]
-      - [text:invite_open]
+      - [persona_invite]
       - [personal]
       - [text:tasting, text:demo]
       - [text:no_pressure]
@@ -151,10 +169,11 @@ messages:
       - [greeting]
       - [personal, persona_short]
       - [offer:ordering, persona_offer:0]
-      - [persona_question]
+      - [persona_ask]
       - [closing_short]
     invitation:
       - [greeting]
+      - [persona_invite]
       - [personal, text:invite_short]
       - [text:no_pressure]
       - [closing_short]
@@ -165,9 +184,7 @@ texts:
   closing: "Viele Grüße\n{sender}"
   closing_short: "{sender}"
   reply: "Eine kurze Antwort genügt, dann schicken wir Ihnen mehr dazu."
-  followup: "wir möchten unsere erste Nachricht um einen Gedanken ergänzen."
   short_call: "Gern zeigen wir Ihnen in einem kurzen Gespräch, wie das bei Ihnen aussehen könnte."
-  invite_open: "zum Abschluss möchten wir Sie einladen."
   tasting: "Bei einer Verkostung können Sie und Ihr Team einige Gerichte selbst probieren."
   demo: "Wenn Ihnen das lieber ist, zeigen wir Ihnen die Plattform in einer kurzen Demo."
   no_pressure: "Falls das Thema für Sie nicht passt, genügt ein kurzer Hinweis, und wir melden uns nicht weiter."
@@ -207,7 +224,7 @@ fact_texts:
     short: "Beim Mittagessen arbeiten Sie bereits mit einem externen Anbieter."
   "meals:shared_meals":
     introduction: "gemeinsames Essen gehört bei Ihnen bereits dazu."
-    value: "Gemeinsames Essen gehört bei Ihnen bereits dazu. Daran knüpft unser Angebot an."
+    value: "Gemeinsames Essen gehört bei Ihnen bereits dazu. Für die Tage ohne gemeinsames Essen könnte eine Lieferung ins Büro eine Ergänzung sein."
     short: "Gemeinsames Essen gehört bei Ihnen bereits dazu."
   "meals:subsidy":
     introduction: "Sie bezuschussen bereits das Essen Ihrer Mitarbeitenden."

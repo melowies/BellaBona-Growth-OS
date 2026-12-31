@@ -251,5 +251,11 @@
   .d-results .data-table tbody tr.sel { background: var(--row-hover); }
 }
 .live-found { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; max-height: 320px; overflow: auto; }
+.d-live ol.live-found { max-height: 460px; margin-bottom: 8px; }
 .live-found li { border-top: 1px solid var(--border); padding-top: 6px; overflow-wrap: anywhere; }
 .d-live { padding: 22px 26px; margin-bottom: 24px; display: grid; gap: 12px; justify-items: start; }
+
+.live-saved { font-weight: 600; padding: 8px 12px; border: 1px solid currentColor; border-radius: 8px; }
+.d-live .live-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.d-live ol.live-found { list-style: decimal; padding-left: 28px; }
+.d-live ol.live-found li { overflow-wrap: anywhere; }

@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.db.models import Company
 from app.discovery.normalize import normalize_postcode, normalize_street
-from app.research.scoring_config import EVIDENCE, NEEDS_RESEARCH, STATES, ScoringRules
+from app.research.scoring_config import EVIDENCE, NEEDS_RESEARCH, PEOPLE, STATES, ScoringRules
 from app.research.sources.base import OK
 from app.research.store import ResearchStore
 
@@ -22,7 +22,17 @@ NOT_A_LEAD = "A place on this list is not a qualified lead. Nobody has spoken to
 
 
 def order(entry: Entry) -> tuple[object, ...]:
-    return -entry["total"], -entry["components"][EVIDENCE]["points"], str(entry["name"]).casefold(), entry["company_id"]
+    return (-entry["total"], -entry["components"][EVIDENCE]["points"], -entry["components"].get(PEOPLE, {}).get("points", 0),
+            str(entry["name"]).casefold(), entry["company_id"])
+
+
+def tie_reason(first: Entry, second: Entry) -> str:
+    """Why `first` stands before `second` although both have the same total."""
+    for key, words in ((EVIDENCE, "stronger and fresher evidence"), (PEOPLE, "better access to a decision maker")):
+        a, b = (e["components"].get(key, {}).get("points", 0) for e in (first, second))
+        if a != b:
+            return f"Same total as {second['name']}; ahead on {words} ({a:g} against {b:g} points)"
+    return f"Same total, evidence and contact points as {second['name']}; listed by name"
 
 
 def rank(entries: Iterable[Entry], rules: ScoringRules, same: Keys | None = None) -> dict[str, object]:
@@ -40,12 +50,11 @@ def rank(entries: Iterable[Entry], rules: ScoringRules, same: Keys | None = None
 
 
 def placed(entries: Iterable[Entry], rules: ScoringRules, same: Keys | None = None) -> list[Entry]:
-    """Every company that may be ranked, with its rank, also beyond the Top 10. Equal totals share a rank."""
-    out: list[Entry] = []
-    for position, entry in enumerate(_merged(sorted((e for e in entries if rules.ranked(str(e["state"]))), key=order), same or {}), start=1):
-        tied = out and out[-1]["total"] == entry["total"]
-        out.append({**entry, "rank": out[-1]["rank"] if tied else position})
-    return out
+    """Every company that may be ranked, with its rank, also beyond the Top 10. Every rank is given once; where totals are
+    equal, `tie_break` says what decided the order."""
+    merged = _merged(sorted((e for e in entries if rules.ranked(str(e["state"]))), key=order), same or {})
+    return [{**e, "rank": n, "tie_break": tie_reason(e, merged[n]) if n < len(merged) and merged[n]["total"] == e["total"] else None}
+            for n, e in enumerate(merged, start=1)]
 
 
 def _merged(entries: Sequence[Entry], same: Keys) -> list[Entry]:

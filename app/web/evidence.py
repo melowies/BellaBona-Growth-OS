@@ -6,6 +6,7 @@ available in the expanded view.
 
 from __future__ import annotations
 
+import json
 import re
 from collections import Counter
 from collections.abc import Iterable
@@ -50,6 +51,17 @@ FIELD_LABELS: dict[str, str] = {
     "hiring": "Vacancy",
     "site_list": "Sites",
     "company_status": "Company status",
+    # Imported public statements. The stored value is a small record, shown as its number or text.
+    "sourced:site_employees": "Public statement: employees at the site",
+    "sourced:company_employees": "Public statement: employees company-wide",
+    "sourced:headquarters": "Public statement: employees at the headquarters",
+    "sourced:listed_team": "Public statement: listed team members",
+    "sourced:site_share": "Public statement: share working on site (%)",
+    "sourced:one_site": "Public statement: a single site",
+    "sourced:canteen": "Public statement: canteen",
+    "sourced:decision_maker": "Public statement: contact",
+    "sourced:signal": "Public statement: buying signal",
+    "sourced:benefit": "Public statement: benefit",
 }
 _ORDER = {name: i for i, name in enumerate(FIELD_LABELS)}
 
@@ -176,6 +188,8 @@ def _value(field: str, value: str | None, industry_labels: dict[str, str]) -> st
         if value.startswith(EXCLUDED):
             return f"Not a target: {plain(value.removeprefix(EXCLUDED)).lower()}"
         return "No industry found" if value == "unknown" else industry_labels.get(value) or plain(value)
+    if known.startswith("sourced:"):
+        return _sourced_value(value)
     if known == "website_check":
         return _CHECK_VALUES.get(value) or plain(value)
     if known == "canteen_status":
@@ -183,6 +197,16 @@ def _value(field: str, value: str | None, industry_labels: dict[str, str]) -> st
     if (known.startswith("employees") or known == "employee_count") and value.isascii() and value.isdigit():
         return f"{int(value):,}"
     return re.sub(r",(?=\S)", ", ", value) if known == "coordinates" else value
+
+
+def _sourced_value(value: str) -> str:
+    """The number or text of an imported statement, with its detail. The record itself is never shown."""
+    try:
+        record = json.loads(value)
+        parts = (str(record.get("value") or ""), str(record.get("detail") or ""))
+    except (ValueError, AttributeError):
+        return value
+    return ", ".join(part for part in parts if part)
 
 
 @dataclass(frozen=True)

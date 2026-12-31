@@ -21,10 +21,19 @@
   <h3>What each channel brings</h3>
   <div class="table-wrap"><table class="eco-table">
     <thead><tr><th>Channel</th><th class="n">Direct cost</th><th class="n">Replies or leads</th><th class="n">Qualified</th><th class="n">Per qualified</th></tr></thead>
-    <tbody>{% for c in f.channels %}<tr><td>{{ c.label }}</td><td class="n">{{ c.budget|euro }}</td><td class="n">{{ c.leads|count }}</td><td class="n">{{ c.qualified|count }}</td><td class="n">{{ c.cost|euro }}</td></tr>{% endfor %}</tbody>
+    <tbody>{% for c in f.channels %}<tr><td>{{ c.label }}<span class="small muted eco-sub">{{ "Outbound: we contact the company" if loop.first else "Inbound: the person leaves their details" }}</span></td><td class="n">{{ c.budget|euro }}</td><td class="n">{{ c.leads|count }}</td><td class="n">{{ c.qualified|count }}</td><td class="n">{{ c.cost|euro }}</td></tr>{% endfor %}</tbody>
   </table></div>
   <p>{% if f.ads_for_target is none %}Ads bring no qualified leads at these rates, so {{ target }} leads cannot be reached.
     {% else %}Backwards from {{ target }}: letter and call bring {{ f.outbound.qualified|count }}, because the list is limited. The other {{ [target - f.outbound.qualified, 0]|max|count }} need {{ f.ads_for_target|euro }} for ads. Planned are {{ (f.linkedin.budget + f.meta.budget)|euro }}.{% endif %}</p>
+</section>
+
+<section class="card">
+  <h3>How sensitive is the plan?</h3>
+  <div class="table-wrap"><table class="eco-table">
+    <thead><tr><th>Scenario</th><th class="n">Qualified leads</th><th class="n">Budget</th><th class="n">Per qualified lead</th></tr></thead>
+    <tbody>{% for s in scenarios %}<tr><td>{{ s.label }}</td><td class="n">{{ s.qualified|count }}</td><td class="n">{{ s.total|euro }}</td><td class="n">{{ s.cost|euro }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="small muted"><span>Each row changes one thing and keeps the ad budget. Change budget, conversion rates or cost per lead on the left to try your own.</span> <span>The budget column falls when fewer leads qualify, because tastings and their reserve are paid per qualified lead.</span>{% if matches is not none %} <span>Research matches today:</span> <strong>{{ matches }}</strong>.{% endif %}</p>
 </section>
 
 <section class="card">
@@ -37,7 +46,7 @@
 </section>
 
 <section class="card">
-  <h3>If a lead costs twice as much</h3>
+  <h3>If a qualified lead costs twice as much</h3>
   <table class="eco-table">
     <thead><tr><th></th><th class="n">Planned</th><th class="n">Twice as high</th></tr></thead>
     <tbody>

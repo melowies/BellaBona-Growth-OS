@@ -168,11 +168,19 @@ def _proposals(company_id: int, research: ResearchService, settings: Settings, c
 
 
 @router.get("/partials/research/ranking", response_class=HTMLResponse)
-def research_ranking(request: Request, research: Research, settings: AppSettings) -> HTMLResponse:
+def research_ranking(
+    request: Request, research: Research, settings: AppSettings, city: str | None = None, session: Session = Depends(get_db),
+) -> HTMLResponse:
     """The Top 10 and the companies worth researching next, for today."""
-    context: dict[str, object] = {"ranking": None, "problem": None}
+    names = {c.key: c.name for c in research.cities.cities()}
+    if city is None:
+        campaign = resolve_campaign(request, session)
+        city = campaign.city if campaign else ""
+    city = city if city in names else ""  # "": every city
+    context: dict[str, object] = {"ranking": None, "problem": None, "ranked_city": city, "ranked_cities": []}
     try:
-        context["ranking"] = ranking_view(research.ranking())
+        context["ranking"] = ranking_view(research.ranking(city=city or None))
+        context["ranked_cities"] = [(k, names.get(k, k)) for k in sorted({*research.researched_cities(), *([city] if city else [])})]
     except (UnavailableError, ConfigurationError) as exc:
         context["problem"] = exc.message
     return render(request, settings, "partials/research_ranking.html", "companies", "Research", **context)

@@ -88,9 +88,9 @@ def retry_company(job_id: Id, company_id: Id, research: Research) -> dict[str, A
 
 
 @router.get("/ranking")
-def ranking(research: Research) -> dict[str, Any]:
-    """Proposed Top 10 and the companies worth researching next, always for today."""
-    return research.ranking()
+def ranking(research: Research, city: str | None = None) -> dict[str, Any]:
+    """Proposed Top 10 and the companies worth researching next, always for today. With `city`, of that campaign only."""
+    return research.ranking(city=city)
 
 
 @router.post("/ranking/recalculate")
@@ -100,9 +100,11 @@ def recalculate_ranking(research: Research) -> dict[str, Any]:
 
 
 @router.get("/export.csv")
-def export(research: Research) -> Response:
+def export(research: Research, city: str | None = None) -> Response:
     """Every researched company with its proposed results, ranked ones first. Nothing in it is confirmed by a person unless it says so."""
-    name, body = research.export()
+    name, body = research.export(city)
+    if city and city.isascii() and city.replace("-", "").isalnum():
+        name = f"{city}-{name}"
     return Response(body.encode("utf-8"), media_type="text/csv; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"})
 
 

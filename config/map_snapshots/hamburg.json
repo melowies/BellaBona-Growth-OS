@@ -1,0 +1,354 @@
+{
+ "provider": "OpenStreetMap Overpass",
+ "fetched_at": "2026-12-31T22:33:05+00:00",
+ "radius_km": 1.5,
+ "companies": [
+  {
+   "name": "Bigpoint GmbH",
+   "kind": "it",
+   "address": "",
+   "website": "https://www.bigpoint.net/",
+   "source": "https://www.openstreetmap.org/node/1999607090",
+   "distance_km": 1.2,
+   "score": 70,
+   "reasons": [
+    "industry:it_services",
+    "legal_form",
+    "website"
+   ]
+  },
+  {
+   "name": "armada consulting",
+   "kind": "company",
+   "address": "Jungfernstieg 38, 20354",
+   "website": "https://armada-consulting.de/",
+   "source": "https://www.openstreetmap.org/node/2569639194",
+   "distance_km": 0.8,
+   "score": 55,
+   "reasons": [
+    "industry:professional_services",
+    "website"
+   ]
+  },
+  {
+   "name": "RICHTERRECHTSANWÄLTE",
+   "kind": "lawyer",
+   "address": "Mönckebergstraße 17, 20095",
+   "website": "https://richter-rae.de/",
+   "source": "https://www.openstreetmap.org/node/2721263206",
+   "distance_km": 0.2,
+   "score": 45,
+   "reasons": [
+    "industry:professional_services",
+    "website"
+   ]
+  },
+  {
+   "name": "Bauer Media Group",
+   "kind": "newspaper",
+   "address": "Burchardstraße 11, 20095",
+   "website": "https://www.bauermedia.com/impressum/",
+   "source": "https://www.openstreetmap.org/node/3021262340",
+   "distance_km": 0.3,
+   "score": 45,
+   "reasons": [
+    "industry:media",
+    "website"
+   ]
+  },
+  {
+   "name": "Mobil BKK",
+   "kind": "insurance",
+   "address": "Hühnerposten 2, 20097",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/583203491",
+   "distance_km": 0.5,
+   "score": 45,
+   "reasons": [
+    "industry:finance_insurance"
+   ]
+  },
+  {
+   "name": "ATG Alster-Touristik GmbH",
+   "kind": "company",
+   "address": "",
+   "website": "https://alstertouristik.de",
+   "source": "https://www.openstreetmap.org/node/2425850512",
+   "distance_km": 0.6,
+   "score": 45,
+   "reasons": [
+    "legal_form",
+    "website"
+   ]
+  },
+  {
+   "name": "LOOK OUT! Modelmanagement Hamburg",
+   "kind": "advertising_agency",
+   "address": "Jungfernstieg 38, 20354",
+   "website": "http://www.lomm-hamburg.de",
+   "source": "https://www.openstreetmap.org/node/2569654013",
+   "distance_km": 0.8,
+   "score": 45,
+   "reasons": [
+    "industry:media",
+    "website"
+   ]
+  },
+  {
+   "name": "Hanselaw Hammerstein und Partner",
+   "kind": "lawyer",
+   "address": "Caffamacherreihe 5, 20355",
+   "website": "https://www.hanselaw.de/",
+   "source": "https://www.openstreetmap.org/node/2860454920",
+   "distance_km": 1.3,
+   "score": 45,
+   "reasons": [
+    "industry:professional_services",
+    "website"
+   ]
+  },
+  {
+   "name": "Alpha IT",
+   "kind": "it",
+   "address": "",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/977818494",
+   "distance_km": 1.4,
+   "score": 45,
+   "reasons": [
+    "industry:it_services"
+   ]
+  },
+  {
+   "name": "PPI AG",
+   "kind": "company",
+   "address": "Baumwall 7, 20459",
+   "website": "https://www.ppi-group.eu/de/",
+   "source": "https://www.openstreetmap.org/node/2352607648",
+   "distance_km": 1.5,
+   "score": 45,
+   "reasons": [
+    "legal_form",
+    "website"
+   ]
+  },
+  {
+   "name": "Donner & Reuschel AG",
+   "kind": "company",
+   "address": "",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/1783664528",
+   "distance_km": 0.4,
+   "score": 35,
+   "reasons": [
+    "legal_form"
+   ]
+  },
+  {
+   "name": "Hamburger Abendblatt Digital",
+   "kind": "newspaper",
+   "address": "",
+   "website": "https://www.abendblatt.de/",
+   "source": "https://www.openstreetmap.org/node/1561370931",
+   "distance_km": 0.8,
+   "score": 35,
+   "reasons": [
+    "industry:media",
+    "website"
+   ]
+  },
+  {
+   "name": "BBS Rechtsanwälte",
+   "kind": "lawyer",
+   "address": "",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/2138018965",
+   "distance_km": 1.3,
+   "score": 35,
+   "reasons": [
+    "industry:professional_services"
+   ]
+  },
+  {
+   "name": "Andreas Bunk Landschaftsarchitekt",
+   "kind": "architect",
+   "address": "",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/2151596402",
+   "distance_km": 1.4,
+   "score": 35,
+   "reasons": [
+    "industry:professional_services"
+   ]
+  },
+  {
+   "name": "fehlig moshfeghi architekten BDA",
+   "kind": "architect",
+   "address": "",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/274925545",
+   "distance_km": 1.5,
+   "score": 35,
+   "reasons": [
+    "industry:professional_services"
+   ]
+  },
+  {
+   "name": "Waku Waku",
+   "kind": "company",
+   "address": "",
+   "website": "http://www.waku-waku.eu/",
+   "source": "https://www.openstreetmap.org/node/1813589721",
+   "distance_km": 0.6,
+   "score": 30,
+   "reasons": [
+    "website"
+   ]
+  },
+  {
+   "name": "Dole",
+   "kind": "company",
+   "address": "Stadtdeich 7, 20097",
+   "website": "https://www.dole.de",
+   "source": "https://www.openstreetmap.org/node/2200731785",
+   "distance_km": 0.8,
+   "score": 30,
+   "reasons": [
+    "website"
+   ]
+  },
+  {
+   "name": "uhrzeit.org",
+   "kind": "company",
+   "address": "Holzbrücke 7, 20459",
+   "website": "https://www.uhrzeit.org/",
+   "source": "https://www.openstreetmap.org/node/2965999767",
+   "distance_km": 0.9,
+   "score": 30,
+   "reasons": [
+    "website"
+   ]
+  },
+  {
+   "name": "mach 51",
+   "kind": "company",
+   "address": "",
+   "website": "http://www.mach51.de/",
+   "source": "https://www.openstreetmap.org/node/2763682220",
+   "distance_km": 1.1,
+   "score": 30,
+   "reasons": [
+    "website"
+   ]
+  },
+  {
+   "name": "COSCO",
+   "kind": "company",
+   "address": "Herrengraben 74, 20459",
+   "website": "http://www.cosco.de",
+   "source": "https://www.openstreetmap.org/node/1983595859",
+   "distance_km": 1.2,
+   "score": 30,
+   "reasons": [
+    "website"
+   ]
+  },
+  {
+   "name": "e3light",
+   "kind": "company",
+   "address": "",
+   "website": "https://www.e3light.com/",
+   "source": "https://www.openstreetmap.org/node/2318849927",
+   "distance_km": 1.4,
+   "score": 30,
+   "reasons": [
+    "website"
+   ]
+  },
+  {
+   "name": "Handelskammer Hamburg",
+   "kind": "chamber",
+   "address": "Adolphsplatz 1, 20457",
+   "website": "https://www.hk24.de/",
+   "source": "https://www.openstreetmap.org/node/588475216",
+   "distance_km": 0.7,
+   "score": 20,
+   "reasons": [
+    "website"
+   ]
+  },
+  {
+   "name": "Klub.k",
+   "kind": "company",
+   "address": "",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/2306837951",
+   "distance_km": 0.7,
+   "score": 20,
+   "reasons": []
+  },
+  {
+   "name": "Offen Group",
+   "kind": "company",
+   "address": "Bleichenbrücke 10, 20354",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/2125772815",
+   "distance_km": 0.9,
+   "score": 20,
+   "reasons": []
+  },
+  {
+   "name": "OBERMEYER",
+   "kind": "company",
+   "address": "Michaelisstraße 24, 20459",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/2673439836",
+   "distance_km": 1.3,
+   "score": 20,
+   "reasons": []
+  },
+  {
+   "name": "Breeze Industrial Packing",
+   "kind": "yes",
+   "address": "",
+   "website": "https://www.breeze-group.com/",
+   "source": "https://www.openstreetmap.org/node/1983595836",
+   "distance_km": 1.4,
+   "score": 20,
+   "reasons": [
+    "website"
+   ]
+  },
+  {
+   "name": "Reisering Hamburg",
+   "kind": "travel_agent",
+   "address": "",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/2774648194",
+   "distance_km": 0.8,
+   "score": 10,
+   "reasons": []
+  },
+  {
+   "name": "Hanjin Shipping",
+   "kind": "shipping_company",
+   "address": "",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/2306851006",
+   "distance_km": 0.9,
+   "score": 10,
+   "reasons": []
+  },
+  {
+   "name": "Akademie für Publizistik",
+   "kind": "yes",
+   "address": "Warburgstraße 8-10",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/2012099289",
+   "distance_km": 1.2,
+   "score": 10,
+   "reasons": []
+  }
+ ],
+ "excluded": 31
+}

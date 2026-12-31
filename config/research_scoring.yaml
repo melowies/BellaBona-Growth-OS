@@ -3,7 +3,7 @@
 # The weights of the five groups and the levels (hot, warm) are in scoring.yaml. Here a group is divided into components
 # and a component into shares: 0.6 means 60 % of its points. Whoever changes anything here or in scoring.yaml must also
 # raise `version` here or there, because stored scores name the version they were calculated with.
-version: "1.0"
+version: "1.1"
 
 # What a company is to us. The first two may enter the Top 10. Nothing in Phase 4 sets `qualified_lead`: that needs a
 # conversation with the company.

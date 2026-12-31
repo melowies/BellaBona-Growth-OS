@@ -150,7 +150,8 @@ def proposed_facts(
 
 def contact_for(facts: Iterable[CompanyFact], persona: str) -> CompanyFact | None:
     """Somebody is only addressed by name in a message for their own role."""
-    return next((f for f in facts if f.kind == CONTACT and f.persona == persona), None)
+    # The public copy holds "[name removed]" for a person: nobody is greeted by that.
+    return next((f for f in facts if f.kind == CONTACT and f.persona == persona and "removed]" not in f.words), None)
 
 
 def suggested_persona(facts: Iterable[CompanyFact], config: OutreachConfig) -> str:

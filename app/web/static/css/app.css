@@ -697,7 +697,7 @@ td { padding: 14px 12px; } tbody tr:hover td { background: #FFF1F6; }
   :root { --gutter: 16px; }
   .sim-pill { display: none; }
   .content { padding-top: 20px; }
-  .banner { align-items: flex-start; min-height: 0; background-size: 230% auto; background-position: 92% 100%; border-radius: 20px; padding-bottom: 150px; }
+  .banner { align-items: flex-start; min-height: 0; background-size: 230% auto; background-position: 92% 100%; border-radius: 20px; padding-bottom: calc(76vw - 20px); }
   .banner-copy { max-width: 100%; padding: 28px 22px 8px; gap: 10px; }
   .banner-doodle { display: none; }
   .btn-pill { height: 46px; padding: 0 22px; font-size: 15px; }
@@ -764,6 +764,7 @@ td { padding: 14px 12px; } tbody tr:hover td { background: #FFF1F6; }
   .persona-pick { grid-template-columns: repeat(2, minmax(0, 1fr)); } .message-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; } .message-facts { padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--border); } .message { padding: 18px; }
   .outreach-plan { grid-auto-flow: row; } .outreach-plan a { grid-template-columns: 64px 96px 1fr; align-items: baseline; padding: 8px 0 0; border-top-width: 2px; } .plan-form > span { width: 100%; padding: 0; } .message .btn, .outreach-page .btn { height: 44px; }
 }
+.message sup::after { content: attr(data-mark); } .message sup { user-select: none; }
 .message sup + sup::before { content: ", "; }
 @media (max-width: 380px) { .persona-pick { grid-template-columns: minmax(0, 1fr); } }
 
@@ -788,3 +789,10 @@ td { padding: 14px 12px; } tbody tr:hover td { background: #FFF1F6; }
 /* Whatever is scrolled or tabbed into view stays clear of the fixed bar, so that a click does not land on the menu. */
 html { scroll-padding-top: calc(var(--topbar-h) + 16px); }
 .eco-basis { flex-basis: 100%; margin: 0; }
+
+.lead-chain { margin: 0 0 var(--space-6, 24px); }
+.lead-chain ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 8px 0 0; padding: 0; list-style: none; }
+.lead-chain li { padding: 12px 0; border-top: 2px solid currentColor; }
+.lead-chain li > strong { display: block; font-size: 1.6rem; line-height: 1.2; }
+.lead-chain li > span { display: block; font-weight: 600; }
+.lead-chain small { display: block; opacity: .8; }

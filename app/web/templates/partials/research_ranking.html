@@ -4,7 +4,7 @@
 {% macro tools(id) -%}
 <div class="head-tools">
   <button type="button" class="btn" id="recalc-{{ id }}" :aria-disabled="busy.toString()" @click="recalculate()">{{ ui.icon("refresh", 16) }}<span>Recalculate</span></button>
-  {% if ranking and ranking.researched %}<a class="btn" id="export-{{ id }}" href="/api/v1/research/export.csv" download>{{ ui.icon("download", 16) }}<span>Export CSV</span></a>{% endif %}
+  {% if ranking and ranking.researched %}<a class="btn" id="export-{{ id }}" href="/api/v1/research/export.csv{% if ranked_city %}?city={{ ranked_city }}{% endif %}" download>{{ ui.icon("download", 16) }}<span>Export CSV</span></a>{% endif %}
 </div>
 {%- endmacro %}
 {% macro points(e) -%}<strong class="tabular">{{ e.total }}</strong><span class="cell-sub">up to {{ e.possible }} possible</span>{%- endmacro %}
@@ -18,6 +18,9 @@
 <section class="data-view detail-section" id="panel-top10" role="tabpanel" aria-labelledby="tab-top10" :hidden="tab !== 'top10'" x-cloak tabindex="0"><div class="data-frame">
   <div class="section-head"><h2>Top 10</h2>{{ tools("top10") }}</div>
   <div class="research-top">
+    {% if ranked_cities %}<nav class="language-pick" aria-label="City of the ranking"><span>City</span>
+      {% for key, name in ranked_cities %}<a href="/research?city={{ key }}" hx-get="/partials/research/ranking?city={{ key }}" hx-target="#research-ranking"{% if key == ranked_city %} aria-current="true"{% endif %}><strong>{{ name }}</strong></a>{% endfor %}
+      <a href="/research" hx-get="/partials/research/ranking?city=" hx-target="#research-ranking"{% if not ranked_city %} aria-current="true"{% endif %}><strong>All cities</strong></a></nav>{% endif %}
     {% if ranking.researched %}<p><strong>{{ ranking.heading }}</strong> {{ ranking.kinds }} {{ ranking.short }}</p>{% endif %}
     <p>{{ ranking.note }} Headcounts, people and buying signals still need a person&rsquo;s check.</p>
     <p class="small muted">Calculated for {{ ranking.day }} by rules version {{ ranking.rules_version }}. Recalculate after you corrected a company record. The export contains every researched company.</p>
@@ -29,7 +32,7 @@
       <tr role="row"><td role="cell" class="rank" data-label="Rank">{{ e.rank }}</td>
         <td role="cell" class="cell-wide"><a class="co-name" href="/companies/{{ e.id }}#proposed-score">{{ e.name }}</a><span class="chips"><span class="badge badge-prospect-{{ e.state }}">{{ ui.icon("circle-check" if e.state == "icp_match" else "circle-approx", 13) }}{{ e.state_label }}</span></span>{% if e.also %}<span class="cell-sub">Also listed as {{ e.also|join(", ") }}</span>{% endif %}</td>
         <td role="cell" data-label="Points">{{ points(e) }}{% if e.level %}<span class="chips"><span class="badge badge-{{ e.level }}">{{ e.level|capitalize }}</span></span>{% endif %}</td>
-        <td role="cell" class="cell-wide" data-label="Reasons">{{ why(e) }}{% if e.unknown %}<div class="because"><strong>Could add points:</strong> {{ e.unknown|join("; ") }}</div>{% endif %}{% for n in e.notes %}<div class="because muted">{{ n|trim(".") }}.</div>{% endfor %}<a href="/companies/{{ e.id }}#proposed-score">Open breakdown<span class="visually-hidden"> of {{ e.name }}</span></a></td></tr>
+        <td role="cell" class="cell-wide" data-label="Reasons">{{ why(e) }}{% if e.unknown %}<div class="because"><strong>Could add points:</strong> {{ e.unknown|join("; ") }}</div>{% endif %}{% for n in e.notes %}<div class="because muted">{{ n|trim(".") }}.</div>{% endfor %}{% if e.tie_break %}<div class="because muted">{{ e.tie_break }}.</div>{% endif %}<a href="/companies/{{ e.id }}#proposed-score">Open breakdown<span class="visually-hidden"> of {{ e.name }}</span></a></td></tr>
     {% endfor %}</tbody></table>
   {% elif not ranking.researched %}{{ ui.empty_state("Nothing researched yet.", "The ranking appears once companies were researched.", "evidence") }}
   {% else %}{{ ui.empty_state("No company is eligible yet.", "A place needs a known headcount at the site, among others. See what is still open under Worth researching next.", "evidence") }}{% endif %}

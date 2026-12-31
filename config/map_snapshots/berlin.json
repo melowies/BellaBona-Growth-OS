@@ -1,0 +1,290 @@
+{
+ "provider": "OpenStreetMap Overpass",
+ "fetched_at": "2026-12-31T22:32:59+00:00",
+ "radius_km": 1.5,
+ "companies": [
+  {
+   "name": "Endocode AG",
+   "kind": "it",
+   "address": "Brückenstraße 5A, 10179",
+   "website": "https://endocode.com/",
+   "source": "https://www.openstreetmap.org/node/1552576975",
+   "distance_km": 1.3,
+   "score": 70,
+   "reasons": [
+    "industry:it_services",
+    "legal_form",
+    "website"
+   ]
+  },
+  {
+   "name": "Berlin-Brandenburgische Akademie der Wissenschaften",
+   "kind": "research",
+   "address": "",
+   "website": "https://www.bbaw.de/",
+   "source": "https://www.openstreetmap.org/node/549366121",
+   "distance_km": 0.5,
+   "score": 55,
+   "reasons": [
+    "industry:technology",
+    "website"
+   ]
+  },
+  {
+   "name": "Centre Marc Bloch",
+   "kind": "research",
+   "address": "Friedrichstraße 191, 10117",
+   "website": "https://www.cmb.hu-berlin.de/",
+   "source": "https://www.openstreetmap.org/node/371522567",
+   "distance_km": 0.6,
+   "score": 55,
+   "reasons": [
+    "industry:technology",
+    "website"
+   ]
+  },
+  {
+   "name": "Deutsches Institut für Wirtschaftsforschung",
+   "kind": "research",
+   "address": "Anton-Wilhelm-Amo-Straße 58, 10117",
+   "website": "http://www.diw.de/",
+   "source": "https://www.openstreetmap.org/node/358106189",
+   "distance_km": 0.7,
+   "score": 55,
+   "reasons": [
+    "industry:technology",
+    "website"
+   ]
+  },
+  {
+   "name": "Deutsches Institut für Urbanistik",
+   "kind": "research",
+   "address": "Zimmerstraße 13-15, 10969",
+   "website": "https://difu.de",
+   "source": "https://www.openstreetmap.org/node/373160030",
+   "distance_km": 0.8,
+   "score": 55,
+   "reasons": [
+    "industry:technology",
+    "website"
+   ]
+  },
+  {
+   "name": "Wirtschaftswissenschaftliche Fakultät",
+   "kind": "research",
+   "address": "Dorotheenstraße 1, 10117",
+   "website": "https://www.wiwi.hu-berlin.de/",
+   "source": "https://www.openstreetmap.org/node/538718199",
+   "distance_km": 1.0,
+   "score": 55,
+   "reasons": [
+    "industry:technology",
+    "website"
+   ]
+  },
+  {
+   "name": "Cymage Media",
+   "kind": "company",
+   "address": "Oranienplatz 5, 10999",
+   "website": "https://www.cymage-media.com/",
+   "source": "https://www.openstreetmap.org/node/869819035",
+   "distance_km": 1.4,
+   "score": 55,
+   "reasons": [
+    "industry:media",
+    "website"
+   ]
+  },
+  {
+   "name": "Vision Deutschland GmbH",
+   "kind": "company",
+   "address": "Markgrafenstraße 57, 10117",
+   "website": "http://www.VIPgroup.net",
+   "source": "https://www.openstreetmap.org/node/665619979",
+   "distance_km": 0.4,
+   "score": 45,
+   "reasons": [
+    "legal_form",
+    "website"
+   ]
+  },
+  {
+   "name": "bytepark GmbH",
+   "kind": "company",
+   "address": "Friedrichstraße 155, 10117",
+   "website": "https://www.bytepark.de/",
+   "source": "https://www.openstreetmap.org/node/1552583161",
+   "distance_km": 1.0,
+   "score": 45,
+   "reasons": [
+    "legal_form",
+    "website"
+   ]
+  },
+  {
+   "name": "Deutsche Rentenversicherung Knappschaft-Bahn-See",
+   "kind": "insurance",
+   "address": "Wilhelmstraße 138-139, 10963",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/945419939",
+   "distance_km": 1.3,
+   "score": 45,
+   "reasons": [
+    "industry:finance_insurance"
+   ]
+  },
+  {
+   "name": "DB mindbox",
+   "kind": "consulting",
+   "address": "Holzmarktstraße 6-9, 10179",
+   "website": "http://www.mindboxberlin.com",
+   "source": "https://www.openstreetmap.org/node/1244345598",
+   "distance_km": 1.4,
+   "score": 45,
+   "reasons": [
+    "industry:professional_services",
+    "website"
+   ]
+  },
+  {
+   "name": "Motiv Offset Druckerei",
+   "kind": "company",
+   "address": "Prinzessinnenstraße 26, 10969",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/874455982",
+   "distance_km": 1.4,
+   "score": 45,
+   "reasons": [
+    "industry:media"
+   ]
+  },
+  {
+   "name": "inav – privates Institut für angewandte Versorgungsforschung GmbH",
+   "kind": "company",
+   "address": "Schiffbauerdamm 12, 10117",
+   "website": "https://inav-berlin.de/",
+   "source": "https://www.openstreetmap.org/node/1552566042",
+   "distance_km": 1.5,
+   "score": 45,
+   "reasons": [
+    "legal_form",
+    "website"
+   ]
+  },
+  {
+   "name": "ETL Berlin",
+   "kind": "lawyer",
+   "address": "Mauerstraße 86-88, 10117",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/1552583740",
+   "distance_km": 0.7,
+   "score": 35,
+   "reasons": [
+    "industry:professional_services"
+   ]
+  },
+  {
+   "name": "Sieben&Siebzig",
+   "kind": "company",
+   "address": "Rudi-Dutschke-Straße 26, 10969",
+   "website": "http://sieben-siebzig.de/",
+   "source": "https://www.openstreetmap.org/node/1288186062",
+   "distance_km": 0.7,
+   "score": 30,
+   "reasons": [
+    "website"
+   ]
+  },
+  {
+   "name": "Bloch & Co",
+   "kind": "company",
+   "address": "Prinzessinnenstraße 26, 10969",
+   "website": "http://www.druckerei-bloch-berlin.de",
+   "source": "https://www.openstreetmap.org/node/874455988",
+   "distance_km": 1.4,
+   "score": 30,
+   "reasons": [
+    "website"
+   ]
+  },
+  {
+   "name": "prenses event center",
+   "kind": "company",
+   "address": "",
+   "website": "https://www.prensesevent.com/",
+   "source": "https://www.openstreetmap.org/node/873462920",
+   "distance_km": 1.5,
+   "score": 30,
+   "reasons": [
+    "website"
+   ]
+  },
+  {
+   "name": "Deutsches Kammerorchester Berlin",
+   "kind": "yes",
+   "address": "10969",
+   "website": "http://next.dko-berlin.de/",
+   "source": "https://www.openstreetmap.org/node/867874219",
+   "distance_km": 1.3,
+   "score": 20,
+   "reasons": [
+    "website"
+   ]
+  },
+  {
+   "name": "synergion",
+   "kind": "yes",
+   "address": "",
+   "website": "http://synergion.info/",
+   "source": "https://www.openstreetmap.org/node/871633754",
+   "distance_km": 1.3,
+   "score": 20,
+   "reasons": [
+    "website"
+   ]
+  },
+  {
+   "name": "PFE",
+   "kind": "engineering",
+   "address": "Oranienplatz 5, 10999",
+   "website": "http://pfe-berlin.de/kontakt.htm",
+   "source": "https://www.openstreetmap.org/node/869819036",
+   "distance_km": 1.4,
+   "score": 20,
+   "reasons": [
+    "website"
+   ]
+  },
+  {
+   "name": "contour design",
+   "kind": "company",
+   "address": "Prinzessinnenstraße 26, 10969",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/874455986",
+   "distance_km": 1.4,
+   "score": 20,
+   "reasons": []
+  },
+  {
+   "name": "Echnaton",
+   "kind": "company",
+   "address": "Prinzessinnenstraße 30, 10969",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/874462033",
+   "distance_km": 1.5,
+   "score": 20,
+   "reasons": []
+  },
+  {
+   "name": "FRC Fundraising",
+   "kind": "company",
+   "address": "Prinzessinnenstraße 30, 10969",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/874461199",
+   "distance_km": 1.5,
+   "score": 20,
+   "reasons": []
+  }
+ ],
+ "excluded": 37
+}

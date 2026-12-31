@@ -1,0 +1,406 @@
+{
+ "provider": "OpenStreetMap Overpass",
+ "fetched_at": "2026-12-31T22:35:28+00:00",
+ "radius_km": 1.5,
+ "companies": [
+  {
+   "name": "Wüstenrot",
+   "kind": "financial",
+   "address": "Zeuggasse 7, 86150",
+   "website": "https://www.wuestenrot.de/aussendienst/rudolf.grieger",
+   "source": "https://www.openstreetmap.org/node/687951370",
+   "distance_km": 0.4,
+   "score": 55,
+   "reasons": [
+    "industry:finance_insurance",
+    "website"
+   ]
+  },
+  {
+   "name": "Wörner & Partner",
+   "kind": "lawyer",
+   "address": "Zeugplatz 7, 86150",
+   "website": "https://www.woepa.de/",
+   "source": "https://www.openstreetmap.org/node/823306247",
+   "distance_km": 0.3,
+   "score": 45,
+   "reasons": [
+    "industry:professional_services",
+    "website"
+   ]
+  },
+  {
+   "name": "zeitkraft - Personaldienstleistungen",
+   "kind": "employment_agency",
+   "address": "Bürgermeister-Fischer-Straße 12, 86150",
+   "website": "https://www.zeitkraft.de",
+   "source": "https://www.openstreetmap.org/node/823306420",
+   "distance_km": 0.3,
+   "score": 45,
+   "reasons": [
+    "industry:professional_services",
+    "website"
+   ]
+  },
+  {
+   "name": "Patrizia SE",
+   "kind": "company",
+   "address": "Fuggerstraße 26, 86150",
+   "website": "https://www.patrizia.ag",
+   "source": "https://www.openstreetmap.org/node/823811567",
+   "distance_km": 0.4,
+   "score": 45,
+   "reasons": [
+    "legal_form",
+    "website"
+   ]
+  },
+  {
+   "name": "Barbara Metz-Glogger",
+   "kind": "lawyer",
+   "address": "Frölichstraße 6, 86150",
+   "website": "https://www.metz-glogger.de",
+   "source": "https://www.openstreetmap.org/node/773502435",
+   "distance_km": 0.7,
+   "score": 45,
+   "reasons": [
+    "industry:professional_services",
+    "website"
+   ]
+  },
+  {
+   "name": "Günter - Reitmayer & Partner (GR&P)",
+   "kind": "tax_advisor",
+   "address": "Armenhausgasse 3, 86150",
+   "website": "https://www.grp-augsburg.de",
+   "source": "https://www.openstreetmap.org/node/672511389",
+   "distance_km": 0.7,
+   "score": 45,
+   "reasons": [
+    "industry:professional_services",
+    "website"
+   ]
+  },
+  {
+   "name": "Versicherungskammer Bayern",
+   "kind": "insurance",
+   "address": "Ulrichsplatz 4, 86150",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/687951415",
+   "distance_km": 0.7,
+   "score": 45,
+   "reasons": [
+    "industry:finance_insurance"
+   ]
+  },
+  {
+   "name": "Maklerhaus",
+   "kind": "financial_advisor",
+   "address": "Auf dem Kreuz 20, 86152",
+   "website": "http://maklerhaus-augsburg.com/index.html",
+   "source": "https://www.openstreetmap.org/node/766111319",
+   "distance_km": 0.8,
+   "score": 45,
+   "reasons": [
+    "industry:finance_insurance",
+    "website"
+   ]
+  },
+  {
+   "name": "Steinhart & Partner",
+   "kind": "tax_advisor",
+   "address": "Frölichstraße 14, 86150",
+   "website": "https://steinhart-partner.de",
+   "source": "https://www.openstreetmap.org/node/773502394",
+   "distance_km": 0.8,
+   "score": 45,
+   "reasons": [
+    "industry:professional_services",
+    "website"
+   ]
+  },
+  {
+   "name": "E2WO Paratecture",
+   "kind": "architect",
+   "address": "Kirchgasse 8, 86150",
+   "website": "https://e2wo.de/",
+   "source": "https://www.openstreetmap.org/node/705632966",
+   "distance_km": 0.9,
+   "score": 45,
+   "reasons": [
+    "industry:professional_services",
+    "website"
+   ]
+  },
+  {
+   "name": "Büro fokusarch",
+   "kind": "architect",
+   "address": "Dammstraße 14, 86152",
+   "website": "https://www.fokusarch.de/",
+   "source": "https://www.openstreetmap.org/node/736146727",
+   "distance_km": 1.2,
+   "score": 45,
+   "reasons": [
+    "industry:professional_services",
+    "website"
+   ]
+  },
+  {
+   "name": "Druckerei Menacher",
+   "kind": "company",
+   "address": "Stadtjägerstraße 10, 86152",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/735168451",
+   "distance_km": 1.2,
+   "score": 45,
+   "reasons": [
+    "industry:media"
+   ]
+  },
+  {
+   "name": "Hartmann & Hartmann - Industriedesign und Werbeagentur",
+   "kind": "advertising_agency",
+   "address": "Bürgermeister-Fischer-Straße 9-11, 86150",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/823306175",
+   "distance_km": 0.3,
+   "score": 35,
+   "reasons": [
+    "industry:media"
+   ]
+  },
+  {
+   "name": "ataxa - Unternehmensberatung",
+   "kind": "consulting",
+   "address": "Bürgermeister-Fischer-Straße 9-11, 86150",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/823306359",
+   "distance_km": 0.3,
+   "score": 35,
+   "reasons": [
+    "industry:professional_services"
+   ]
+  },
+  {
+   "name": "Lohnsteuerberatung Augsburg",
+   "kind": "tax_advisor",
+   "address": "Bürgermeister-Fischer-Straße 9-11, 86150",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/823306390",
+   "distance_km": 0.4,
+   "score": 35,
+   "reasons": [
+    "industry:professional_services"
+   ]
+  },
+  {
+   "name": "Ott & Partner - Rechtsanwälte, Wirtschaftsprüfer",
+   "kind": "lawyer",
+   "address": "Katharinengasse 32, 86150",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/818929229",
+   "distance_km": 0.4,
+   "score": 35,
+   "reasons": [
+    "industry:professional_services"
+   ]
+  },
+  {
+   "name": "Piendl und Kollegen - Rechtsanwälte",
+   "kind": "lawyer",
+   "address": "Katharinengasse 34, 86150",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/818929219",
+   "distance_km": 0.5,
+   "score": 35,
+   "reasons": [
+    "industry:professional_services"
+   ]
+  },
+  {
+   "name": "Günzel, Krug & Brümmer LL.M. - Rechtsanwälte",
+   "kind": "lawyer",
+   "address": "Schaezlerstraße 36, 86152",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/823766460",
+   "distance_km": 0.6,
+   "score": 35,
+   "reasons": [
+    "industry:professional_services"
+   ]
+  },
+  {
+   "name": "consale - Marketing",
+   "kind": "advertising_agency",
+   "address": "Frölichstraße 16, 86150",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/773502393",
+   "distance_km": 0.8,
+   "score": 35,
+   "reasons": [
+    "industry:media"
+   ]
+  },
+  {
+   "name": "KFZ- und Motorrad Schätzstelle",
+   "kind": "surveyor",
+   "address": "",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/748443877",
+   "distance_km": 1.4,
+   "score": 35,
+   "reasons": [
+    "industry:professional_services"
+   ]
+  },
+  {
+   "name": "Stührenberg",
+   "kind": "company",
+   "address": "Karlstraße 17, 86150",
+   "website": "https://www.stuehrenberg.de/de/",
+   "source": "https://www.openstreetmap.org/node/824099193",
+   "distance_km": 0.2,
+   "score": 30,
+   "reasons": [
+    "website"
+   ]
+  },
+  {
+   "name": "LGA Landesgewerbeanstalt Bayern KdöR",
+   "kind": "company",
+   "address": "Konrad-Adenauer-Allee 49, 86150",
+   "website": "https://lga.de",
+   "source": "https://www.openstreetmap.org/node/676384233",
+   "distance_km": 0.8,
+   "score": 30,
+   "reasons": [
+    "website"
+   ]
+  },
+  {
+   "name": "Stegmann - Personaldienstleistung",
+   "kind": "company",
+   "address": "Karlstraße 9, 86150",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/824099177",
+   "distance_km": 0.1,
+   "score": 20,
+   "reasons": []
+  },
+  {
+   "name": "Anthroposophische Gesellschaft",
+   "kind": "company",
+   "address": "Karlstraße 17, 86150",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/824099443",
+   "distance_km": 0.2,
+   "score": 20,
+   "reasons": []
+  },
+  {
+   "name": "BFZ - BBW - VBW",
+   "kind": "company",
+   "address": "Zeugplatz 7, 86150",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/823306278",
+   "distance_km": 0.3,
+   "score": 20,
+   "reasons": []
+  },
+  {
+   "name": "Capital Garant",
+   "kind": "company",
+   "address": "Zeugplatz 7, 86150",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/823306220",
+   "distance_km": 0.3,
+   "score": 20,
+   "reasons": []
+  },
+  {
+   "name": "DIG Gebäudemanagement",
+   "kind": "company",
+   "address": "Bleigäßchen 12, 86150",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/818929231",
+   "distance_km": 0.4,
+   "score": 20,
+   "reasons": []
+  },
+  {
+   "name": "HeinerOtt - Haus- und Immobilienverwaltung",
+   "kind": "company",
+   "address": "Katharinengasse 32, 86150",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/818929221",
+   "distance_km": 0.4,
+   "score": 20,
+   "reasons": [
+    "industry:real_estate_construction"
+   ]
+  },
+  {
+   "name": "KIGG - Marketing",
+   "kind": "company",
+   "address": "Frölichstraße 8, 86150",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/773502407",
+   "distance_km": 0.7,
+   "score": 20,
+   "reasons": []
+  },
+  {
+   "name": "Elysée Marketing",
+   "kind": "company",
+   "address": "Hans-Nagel-Gasse 6, 86152",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/765055112",
+   "distance_km": 0.8,
+   "score": 20,
+   "reasons": []
+  },
+  {
+   "name": "social invest consult",
+   "kind": "company",
+   "address": "Frölichstraße 16, 86150",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/773502405",
+   "distance_km": 0.8,
+   "score": 20,
+   "reasons": []
+  },
+  {
+   "name": "Barmer Krankenkasse",
+   "kind": "company",
+   "address": "Eserwallstraße 1, 86150",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/671586857",
+   "distance_km": 1.0,
+   "score": 20,
+   "reasons": []
+  },
+  {
+   "name": "Elektro Frisch",
+   "kind": "company",
+   "address": "Blumenstraße 14, 86152",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/735178744",
+   "distance_km": 1.2,
+   "score": 20,
+   "reasons": [
+    "industry:real_estate_construction"
+   ]
+  },
+  {
+   "name": "Regio Augsburg Tourismus Büro",
+   "kind": "yes",
+   "address": "",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/629530806",
+   "distance_km": 0.7,
+   "score": 10,
+   "reasons": []
+  }
+ ],
+ "excluded": 26
+}

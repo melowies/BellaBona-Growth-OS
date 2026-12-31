@@ -21,7 +21,10 @@
       {% if c.state == "done" %}<section class="card detail-card" aria-labelledby="sec-decision"><h2 id="sec-decision">Decision</h2>
         <div class="research-actions"><button type="button" class="btn btn-primary" x-data="creativeAction('/assets/{{ c.id }}/decision', { approved: true }, 'Approved.')" @click="run()" :disabled="busy{% if not c.passed %} || true{% endif %}">Approve</button>
         <button type="button" class="btn" x-data="creativeAction('/assets/{{ c.id }}/decision', { approved: false }, 'Rejected. It stays out of the export.')" @click="run()" :disabled="busy">Reject</button></div>
-        <p class="muted small">Approving publishes nothing. It marks the creative as ready for the advertising account.</p></section>{% endif %}
+        <p class="muted small">Approving publishes nothing. It marks the creative as ready for the advertising account.</p></section>
+      <section class="card detail-card" aria-labelledby="sec-vary"><h2 id="sec-vary">Variations</h2>
+        <p class="muted small">The same persona, angle and hook in another format, to test which format works.</p>
+        <div class="research-actions">{% if demo %}<a class="btn" href="/creative?from={{ c.id }}#sec-draft">Draw a variation</a>{% else %}<button type="button" class="btn" x-data="creativeAction('/assets/{{ c.id }}/variations', {}, 'Started. The variations appear in the library one after the other.')" @click="run()" :disabled="busy">Make variations in the other formats</button>{% endif %}</div></section>{% endif %}
 
       <section class="card detail-card" aria-labelledby="sec-text"><h2 id="sec-text">Text</h2>
         <dl class="kv" >

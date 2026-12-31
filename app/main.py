@@ -203,6 +203,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(web_lead_magnet.router)
     app.include_router(web_creative.router)
     app.include_router(web_live.router)
+    app.include_router(web_live.search_router)
     app.include_router(web_analytics.router)
     app.include_router(web_routes.router)
     return app

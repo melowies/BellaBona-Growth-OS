@@ -114,15 +114,17 @@
   }
 
   document.addEventListener("alpine:init", function () {
-    Alpine.data("creativeDraft", function () {
+    Alpine.data("creativeDraft", function (seed) {
+      seed = seed || {};
       var first = function (id) { var el = document.getElementById(id); return el && el.options.length ? el.options[0].value : ""; };
       return {
-        persona: first("d-persona"), angle: first("d-angle"), hook: first("d-hook"), format: "square",
-        language: document.documentElement.lang === "de" ? "de" : "en", headline: "", subline: "",
+        persona: seed.persona || first("d-persona"), angle: seed.angle || first("d-angle"), hook: seed.hook || first("d-hook"), format: "square",
+        language: seed.language || (document.documentElement.lang === "de" ? "de" : "en"), headline: "", subline: "",
         busy: false, error: "", made: "", canRecord: Boolean(videoType()), urls: [],
         make: function () {
           var self = this, format = this.format;
           this.busy = true; this.error = ""; this.made = "";
+          this.clear(); // a refused request must not leave the download of an earlier advert
           fetch("/creative-draft", {
             method: "POST", credentials: "same-origin", headers: { "Accept": "application/json", "Content-Type": "application/json" },
             body: JSON.stringify({ persona: this.persona, angle: this.angle, hook: this.hook, language: this.language, headline: this.headline, subline: this.subline })
@@ -138,10 +140,14 @@
               document.fonts.load("400 40px 'DM Sans'"), document.fonts.load("500 40px 'DM Sans'")]).then(function (ready) { return self.show(data, ready[0], format); });
           }).catch(function (e) { self.error = e.message; }).finally(function () { self.busy = false; });
         },
-        show: function (data, art, format) {
-          var self = this, box = this.$refs.results, size = SIZES[format], cards = format === "carousel" ? [0, 1, 2] : [undefined];
+        clear: function () {
+          var box = this.$refs.results;
           box.querySelectorAll("a[download]").forEach(function (a) { URL.revokeObjectURL(a.href); });
           box.textContent = "";
+        },
+        show: function (data, art, format) {
+          var self = this, box = this.$refs.results, size = SIZES[format], cards = format === "carousel" ? [0, 1, 2] : [undefined];
+          this.clear();
           var jobs = cards.map(function (card) {
             var figure = document.createElement("figure"), canvas = document.createElement("canvas");
             canvas.width = size[0]; canvas.height = size[1];

@@ -171,13 +171,13 @@ def switch_content_language(body: ContentLanguage, request: Request, session: Se
     return {"language": campaign.content_language}
 
 
-def _research_matches(request: Request) -> list[int]:
+def _research_fits(request: Request, city: str | None) -> dict[str, object] | None:
     """Overview stays usable when the research database does not."""
     try:
-        return request.app.state.research.matched_companies()
+        return request.app.state.research.fit_counts(city)
     except Exception:
         logger.warning("Research matches are not shown on Overview", exc_info=True)
-        return []
+        return None
 
 
 @router.get("/", response_class=HTMLResponse)
@@ -188,7 +188,7 @@ def overview(
     config: AppConfig = Depends(get_config_dep),
 ) -> HTMLResponse:
     campaign = resolve_campaign(request, session)
-    data = build_dashboard(session, config, campaign.id if campaign else None, research_matches=_research_matches(request))
+    data = build_dashboard(session, config, campaign.id if campaign else None, research=_research_fits(request, campaign.city if campaign else None))
     return render(request, settings, "overview.html", "overview", "Overview", d=data, summary=data["summary"],
                   verification_labels=VERIFICATION_LABELS)
 
@@ -201,7 +201,7 @@ def overview_partial(
     config: AppConfig = Depends(get_config_dep),
 ) -> HTMLResponse:
     campaign = resolve_campaign(request, session)
-    data = build_dashboard(session, config, campaign.id if campaign else None, research_matches=_research_matches(request))
+    data = build_dashboard(session, config, campaign.id if campaign else None, research=_research_fits(request, campaign.city if campaign else None))
     return render(
         request, settings, "partials/overview_content.html", "overview", "Overview", d=data, summary=data["summary"],
         verification_labels=VERIFICATION_LABELS,

@@ -1,4 +1,5 @@
-<section class="card detail-card" aria-labelledby="sec-draft" x-data="creativeDraft()">
+<section class="card detail-card" aria-labelledby="sec-draft" x-data="creativeDraft({{ seed|default({})|tojson|forceescape }})">
+  {% if seed %}<p class="note" role="status">The brief of the chosen creative is filled in below. Pick another format or hook and draw a variation.</p>{% endif %}
   <h2 id="sec-draft">Make a new advert</h2>
   <p class="muted">Choose your brief. Your browser draws the advert now. Headlines are checked against the claim rules, and nothing is stored or published.</p>
   <form class="crm-form" @submit.prevent="make()">

@@ -6,7 +6,7 @@ from collections import Counter
 from collections.abc import Sequence
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
@@ -79,7 +79,8 @@ def _results(assets: Sequence[CreativeAsset], config: CreativeConfig, labels: di
 
 @router.get("/creative", response_class=HTMLResponse)
 def creative_page(request: Request, session: Db, settings: AppSettings, app_config: Config,
-                  batch: str = "", format: str = "", show: str = "") -> HTMLResponse:
+                  batch: str = "", format: str = "", show: str = "",
+                  source: Annotated[int, Query(alias="from", ge=0)] = 0) -> HTMLResponse:
     campaign, service = resolve_campaign(request, session), request.app.state.creative
     config = load_creative_config(settings)
     labels = _labels(config, app_config)
@@ -94,6 +95,8 @@ def creative_page(request: Request, session: Db, settings: AppSettings, app_conf
     # The batch in work, for the progress bar: everything of it counts, not only what is left.
     group = [a for a in everything if open_work and a.brief.batch_key == open_work[0].brief.batch_key] if open_work else []
     now = next((a for a in open_work if a.render_state in WORKING), None)
+    chosen = next((a.brief for a in everything if a.id == source), None)
+    seed = {"persona": chosen.persona_key, "angle": chosen.angle_key, "hook": chosen.hook_key, "language": chosen.language} if chosen else {}
     return render(
         request, settings, "creative.html", "creative", "Creative Studio", config=config, labels=labels, max_batch=MAX_BATCH,
         items=[_entry(a, labels) for a in listed], total=len(everything), batches=[(b, sizes[b]) for b in batches], shows=SHOW,
@@ -101,7 +104,7 @@ def creative_page(request: Request, session: Db, settings: AppSettings, app_conf
         work={"left": len(open_work), "done": sum(a.render_state == DONE for a in group), "all": len(group), "now": _entry(now, labels) if now else None}
         if open_work else None,
         finished=states[DONE], ready=sum(_shown(a, "") for a in everything), rejected=sum(_shown(a, "rejected") for a in everything), results=_results(everything, config, labels),
-        export_batch=batch or (batches[0] if batches else ""),
+        export_batch=batch or (batches[0] if batches else ""), seed=seed,
     )
 
 

@@ -1,0 +1,442 @@
+{
+ "provider": "OpenStreetMap Overpass",
+ "fetched_at": "2026-12-31T22:33:24+00:00",
+ "radius_km": 1.5,
+ "companies": [
+  {
+   "name": "HDI Lebensversicherung AG",
+   "kind": "company",
+   "address": "Charles-de-Gaulle-Platz 1, 50679",
+   "website": "https://www.hdi.de",
+   "source": "https://www.openstreetmap.org/node/1880756343",
+   "distance_km": 0.9,
+   "score": 70,
+   "reasons": [
+    "industry:finance_insurance",
+    "legal_form",
+    "website"
+   ]
+  },
+  {
+   "name": "RTL Technology GmbH",
+   "kind": "company",
+   "address": "Picassoplatz 1, 50679",
+   "website": "https://www.rtl.de/",
+   "source": "https://www.openstreetmap.org/node/1880756342",
+   "distance_km": 1.0,
+   "score": 70,
+   "reasons": [
+    "industry:technology",
+    "legal_form",
+    "website"
+   ]
+  },
+  {
+   "name": "Wirtschaftsprüfungsgesellschaft Hans M. Klein + Partner",
+   "kind": "company",
+   "address": "",
+   "website": "https://www.klein-partner.com/",
+   "source": "https://www.openstreetmap.org/node/1141855609",
+   "distance_km": 0.2,
+   "score": 55,
+   "reasons": [
+    "industry:professional_services",
+    "website"
+   ]
+  },
+  {
+   "name": "IKK classic",
+   "kind": "insurance",
+   "address": "Gürzenichstraße 21, 50667",
+   "website": "https://www.ikk-classic.de/",
+   "source": "https://www.openstreetmap.org/node/635884673",
+   "distance_km": 0.3,
+   "score": 55,
+   "reasons": [
+    "industry:finance_insurance",
+    "website"
+   ]
+  },
+  {
+   "name": "GESIS – Leibniz-Institut für Sozialwissenschaften",
+   "kind": "research",
+   "address": "Unter Sachsenhausen 6-8, 50667",
+   "website": "https://www.gesis.org/home",
+   "source": "https://www.openstreetmap.org/node/1794608405",
+   "distance_km": 0.7,
+   "score": 55,
+   "reasons": [
+    "industry:technology",
+    "website"
+   ]
+  },
+  {
+   "name": "Andersson EDV-Dienstleistungen",
+   "kind": "company",
+   "address": "",
+   "website": "https://www.andersson-edv.de/",
+   "source": "https://www.openstreetmap.org/node/1497203228",
+   "distance_km": 1.0,
+   "score": 55,
+   "reasons": [
+    "industry:it_services",
+    "website"
+   ]
+  },
+  {
+   "name": "Mediengruppe RTL Deutschland",
+   "kind": "company",
+   "address": "Picassoplatz 1, 50679",
+   "website": "https://www.rtl.de/",
+   "source": "https://www.openstreetmap.org/node/1880756355",
+   "distance_km": 1.0,
+   "score": 55,
+   "reasons": [
+    "industry:media",
+    "website"
+   ]
+  },
+  {
+   "name": "DKV",
+   "kind": "insurance",
+   "address": "",
+   "website": "http://www.manfred-lefkes.dkv.com/",
+   "source": "https://www.openstreetmap.org/node/1770563561",
+   "distance_km": 1.1,
+   "score": 55,
+   "reasons": [
+    "industry:finance_insurance",
+    "website"
+   ]
+  },
+  {
+   "name": "DEVK",
+   "kind": "insurance",
+   "address": "",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/1800967464",
+   "distance_km": 0.6,
+   "score": 45,
+   "reasons": [
+    "industry:finance_insurance"
+   ]
+  },
+  {
+   "name": "LEG Wohnen NRW GmbH - Kundencenter",
+   "kind": "company",
+   "address": "",
+   "website": "http://www.leg-nrw.de/service/kundencenter/koeln/",
+   "source": "https://www.openstreetmap.org/node/1496363616",
+   "distance_km": 0.8,
+   "score": 45,
+   "reasons": [
+    "legal_form",
+    "website"
+   ]
+  },
+  {
+   "name": "Nürnberger Versicherung",
+   "kind": "insurance",
+   "address": "",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/665848624",
+   "distance_km": 0.9,
+   "score": 45,
+   "reasons": [
+    "industry:finance_insurance"
+   ]
+  },
+  {
+   "name": "AOK Rheinland/Hamburg",
+   "kind": "insurance",
+   "address": "",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/320990782",
+   "distance_km": 1.0,
+   "score": 45,
+   "reasons": [
+    "industry:finance_insurance"
+   ]
+  },
+  {
+   "name": "Ad Alliance GmbH",
+   "kind": "company",
+   "address": "Picassoplatz 1, 50679",
+   "website": "https://www.ad-alliance.de",
+   "source": "https://www.openstreetmap.org/node/1880756346",
+   "distance_km": 1.0,
+   "score": 45,
+   "reasons": [
+    "legal_form",
+    "website"
+   ]
+  },
+  {
+   "name": "Allianz Davide Ciaccia",
+   "kind": "insurance",
+   "address": "",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/1713216458",
+   "distance_km": 1.0,
+   "score": 45,
+   "reasons": [
+    "industry:finance_insurance"
+   ]
+  },
+  {
+   "name": "HUK-Coburg",
+   "kind": "insurance",
+   "address": "",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/1631360037",
+   "distance_km": 1.0,
+   "score": 45,
+   "reasons": [
+    "industry:finance_insurance"
+   ]
+  },
+  {
+   "name": "Mathias Fischedick",
+   "kind": "consulting",
+   "address": "",
+   "website": "https://www.mathias-fischedick.de/",
+   "source": "https://www.openstreetmap.org/node/1631311605",
+   "distance_km": 1.0,
+   "score": 45,
+   "reasons": [
+    "industry:professional_services",
+    "website"
+   ]
+  },
+  {
+   "name": "RTL Television GmbH",
+   "kind": "company",
+   "address": "Picassoplatz 1, 50679",
+   "website": "https://www.rtl.de/",
+   "source": "https://www.openstreetmap.org/node/1447786289",
+   "distance_km": 1.0,
+   "score": 45,
+   "reasons": [
+    "legal_form",
+    "website"
+   ]
+  },
+  {
+   "name": "Wilhelm Personaldienstleistungen",
+   "kind": "employment_agency",
+   "address": "",
+   "website": "https://www.wilhelm-personal.de/ueber-uns/ansprechpartner/koeln/",
+   "source": "https://www.openstreetmap.org/node/1265004391",
+   "distance_km": 1.0,
+   "score": 45,
+   "reasons": [
+    "industry:professional_services",
+    "website"
+   ]
+  },
+  {
+   "name": "Coellnteam",
+   "kind": "insurance",
+   "address": "",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/658887029",
+   "distance_km": 1.1,
+   "score": 45,
+   "reasons": [
+    "industry:finance_insurance"
+   ]
+  },
+  {
+   "name": "A.B.K GmbH",
+   "kind": "company",
+   "address": "",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/750908351",
+   "distance_km": 0.1,
+   "score": 35,
+   "reasons": [
+    "legal_form"
+   ]
+  },
+  {
+   "name": "dreimedia",
+   "kind": "advertising_agency",
+   "address": "50676",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/1558247991",
+   "distance_km": 0.5,
+   "score": 35,
+   "reasons": [
+    "industry:media"
+   ]
+  },
+  {
+   "name": "Unique",
+   "kind": "employment_agency",
+   "address": "",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/1029607331",
+   "distance_km": 0.6,
+   "score": 35,
+   "reasons": [
+    "industry:professional_services"
+   ]
+  },
+  {
+   "name": "Wüst & Partner",
+   "kind": "tax_advisor",
+   "address": "Mauritiuswall 84, 50676",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/938889650",
+   "distance_km": 1.4,
+   "score": 35,
+   "reasons": [
+    "industry:professional_services"
+   ]
+  },
+  {
+   "name": "Designsquad",
+   "kind": "company",
+   "address": "",
+   "website": "https://www.designsquad.de/",
+   "source": "https://www.openstreetmap.org/node/1363742969",
+   "distance_km": 0.6,
+   "score": 30,
+   "reasons": [
+    "website"
+   ]
+  },
+  {
+   "name": "Germania Gebäudedienste",
+   "kind": "company",
+   "address": "",
+   "website": "https://www.germania-gebaeudereinigung.de/",
+   "source": "https://www.openstreetmap.org/node/1574173968",
+   "distance_km": 0.7,
+   "score": 30,
+   "reasons": [
+    "website"
+   ]
+  },
+  {
+   "name": "Sabina Harf // Konzept + Design",
+   "kind": "company",
+   "address": "Neven-DuMont-Straße 14, 50667",
+   "website": "https://www.sichtbarsein.de/",
+   "source": "https://www.openstreetmap.org/node/376518922",
+   "distance_km": 0.7,
+   "score": 30,
+   "reasons": [
+    "website"
+   ]
+  },
+  {
+   "name": "RED SAP Solutions",
+   "kind": "company",
+   "address": "Gereonstraße 1-3, 50670",
+   "website": "https://www.redglobal.de",
+   "source": "https://www.openstreetmap.org/node/255279932",
+   "distance_km": 0.8,
+   "score": 30,
+   "reasons": [
+    "website"
+   ]
+  },
+  {
+   "name": "Repo Bongartz",
+   "kind": "company",
+   "address": "",
+   "website": "https://www.repro-bongartz.de/",
+   "source": "https://www.openstreetmap.org/node/1586986123",
+   "distance_km": 1.0,
+   "score": 30,
+   "reasons": [
+    "website"
+   ]
+  },
+  {
+   "name": "Spaces Breite Strasse",
+   "kind": "company",
+   "address": "Gertrudenstraße 30-36, 50667",
+   "website": "https://www.myspacesworks.com/centre/4956/details",
+   "source": "https://www.openstreetmap.org/node/1265004358",
+   "distance_km": 1.0,
+   "score": 30,
+   "reasons": [
+    "website"
+   ]
+  },
+  {
+   "name": "Die Maske",
+   "kind": "company",
+   "address": "",
+   "website": "https://www.die-maske.de/",
+   "source": "https://www.openstreetmap.org/node/838428060",
+   "distance_km": 1.1,
+   "score": 30,
+   "reasons": [
+    "website"
+   ]
+  },
+  {
+   "name": "Sehkraft Walk-In Zentrum",
+   "kind": "company",
+   "address": "Mittelstraße 48, 50672",
+   "website": "https://www.sehkraft.de/service/walk-in-zentrum/",
+   "source": "https://www.openstreetmap.org/node/1616653693",
+   "distance_km": 1.3,
+   "score": 30,
+   "reasons": [
+    "website"
+   ]
+  },
+  {
+   "name": "SID Sport-Informations-Dienst",
+   "kind": "news_agency",
+   "address": "Ursulaplatz 1, 50668",
+   "website": "https://sid.de/",
+   "source": "https://www.openstreetmap.org/node/662256479",
+   "distance_km": 0.8,
+   "score": 20,
+   "reasons": [
+    "website"
+   ]
+  },
+  {
+   "name": "Creative.nrw",
+   "kind": "company",
+   "address": "Klingelpütz 16",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/655166548",
+   "distance_km": 1.0,
+   "score": 20,
+   "reasons": []
+  },
+  {
+   "name": "CADI Bau Köln",
+   "kind": "company",
+   "address": "",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/807822817",
+   "distance_km": 1.1,
+   "score": 20,
+   "reasons": [
+    "industry:real_estate_construction"
+   ]
+  },
+  {
+   "name": "Prüf Kollegium Bau",
+   "kind": "yes",
+   "address": "Mathildenstraße 65-67, 50679",
+   "website": "https://www.pruefkollegiumbau.de",
+   "source": "https://www.openstreetmap.org/node/1668148125",
+   "distance_km": 1.1,
+   "score": 20,
+   "reasons": [
+    "industry:real_estate_construction",
+    "website"
+   ]
+  }
+ ],
+ "excluded": 25
+}

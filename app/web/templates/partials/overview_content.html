@@ -46,12 +46,25 @@
   <section class="stats" aria-label="Campaign statistics">
     <dl class="stats-row">
       <div class="stat-item"><dt>Companies {{ ui.tip("tip-discovered", kpi.discovered.tip) }}</dt><dd>{{ kpi.discovered.value }}</dd></div>
-      <div class="stat-item"><dt>ICP matches {{ ui.tip("tip-icp", kpi.icp.tip) }}</dt><dd>{{ kpi.icp.value }}</dd>{% if d.research_waiting %}<dd class="stat-note"><a href="/research#top10">{{ d.research_waiting }} more found by research, awaiting review</a></dd>{% endif %}</div>
+      <div class="stat-item"><dt>Accepted matches {{ ui.tip("tip-icp", kpi.icp.tip) }}</dt><dd>{{ kpi.icp.value }}</dd>{% if d.research_waiting %}<dd class="stat-note"><a href="/research#top10"><strong>{{ d.research_waiting }}</strong> <span>research matches awaiting review</span></a></dd>{% endif %}</div>
       <div class="stat-item"><dt>Qualified leads {{ ui.tip("tip-qualified", kpi.qualified.tip) }}</dt><dd>{{ kpi.qualified.value }}{% if c %}<small> / {{ c.target_qualified_leads }}</small>{% endif %}</dd></div>
       <div class="stat-item"><dt>Spend {{ ui.tip("tip-cost", kpi.cost.tip) }}</dt><dd>&euro;{{ '%.2f'|format(kpi.cost.value) }}</dd></div>
       <div class="stat-item"><dt>Cost per lead {{ ui.tip("tip-cpl", kpi.cpl.tip) }}</dt>{% if kpi.cpl.unavailable %}<dd class="is-unavailable" >{{ ui.missing("Needs at least one qualified lead.") }}</dd>{% else %}<dd>&euro;{{ '%.2f'|format(kpi.cpl.value) }}</dd>{% endif %}</div>
     </dl>
   </section>
+
+  {% if d.research and d.research.researched %}
+  <section class="lead-chain" aria-labelledby="chain-title">
+    <h2 class="h-sans" id="chain-title">From discovery to qualified lead</h2>
+    <ol>
+      <li><strong class="tabular">{{ kpi.discovered.value }}</strong> <span>Discovered</span> <small>found on public maps and registers, not checked yet</small></li>
+      <li><strong class="tabular">{{ d.research.researched }}</strong> <span>Researched</span> <small>public pages read, facts quoted</small></li>
+      <li><strong class="tabular">{{ d.research.confirmed + d.research.estimated }}</strong> <span>Research matches</span> <small><a href="/research#top10"><strong>{{ d.research.confirmed }}</strong> <span>confirmed by sources</span>, <strong>{{ d.research.estimated }}</strong> <span>with an estimated headcount</span></a></small></li>
+      <li><strong class="tabular">{{ kpi.icp.value }}</strong> <span>Accepted matches</span> <small>a person checked the facts</small></li>
+      <li><strong class="tabular">{{ kpi.qualified.value }}</strong> <span>Qualified leads</span> <small>named buyer and real interest, from a conversation</small></li>
+    </ol>
+  </section>
+  {% endif %}
 
   <div class="split">
     {# ---------- Company pipeline ---------- #}
@@ -204,7 +217,7 @@
           <li class="step is-done"><span class="step-no">01</span><span class="step-text"><strong>Define your market</strong><small>{% if c %}{{ _(c.city|humanize) }}, {{ c.radius_km }} km, {{ c.min_employees }}+ employees{% else %}Create a campaign first{% endif %}</small></span><span class="step-state" title="Done">{{ ui.icon("check", 18) }}</span></li>
           <li class="step is-todo">{% if d.has_companies %}<span class="step-no">02</span><span class="step-text"><strong>Discover companies</strong><small>{{ kpi.discovered.value }} found so far</small></span><span class="step-state is-done-mark" title="Companies found">{{ ui.icon("check", 18) }}</span>{% else %}<a class="step-link" href="/discovery"><span class="step-no">02</span><span class="step-text"><strong>Discover companies</strong><small>Search your target area</small></span><span class="step-state" title="Go">{{ ui.icon("arrow-right", 18) }}</span></a>{% endif %}</li>
           {% if d.has_companies %}
-          <li class="step is-todo"><a class="step-link" href="/companies"><span class="step-no">03</span><span class="step-text"><strong>Review matches</strong><small>{{ kpi.icp.value }} {% if kpi.icp.value == 1 %}ICP match{% else %}ICP matches{% endif %}</small>{% if d.research_waiting %}<small>{{ d.research_waiting }} more found by research, awaiting review</small>{% endif %}</span><span class="step-state" title="Go">{{ ui.icon("arrow-right", 18) }}</span></a></li>
+          <li class="step is-todo"><a class="step-link" href="/companies"><span class="step-no">03</span><span class="step-text"><strong>Review matches</strong><small>{{ kpi.icp.value }} {% if kpi.icp.value == 1 %}ICP match{% else %}ICP matches{% endif %}</small>{% if d.research_waiting %}<small><strong>{{ d.research_waiting }}</strong> <span>research matches awaiting review</span></small>{% endif %}</span><span class="step-state" title="Go">{{ ui.icon("arrow-right", 18) }}</span></a></li>
           {% else %}
           <li class="step is-locked" aria-disabled="true"><span class="step-no">03</span><span class="step-text"><strong>Review matches</strong><small>Unlocks once companies are found</small></span><span class="step-state" title="Locked">{{ ui.icon("lock", 18) }}</span></li>
           {% endif %}

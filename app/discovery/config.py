@@ -43,6 +43,7 @@ class ProviderSettings(_M):
     kind: str = ""
     endpoints: list[str] = Field(default_factory=list)
     endpoint: str | None = None
+    photon_url: str | None = None  # second map service, used only when every endpoint fails
     min_interval_seconds: float = 1.0
     per_host_min_interval_seconds: float = 1.5
     timeout_seconds: float = 25

@@ -60,3 +60,84 @@ cities:
     search_radius_km: 20
     language: de
     timezone: Europe/Berlin
+  - key: munich
+    name: Munich
+    country: Germany
+    country_code: DE
+    latitude: 48.1372
+    longitude: 11.5756
+    search_radius_km: 20
+    language: de
+    timezone: Europe/Berlin
+  - key: frankfurt
+    name: Frankfurt am Main
+    country: Germany
+    country_code: DE
+    latitude: 50.1109
+    longitude: 8.6821
+    search_radius_km: 20
+    language: de
+    timezone: Europe/Berlin
+  - key: cologne
+    name: Cologne
+    country: Germany
+    country_code: DE
+    latitude: 50.9375
+    longitude: 6.9603
+    search_radius_km: 20
+    language: de
+    timezone: Europe/Berlin
+  - key: stuttgart
+    name: Stuttgart
+    country: Germany
+    country_code: DE
+    latitude: 48.7758
+    longitude: 9.1829
+    search_radius_km: 20
+    language: de
+    timezone: Europe/Berlin
+  - key: duesseldorf
+    name: Düsseldorf
+    country: Germany
+    country_code: DE
+    latitude: 51.2277
+    longitude: 6.7735
+    search_radius_km: 20
+    language: de
+    timezone: Europe/Berlin
+  - key: leipzig
+    name: Leipzig
+    country: Germany
+    country_code: DE
+    latitude: 51.3397
+    longitude: 12.3731
+    search_radius_km: 20
+    language: de
+    timezone: Europe/Berlin
+  - key: erlangen
+    name: Erlangen
+    country: Germany
+    country_code: DE
+    latitude: 49.5897
+    longitude: 11.0040
+    search_radius_km: 10
+    language: de
+    timezone: Europe/Berlin
+  - key: fuerth
+    name: Fürth
+    country: Germany
+    country_code: DE
+    latitude: 49.4771
+    longitude: 10.9887
+    search_radius_km: 10
+    language: de
+    timezone: Europe/Berlin
+  - key: augsburg
+    name: Augsburg
+    country: Germany
+    country_code: DE
+    latitude: 48.3705
+    longitude: 10.8978
+    search_radius_km: 15
+    language: de
+    timezone: Europe/Berlin

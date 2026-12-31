@@ -173,7 +173,7 @@ def _row(
     signals = [*of("buying_signal"), *(f for f in of("hiring") if f["details"].get("kind") != "no_vacancies")]
     shown = [f for f in company.facts if _holds(f) and not say.is_unknown(f)]
     excluded = e["state"] == EXCLUDED
-    ranking = rank["rank"] if rank else f"same company as {same['name']}, rank {same['rank']}" if same else "not ranked"
+    ranking = (f"{rank['rank']} ({rank['tie_break']})" if rank.get("tie_break") else rank["rank"]) if rank else f"same company as {same['name']}, rank {same['rank']}" if same else "not ranked"
     unknown_site = d["label"] == UNKNOWN
     return {
         "result_type": PROPOSED, "calculated_for": today, "ranking": ranking, "company_id": e["company_id"], "company_name": company.name, "website": company.website,

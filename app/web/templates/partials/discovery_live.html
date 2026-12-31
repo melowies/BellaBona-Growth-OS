@@ -1,15 +1,30 @@
 <section class="card detail-card d-live" aria-labelledby="sec-live" x-data="liveSearch()">
-  <h2 id="sec-live">Search the public map now</h2>
-  <p class="muted">Asks OpenStreetMap for offices within 1 km of the city centre, at most 25. The results are not verified, not scored and not added to the company list.</p>
+  <h2 id="sec-live">Quick discovery: any city</h2>
+  <p class="muted">Type a city or town in Germany, Austria or Switzerland. Companies come from OpenStreetMap: first those within 1.5 km of the centre, then within 5 km. No website is read and no AI is used.</p>
   <form class="crm-search" @submit.prevent="search()">
-    <label class="field" for="live-city">City<select class="select" id="live-city" x-model="city">{% for c in live_cities %}<option value="{{ c.key }}">{{ c.name }}</option>{% endfor %}</select></label>
+    <label class="field" for="live-city">City<input class="input" id="live-city" type="text" x-model="city" list="live-cities" required minlength="2" maxlength="60" autocomplete="off"></label>
+    <datalist id="live-cities">{% for c in live_cities %}<option value="{{ c.name }}"></option>{% endfor %}</datalist>
     <button type="submit" class="btn btn-primary" :disabled="busy" x-text="busy ? tr('Searching…') : tr('Search now')"></button>
   </form>
   <p class="research-error" role="alert" x-show="error" x-text="error" x-cloak></p>
-  <p class="small" role="status" x-show="summary" x-text="summary" x-cloak></p>
-  <ul class="live-found" x-show="companies.length" x-cloak>
-    <template x-for="c in companies" :key="c.source"><li><strong x-text="c.name"></strong> <span class="muted" x-text="[c.kind, c.address].filter(Boolean).join(' · ')"></span>
-      <a :href="c.source" target="_blank" rel="noopener noreferrer">OpenStreetMap</a></li></template>
-  </ul>
+  <p class="small" role="status" x-show="summary" x-text="summary" x-cloak :class="{ 'live-saved': result && result.mode === 'saved' }"></p>
+  <p class="small muted" x-show="timing" x-text="timing" x-cloak></p>
+  <p class="small muted" role="status" x-show="note" x-text="note" x-cloak></p>
+  <div x-show="companies.length" x-cloak>
+    <p class="small"><strong>Preliminary ranking, not an ICP score.</strong> <span>It uses only what the map states. Headcount, canteen, contact and buying signal are unknown until deep research.</span></p>
+    <div class="live-actions">
+      <button type="button" class="btn" @click="download()">Download this list (CSV)</button>
+      {% if demo %}<a class="btn" href="/research">Deep research results for Nuremberg (saved)</a>
+      {% else %}<button type="button" class="btn" :disabled="starting" @click="deepResearch()">Start deep research for this city</button>{% endif %}
+    </div>
+    <ol class="live-found">
+      <template x-for="c in companies.slice(0, shown)" :key="c.source"><li><strong x-text="c.name"></strong>
+        <span class="badge" x-text="tr('Preliminary {n}/100', { n: c.score })"></span>
+        <span class="muted small" x-text="[c.reasons.join(', '), c.address, c.distance_km == null ? '' : c.distance_km + ' km'].filter(Boolean).join(' · ')"></span>
+        <a class="small" :href="c.source" target="_blank" rel="noopener noreferrer">OpenStreetMap</a></li></template>
+    </ol>
+    <button type="button" class="btn" x-show="companies.length > shown" @click="shown += 25">Show more</button>
+  </div>
+  <p class="muted small">{% if demo %}Deep research reads company websites with a local AI model. It runs in the full application, not on this free demo server.{% else %}Deep research reads company websites with the local AI model and can be paused, resumed or cancelled under Research.{% endif %}</p>
   <p class="muted small">Data © OpenStreetMap contributors, ODbL.</p>
 </section>

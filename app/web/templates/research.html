@@ -43,6 +43,6 @@
   </div>
   </div>
 
-  <div x-data="researchRanking()" @htmx:after-settle="settled()" id="research-ranking" hx-get="/partials/research/ranking" hx-trigger="load, ranking" hx-sync="this:replace"><p class="muted" role="status" x-show="tab !== 'jobs'" x-cloak>Calculating the ranking&hellip;</p></div>
+  <div x-data="researchRanking()" @htmx:after-settle="settled()" id="research-ranking" hx-get="/partials/research/ranking?city={{ city }}" hx-trigger="load, ranking" hx-sync="this:replace"><p class="muted" role="status" x-show="tab !== 'jobs'" x-cloak>Calculating the ranking&hellip;</p></div>
 </div>
 {% endblock %}

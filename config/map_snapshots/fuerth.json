@@ -1,0 +1,388 @@
+{
+ "provider": "OpenStreetMap Overpass",
+ "fetched_at": "2026-12-31T22:33:55+00:00",
+ "radius_km": 1.5,
+ "companies": [
+  {
+   "name": "Valuze GmbH",
+   "kind": "it",
+   "address": "Friedrichstraße 6a, 90762",
+   "website": "https://www.valuze.de",
+   "source": "https://www.openstreetmap.org/node/10536721922",
+   "distance_km": 0.5,
+   "score": 70,
+   "reasons": [
+    "industry:it_services",
+    "legal_form",
+    "website"
+   ]
+  },
+  {
+   "name": "Finanz-Team Schmidt GmbH",
+   "kind": "insurance",
+   "address": "Karolinenstraße 5, 90763",
+   "website": "https://www.nuernberger.de/finanz-team/",
+   "source": "https://www.openstreetmap.org/node/12556168621",
+   "distance_km": 0.8,
+   "score": 70,
+   "reasons": [
+    "industry:finance_insurance",
+    "legal_form",
+    "website"
+   ]
+  },
+  {
+   "name": "KURZ Digital Solutions",
+   "kind": "it",
+   "address": "Schwabacher Straße 106, 90763",
+   "website": "https://www.kurzdigital.com/",
+   "source": "https://www.openstreetmap.org/node/5851719139",
+   "distance_km": 1.2,
+   "score": 70,
+   "reasons": [
+    "industry:it_services",
+    "legal_form",
+    "website"
+   ]
+  },
+  {
+   "name": "b4-projekt webdesign",
+   "kind": "it",
+   "address": "",
+   "website": "https://www.b4-projekt.de/",
+   "source": "https://www.openstreetmap.org/node/5522099062",
+   "distance_km": 0.4,
+   "score": 55,
+   "reasons": [
+    "industry:it_services",
+    "website"
+   ]
+  },
+  {
+   "name": "Litschi EDV & Werbetechnik",
+   "kind": "it",
+   "address": "Würzburger Straße 19, 90766",
+   "website": "https://litschi.de/",
+   "source": "https://www.openstreetmap.org/way/56145293",
+   "distance_km": 1.0,
+   "score": 55,
+   "reasons": [
+    "industry:it_services",
+    "website"
+   ]
+  },
+  {
+   "name": "n-finity solutions",
+   "kind": "it",
+   "address": "Dambacher Straße 11, 90763",
+   "website": "https://www.n-finity.solutions/",
+   "source": "https://www.openstreetmap.org/node/12688120633",
+   "distance_km": 1.0,
+   "score": 55,
+   "reasons": [
+    "industry:it_services",
+    "website"
+   ]
+  },
+  {
+   "name": "premiumclass.de",
+   "kind": "it",
+   "address": "Laubenweg 86, 90765",
+   "website": "https://www.premiumclass.de",
+   "source": "https://www.openstreetmap.org/node/6210540961",
+   "distance_km": 1.4,
+   "score": 55,
+   "reasons": [
+    "industry:it_services",
+    "website"
+   ]
+  },
+  {
+   "name": "ISP-Tools",
+   "kind": "it",
+   "address": "",
+   "website": "https://www.isp-tools.de/",
+   "source": "https://www.openstreetmap.org/node/5546303674",
+   "distance_km": 1.5,
+   "score": 55,
+   "reasons": [
+    "industry:it_services",
+    "website"
+   ]
+  },
+  {
+   "name": "O2",
+   "kind": "telecommunication",
+   "address": "",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/10016917417",
+   "distance_km": 0.1,
+   "score": 45,
+   "reasons": [
+    "industry:technology"
+   ]
+  },
+  {
+   "name": "Versicherungsagentur Frank",
+   "kind": "insurance",
+   "address": "",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/13885148870",
+   "distance_km": 0.1,
+   "score": 45,
+   "reasons": [
+    "industry:finance_insurance"
+   ]
+  },
+  {
+   "name": "Gothaer Versicherungen",
+   "kind": "insurance",
+   "address": "Hallemannstraße 1, 90762",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/11231074194",
+   "distance_km": 0.2,
+   "score": 45,
+   "reasons": [
+    "industry:finance_insurance"
+   ]
+  },
+  {
+   "name": "Rechtsanwälte Pieper-Sieben und Konnerth",
+   "kind": "lawyer",
+   "address": "Königstraße 76, 90762",
+   "website": "https://www.pieper-sieben.de/",
+   "source": "https://www.openstreetmap.org/node/12914882782",
+   "distance_km": 0.2,
+   "score": 45,
+   "reasons": [
+    "industry:professional_services",
+    "website"
+   ]
+  },
+  {
+   "name": "Felix Süß",
+   "kind": "lawyer",
+   "address": "",
+   "website": "https://suess-strafverteidigung.de/",
+   "source": "https://www.openstreetmap.org/node/1119351314",
+   "distance_km": 0.4,
+   "score": 45,
+   "reasons": [
+    "industry:professional_services",
+    "website"
+   ]
+  },
+  {
+   "name": "Telekom Shop",
+   "kind": "telecommunication",
+   "address": "",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/10016917421",
+   "distance_km": 0.4,
+   "score": 45,
+   "reasons": [
+    "industry:technology"
+   ]
+  },
+  {
+   "name": "DKV",
+   "kind": "insurance",
+   "address": "",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/1120010782",
+   "distance_km": 0.5,
+   "score": 45,
+   "reasons": [
+    "industry:finance_insurance"
+   ]
+  },
+  {
+   "name": "AOK Bayern",
+   "kind": "insurance",
+   "address": "Königswarterstraße 28",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/13860497392",
+   "distance_km": 0.8,
+   "score": 45,
+   "reasons": [
+    "industry:finance_insurance"
+   ]
+  },
+  {
+   "name": "Jumbo Spiele",
+   "kind": "company",
+   "address": "Gebhardtstraße 5, 90762",
+   "website": "https://jumboplay.com/",
+   "source": "https://www.openstreetmap.org/node/14521084801",
+   "distance_km": 0.8,
+   "score": 45,
+   "reasons": [
+    "legal_form",
+    "website"
+   ]
+  },
+  {
+   "name": "Engelhardt Medien",
+   "kind": "graphic_design",
+   "address": "Langhansstraße 5, 90765",
+   "website": "https://engelhardt-medien.de/",
+   "source": "https://www.openstreetmap.org/node/11922099207",
+   "distance_km": 0.9,
+   "score": 45,
+   "reasons": [
+    "industry:media",
+    "website"
+   ]
+  },
+  {
+   "name": "LEGIT Rechtsanwälte PartGmbB",
+   "kind": "lawyer",
+   "address": "Königswarterstraße 54a, 90762",
+   "website": "https://www.legit-kanzlei.de/",
+   "source": "https://www.openstreetmap.org/node/13346644801",
+   "distance_km": 1.0,
+   "score": 45,
+   "reasons": [
+    "industry:professional_services",
+    "website"
+   ]
+  },
+  {
+   "name": "Scherm Werbung",
+   "kind": "advertising_agency",
+   "address": "Simonstraße 16, 90763",
+   "website": "http://schermwerbung.de",
+   "source": "https://www.openstreetmap.org/node/6451742133",
+   "distance_km": 1.1,
+   "score": 45,
+   "reasons": [
+    "industry:media",
+    "website"
+   ]
+  },
+  {
+   "name": "Silbury Deutschland GmbH",
+   "kind": "company",
+   "address": "Fichtenstraße 20, 90763",
+   "website": "https://www.silbury.com/",
+   "source": "https://www.openstreetmap.org/node/6023217967",
+   "distance_km": 1.2,
+   "score": 45,
+   "reasons": [
+    "legal_form",
+    "website"
+   ]
+  },
+  {
+   "name": "Silke Helmling",
+   "kind": "lawyer",
+   "address": "",
+   "website": "https://mediation-helmling.de/",
+   "source": "https://www.openstreetmap.org/node/14298067583",
+   "distance_km": 1.2,
+   "score": 45,
+   "reasons": [
+    "industry:professional_services",
+    "website"
+   ]
+  },
+  {
+   "name": "Jugend Berufsagentur Stadt Fürth",
+   "kind": "employment_agency",
+   "address": "",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/11582032869",
+   "distance_km": 0.3,
+   "score": 35,
+   "reasons": [
+    "industry:professional_services"
+   ]
+  },
+  {
+   "name": "Martin Krauß",
+   "kind": "architect",
+   "address": "",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/11251703535",
+   "distance_km": 0.4,
+   "score": 35,
+   "reasons": [
+    "industry:professional_services"
+   ]
+  },
+  {
+   "name": "AG Archäologie Fürth",
+   "kind": "club",
+   "address": "",
+   "website": "https://archaeologie-fuerth.de",
+   "source": "https://www.openstreetmap.org/node/11159177274",
+   "distance_km": 0.5,
+   "score": 35,
+   "reasons": [
+    "legal_form",
+    "website"
+   ]
+  },
+  {
+   "name": "form4 Innenarchitekten",
+   "kind": "architect",
+   "address": "Waagstraße 4, 90762",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/1119909634",
+   "distance_km": 0.5,
+   "score": 35,
+   "reasons": [
+    "industry:professional_services"
+   ]
+  },
+  {
+   "name": "s.s.p.",
+   "kind": "company",
+   "address": "",
+   "website": "https://www.ssp-online.de/",
+   "source": "https://www.openstreetmap.org/node/2589501478",
+   "distance_km": 0.1,
+   "score": 30,
+   "reasons": [
+    "website"
+   ]
+  },
+  {
+   "name": "PROMEDICA PLUS Zirndorf",
+   "kind": "company",
+   "address": "",
+   "website": "https://www.promedicaplus.de/zirndorf",
+   "source": "https://www.openstreetmap.org/node/6251138896",
+   "distance_km": 1.0,
+   "score": 30,
+   "reasons": [
+    "website"
+   ]
+  },
+  {
+   "name": "Doro Nickl-Dobler Grafikdesign",
+   "kind": "graphic_design",
+   "address": "Königstraße 121, 90762",
+   "website": "https://www.nickl-dobler.de",
+   "source": "https://www.openstreetmap.org/node/8960533069",
+   "distance_km": 0.3,
+   "score": 20,
+   "reasons": [
+    "website"
+   ]
+  },
+  {
+   "name": "Immobilien Sollmann+Zagel",
+   "kind": "yes",
+   "address": "",
+   "website": null,
+   "source": "https://www.openstreetmap.org/node/8692851483",
+   "distance_km": 0.3,
+   "score": 10,
+   "reasons": [
+    "industry:real_estate_construction"
+   ]
+  }
+ ],
+ "excluded": 29
+}

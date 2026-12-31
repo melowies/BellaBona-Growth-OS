@@ -7,7 +7,7 @@ computed honestly (for example cost per qualified lead with zero qualified leads
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from sqlalchemy import func, or_, select
@@ -383,7 +383,7 @@ def _awaiting_review(session: Session, campaign_id: int | None, matched: Sequenc
 
 
 def build_dashboard(
-    session: Session, config: AppConfig, campaign_id: int | None = None, *, research_matches: Sequence[int] = (),
+    session: Session, config: AppConfig, campaign_id: int | None = None, *, research: Mapping[str, Any] | None = None,
     top_limit: int = 25, activity_limit: int = 12,
 ) -> dict[str, Any]:
     summary = build_summary(session, campaign_id)
@@ -406,11 +406,11 @@ def build_dashboard(
         {"key": "discovered", "icon": "building", "label": "Companies discovered",
          "value": funnel["total_real"], "support": f"{summary['companies']['simulated']} simulated (not counted)",
          "tip": "Real companies recorded for this campaign, at any stage, including disqualified. Simulated records are excluded."},
-        {"key": "icp", "icon": "target", "label": "ICP-matched companies",
+        {"key": "icp", "icon": "target", "label": "Accepted matches",
          "value": stages["icp_matched"]["reached"],
          "support": f"{_pct(stages['icp_matched']['reached'], stages['discovered']['reached'])}% of discovered"
          if stages["discovered"]["reached"] else "No discovered companies yet",
-         "tip": "Real companies that have reached ICP matched or any later stage."},
+         "tip": "Companies whose record reached ICP matched: a person accepted the facts. Research matches wait here until then."},
         {"key": "qualified", "icon": "badge-check", "label": "Qualified leads",
          "value": qualified, "support": f"of {target} target" if campaign else "No campaign",
          "tip": "Real companies that match the ICP, have a named decision-maker and showed genuine interest. Simulated interactions never count."},
@@ -432,7 +432,8 @@ def build_dashboard(
         "campaign": campaign,
         "remaining_leads": remaining,
         "kpis": kpis,
-        "research_waiting": _awaiting_review(session, scope_id, research_matches),
+        "research": research,
+        "research_waiting": _awaiting_review(session, scope_id, research["ids"] if research else ()),
         "funnel": funnel,
         "evidence_quality": _evidence_quality(session, scope_id),
         "top_companies": _top_companies(

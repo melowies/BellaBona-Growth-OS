@@ -6,14 +6,16 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse
+from sqlalchemy.orm import Session
 
-from app.api.deps import get_settings_dep
+from app.api.deps import get_db, get_settings_dep
 from app.api.origin import require_own_origin
 from app.api.routes.outreach import Outreach
 from app.api.routes.research import Id
 from app.core.errors import NotFoundError
 from app.modules.outreach.service import OutreachService, Space
 from app.settings import Settings
+from app.web.context import resolve_campaign
 from app.web.decisions_view import moment
 from app.web.routes import render
 
@@ -39,9 +41,9 @@ def _message(m: dict[str, Any]) -> dict[str, Any]:
                 "versions": [v | {"ended_at": moment(v["ended_at"])} for v in m["versions"]]}
 
 
-def _view(service: OutreachService, space: Space, company: int | None, persona: str | None, language: str | None) -> dict[str, Any]:
+def _view(service: OutreachService, space: Space, company: int | None, persona: str | None, language: str | None, city: str | None = None) -> dict[str, Any]:
     texts = service.language(language)
-    listed = service.companies(space, company, texts.language)
+    listed = service.companies(space, company, texts.language, city)
     known = {c["id"] for c in listed["companies"]}
     if company is not None and company not in known:
         raise NotFoundError(f"Company {company} is not in this list")
@@ -60,7 +62,7 @@ def _view(service: OutreachService, space: Space, company: int | None, persona: 
 @router.get("/outreach", response_class=HTMLResponse)
 def outreach_page(
     request: Request, service: Outreach, settings: Annotated[Settings, Depends(get_settings_dep)], space: Space = "real", company: Id | None = None, persona: str | None = None,
-    language: str | None = None,
+    language: str | None = None, session: Session = Depends(get_db),
 ) -> HTMLResponse:
     template = "partials/outreach_view.html" if request.headers.get("HX-Request") else "outreach.html"
-    return render(request, settings, template, "outreach", "Outreach", **_view(service, space, company, persona, language))
+    return render(request, settings, template, "outreach", "Outreach", **_view(service, space, company, persona, language, campaign.city if (campaign := resolve_campaign(request, session)) else None))

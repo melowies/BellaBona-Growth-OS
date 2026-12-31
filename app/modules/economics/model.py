@@ -140,6 +140,30 @@ def count(number: float) -> str:
     return f"{number:,.0f}" if number >= 100 else f"{number:.1f}".removesuffix(".0")
 
 
+@dataclass(frozen=True)
+class Scenario:
+    label: str
+    qualified: float
+    total: float
+    cost: float | None
+
+
+def scenarios(config: EconomicsConfig, v: dict[str, float], matches: int | None = None) -> list[Scenario]:
+    """What happens to the same plan if one assumption turns out wrong. `matches`: research matches of today."""
+    cases = [
+        ("As planned", {}),
+        ("Ad leads qualify half as often", {k: v[k] / 2 for k in ("linkedin_qualified_rate", "meta_qualified_rate")}),
+        ("An ad lead costs twice as much", {k: v[k] * 2 for k in ("linkedin_cpl", "meta_cpl")}),
+    ]
+    if matches is not None and v["companies_found"]:
+        cases.append(("Letters only to today's research matches", {"contactable_share": min(matches / v["companies_found"] * 100, 100)}))
+    out = []
+    for label, change in cases:
+        f = calculate(config, v | change)
+        out.append(Scenario(label, f.qualified, f.total, f.cost))
+    return out
+
+
 def double_cost_texts(config: EconomicsConfig, f: Forecast) -> dict[str, Any]:
     def twice(cost: float | None) -> str:
         return euro(None if cost is None else cost * 2)

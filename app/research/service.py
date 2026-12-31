@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+
 import sqlite3
 import threading
 import time
@@ -16,6 +18,7 @@ from app.core.config_loader import config_for_settings
 from app.core.errors import ConfigurationError, GrowthOSError, InvalidRequestError, NotFoundError, UnavailableError
 from app.core.logging import get_logger
 from app.db.base import utc_now
+from app.db.models.campaign import Campaign
 from app.db.models.company import Company
 from app.discovery.config import load_discovery_config
 from app.discovery.normalize import canonical_domain, registrable_domain
@@ -32,7 +35,7 @@ from app.research.recheck import Doubt, recheck
 from app.research.resolve_stage import live_reader
 from app.research.results import read_results
 from app.research.score_stage import Scorer, profile_reader
-from app.research.scoring_config import ICP_MATCH, load_scoring_rules
+from app.research.scoring_config import ESTIMATED_FIT, ICP_MATCH, load_scoring_rules
 from app.research.stages import build_stages, company_reader
 from app.research.store import ResearchStore, research_db_path
 from app.settings import Settings
@@ -287,7 +290,7 @@ class ResearchService:
         left = None
         if view["state"] in ACTIVE and (open_now := sum(view["counts"][s] for s in ("waiting", "working", "blocked"))):
             left = _span(remaining, open_now)
-        return view | {"remaining_seconds": remaining, "time_left": left}
+        return view | {"remaining_seconds": remaining, "time_left": left, "elapsed": _elapsed(view)}
 
     def estimate(self, count: int) -> dict[str, object]:
         """The expected time for so many companies: from measured times, otherwise from the projection."""
@@ -316,17 +319,34 @@ class ResearchService:
         opened = self._existing()
         return opened.scorer.current(company_id) if opened else None
 
-    def ranking(self, *, recalculate: bool = False) -> dict[str, object]:
+    def ranking(self, *, recalculate: bool = False, city: str | None = None) -> dict[str, object]:
         """The Top 10 for today. Scores of an earlier day or of older rules are calculated again first, all of them if
         `recalculate`, for example after a change of a company record."""
         opened = self._existing()
         if opened is None:
             return rank([], load_scoring_rules(self.settings)) | {"calculated": 0, "calculated_for": utc_now().date().isoformat()}
         done = opened.scorer.refresh(everything=recalculate)
-        entries = opened.scorer.all_current()
+        entries = self._of_city(opened.scorer.all_current(), city)
         suitable = [int(e["company_id"]) for e in entries if opened.scorer.rules.ranked(str(e["state"]))]
         return rank(entries, opened.scorer.rules, same_company_reader(self._session_factory, opened.store)(suitable)) | {
             "calculated": done, "calculated_for": opened.scorer.today().isoformat()}
+
+    def _of_city(self, entries: list, city: str | None) -> list:
+        """The entries of the companies that belong to the campaign of a city. Without a city, all of them."""
+        if city is None:
+            return entries
+        with self._session_factory() as session:
+            mine = set(session.scalars(select(Company.id).join(Campaign, Company.campaign_id == Campaign.id).where(Campaign.city == city)))
+        return [e for e in entries if int(e["company_id"]) in mine]
+
+    def researched_cities(self) -> list[str]:
+        """Keys of the cities that have researched companies."""
+        opened = self._existing()
+        if opened is None:
+            return []
+        ids = [int(e["company_id"]) for e in opened.scorer.all_current()]
+        with self._session_factory() as session:
+            return sorted(set(session.scalars(select(Campaign.city).join(Company, Company.campaign_id == Campaign.id).where(Company.id.in_(ids)))))
 
     def matched_companies(self) -> list[int]:
         """Companies whose sources confirm the ICP. These are proposals: the company record changes only when a person accepts the facts."""
@@ -335,6 +355,15 @@ class ResearchService:
             return []
         # The stored scores, not recalculated here: Overview must stay quick. The Research page brings them to today.
         return [int(e["company_id"]) for e in opened.scorer.all_current() if e["state"] == ICP_MATCH]
+
+    def fit_counts(self, city: str | None) -> dict[str, object]:
+        """What research found for one campaign, from the stored scores: how many were researched and which of them fit,
+        confirmed by sources or with an estimated headcount."""
+        opened = self._existing()
+        entries = self._of_city(opened.scorer.all_current(), city) if opened else []
+        confirmed = [int(e["company_id"]) for e in entries if e["state"] == ICP_MATCH]
+        estimated = [int(e["company_id"]) for e in entries if e["state"] == ESTIMATED_FIT]
+        return {"researched": len(entries), "confirmed": len(confirmed), "estimated": len(estimated), "ids": confirmed + estimated}
 
     def results(self, company_id: int) -> dict[str, object]:
         """Facts, sources and score of one company for today and for its live record as it is now. `results` is None if it was
@@ -370,14 +399,14 @@ class ResearchService:
             self._doubts[company_id] = kept
         return dict(kept[1])
 
-    def export(self) -> tuple[str, str]:
+    def export(self, city: str | None = None) -> tuple[str, str]:
         """Name and content of a CSV file with every researched company, ranked ones first."""
         opened = self._existing()
         labels = {i.key: i.label_en for i in config_for_settings(self.settings).industries.industries}
         if opened is None:
             return export_file([], {}, {}, load_scoring_rules(self.settings), utc_now().date().isoformat())
         opened.scorer.refresh()
-        entries, rules = opened.scorer.all_current(), opened.scorer.rules
+        entries, rules = self._of_city(opened.scorer.all_current(), city), opened.scorer.rules
         suitable = [int(e["company_id"]) for e in entries if rules.ranked(str(e["state"]))]
         ranks = {int(e["company_id"]): e for e in placed(entries, rules, same_company_reader(self._session_factory, opened.store)(suitable))}
         companies = read_companies(self._session_factory, opened.store, opened.scorer.profile, [int(e["company_id"]) for e in entries], labels)
@@ -415,6 +444,17 @@ class ResearchService:
             if self._health is None or time.monotonic() - self._health[0] > HEALTH_SECONDS:
                 self._health = time.monotonic(), self.ask_runtime()
             return self._health[1]
+
+
+def _elapsed(view: dict[str, object]) -> str | None:
+    """How long a job has run, "4:05", or None before it started."""
+    start = view.get("started_at") or view.get("created_at")
+    if not start:
+        return None
+    end = datetime.fromisoformat(str(view["finished_at"])) if view.get("finished_at") else utc_now()
+    begin = datetime.fromisoformat(str(start))
+    seconds = max(int((end.replace(tzinfo=None) - begin.replace(tzinfo=None)).total_seconds()), 0)
+    return f"{seconds // 60}:{seconds % 60:02d}"
 
 
 def _span(measured: dict[str, int] | None, count: int) -> dict[str, object]:

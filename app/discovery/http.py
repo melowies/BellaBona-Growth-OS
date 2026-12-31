@@ -204,6 +204,12 @@ class PoliteHttp:
         )
         return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
+    def saved(self, method: str, url: str, *, params: dict | None = None, data: dict | None = None) -> FetchResult | None:
+        """The last stored answer of a request, however old. For a fallback that says so; never for live results."""
+        if self._cache is None:
+            return None
+        return self._cache.get(self.cache_key(method, url, params, data), 24 * 3650)
+
     # ------------------------------------------------------------------ request
     def request(
         self,

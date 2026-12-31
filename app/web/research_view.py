@@ -195,7 +195,7 @@ def job_view(
         "finished": finished if total else None, "percent": round(100 * ended / total) if total else 0, "message": _message(job),
         "controls": CONTROLS.get(state, ()), "ask_again": ASK_AGAIN.get(state, 0), "rows": [company_row(c, active, now, prospects or {}) for c in job["companies"]],
         "notice": notice, "time_left": f"{span(left['low'], left['high'])} left".capitalize() if show_time else None,
-        "time_is_projected": bool(show_time and not left["measured"]), "created_at": datetime.fromisoformat(job["created_at"]),
+        "time_is_projected": bool(show_time and not left["measured"]), "created_at": datetime.fromisoformat(job["created_at"]), "elapsed": job.get("elapsed"),
         "announce": f"Research {label.lower()}. {finished if total else ''}".strip(),
     }
 

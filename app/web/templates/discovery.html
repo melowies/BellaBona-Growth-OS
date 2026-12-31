@@ -7,7 +7,7 @@
 <script src="{{ asset('vendor/leaflet/leaflet.js') }}"></script>
 <script src="{{ asset('vendor/leaflet/leaflet.markercluster.js') }}"></script>
 <script src="{{ asset('js/discover-table.js') }}"></script>
-<script src="{{ asset('js/discover.js') }}"></script>{% if demo %}<script src="{{ asset('js/discover_live.js') }}"></script>{% endif %}
+<script src="{{ asset('js/discover.js') }}"></script><script src="{{ asset('js/discover_live.js') }}"></script>
 {% endblock %}
 {% set columns = [("company", "Company", "name"), ("industry", "Industry", "industry"), ("location", "Location", "city"), ("distance", "Distance", "distance"),
   ("employees", "Employees", "employees"), ("status", "Status", ""), ("verification", "Verification", ""), ("completeness", "Data", "completeness"),
@@ -63,7 +63,7 @@
     <button type="button" class="d-link" @click="openHistory()" aria-haspopup="dialog">{{ ui.icon("history", 18) }}<span>Run history</span></button>
   </div>
 
-  {% if demo %}{% include "partials/discovery_live.html" %}{% endif %}
+  {% include "partials/discovery_live.html" %}
 
   <!-- Search criteria -->
   <form class="d-filters" @submit.prevent="primaryAction()" aria-label="Search criteria">

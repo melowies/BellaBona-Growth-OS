@@ -55,6 +55,9 @@ class Persona(_M):
     value: str
     question: str
     short: str
+    followup: str  # opens the value-driven email
+    ask: str  # closes the value-driven LinkedIn message
+    invite: str  # opens the invitation
     offer: list[str] = Field(min_length=2)
     prefers: list[str]
 
@@ -150,7 +153,7 @@ class OutreachConfig(_M):
             for part in (p for paragraphs in purposes.values() for paragraph in paragraphs for p in paragraph):
                 kind, _, name = part.partition(":")
                 known = {"offer": name in self.offer_texts, "text": name in self.texts, "persona_offer": name in ("0", "1")}
-                if not known.get(kind, part in ("greeting", "personal", "closing", "closing_short", "persona_intro", "persona_value", "persona_question", "persona_short")):
+                if not known.get(kind, part in ("greeting", "personal", "closing", "closing_short", "persona_intro", "persona_value", "persona_question", "persona_short", "persona_followup", "persona_ask", "persona_invite")):
                     raise ValueError(f"unknown part '{part}' in the {channel} messages")
         for key, persona in self.personas.items():
             if missing := set(persona.offer) - set(self.offer_texts):
@@ -164,7 +167,7 @@ class OutreachConfig(_M):
         yield from self.offer_texts.values()
         yield from self.texts.values()
         for p in self.personas.values():
-            yield from (*p.subject, p.intro, p.value, p.question, p.short)
+            yield from (*p.subject, p.intro, p.value, p.question, p.short, p.followup, p.ask, p.invite)
         for f in self.fact_texts.values():
             yield from (t for t in (f.introduction, f.value, f.invitation, f.short) if t)
 
@@ -175,6 +178,9 @@ class PersonaTexts(_M):
     value: str
     question: str
     short: str
+    followup: str
+    ask: str
+    invite: str
 
 
 class AITexts(_M):

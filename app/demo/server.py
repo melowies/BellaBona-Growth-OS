@@ -342,6 +342,9 @@ async def _body(request: Request) -> bytes | None:
     return body
 
 
+_PLACEHOLDER = re.compile(rb"\[name(?: \d+)? removed\]")
+
+
 async def _forward(app: FastAPI, request: Request, body: bytes) -> Response:
     """Hands the request to the application as if it came from this computer: the gateway has checked who sent it."""
     scope = dict(request.scope)
@@ -378,7 +381,18 @@ async def _forward(app: FastAPI, request: Request, body: bytes) -> Response:
             raise
     response = Response(b"".join(parts), status_code=start["status"])
     response.raw_headers = list(start["headers"])
+    if response.headers.get("content-type", "").startswith(("text/html", "text/csv", "text/markdown", "application/json")):
+        shown = _without_placeholders(response.body, german=request.cookies.get("bb_lang") == "de")
+        if shown != response.body:
+            response.body = shown
+            response.headers["content-length"] = str(len(shown))
     return response
+
+
+def _without_placeholders(body: bytes, *, german: bool) -> bytes:
+    """The seed marks every removed person. A visitor reads words instead of the mark."""
+    words = "Name nicht veröffentlicht" if german else "name not published"
+    return _PLACEHOLDER.sub(words.encode("utf-8"), body)
 
 
 def build() -> Demo:

@@ -164,6 +164,18 @@ class CreativeService:
         self.create(session, campaign, plan_batch(count, config, list(personas), before, [w for w in winners if w in known]), language, key)
         return key
 
+    def variations(self, session: Session, campaign: Campaign, asset_id: int) -> str:
+        """The idea of one creative (persona, angle, hook, language) in every other format, as its own batch."""
+        with self._lock:
+            brief = self.get(session, asset_id).brief
+            if self.open_work(session):
+                raise ConflictError("Creatives are still being produced. Wait for them or stop them first")
+            config = load_creative_config(self._settings, brief.language)
+            choices = [Choice(brief.persona_key, brief.angle_key, brief.hook_key, f.key) for f in config.formats if f.key != brief.format_key]
+            key = f"{utc_now():%Y%m%d-%H%M%S-%f}"
+            self.create(session, campaign, choices, brief.language, key)
+            return key
+
     def open_work(self, session: Session) -> int:
         return session.scalar(select(func.count()).where(CreativeAsset.render_state.in_((QUEUED, *WORKING)))) or 0
 

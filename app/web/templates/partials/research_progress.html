@@ -11,7 +11,7 @@
       {% if job.message %}<p>{{ job.message }}{% if job.state == "searching" and job.city %} <a href="/discovery?city={{ job.city|urlencode }}">Follow the search</a>{% endif %}</p>{% endif %}
       {% if job.finished %}{{ ui.progress(job.percent, "Companies finished") }}{% endif %}
       <div class="research-actions">
-        <span>{% if job.finished %}<strong class="tabular">{{ job.finished }}</strong>{% endif %}{% if job.time_left %} <span class="muted">{{ job.time_left }}{% if job.time_is_projected %} (from a test run, not yet measured here){% endif %}</span>{% endif %}</span>
+        <span>{% if job.finished %}<strong class="tabular">{{ job.finished }}</strong>{% endif %}{% if job.time_left %} <span class="muted">{{ job.time_left }}{% if job.time_is_projected %} (from a test run, not yet measured here){% endif %}</span>{% endif %}{% if job.elapsed %} <span class="muted"><span>Elapsed:</span> <span class="tabular">{{ job.elapsed }}</span></span>{% endif %}</span>
         {% if job.controls %}<div class="research-actions" role="group" aria-label="Job controls">
           {% if "pause" in job.controls %}<button type="button" class="btn" id="job-pause" data-control :disabled="busy" @click="control('/jobs/{{ job.id }}/pause')">{{ ui.icon("pause", 16) }}Pause</button>{% endif %}
           {% if "resume" in job.controls %}<button type="button" class="btn btn-primary" id="job-resume" data-control :disabled="busy" @click="control('/jobs/{{ job.id }}/resume')">{{ ui.icon("play", 16) }}Resume</button>{% endif %}

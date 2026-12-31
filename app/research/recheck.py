@@ -38,13 +38,15 @@ def recheck(store: ResearchStore, company: CompanyContext, config: Intelligence,
         return {}
     documents = {d.url: d for d in mark_agency(company, prove_own_site(company, stored_documents(store, _company_of(store, finding_ids))))}
     rules, out = checks(config), {}
+    already = _checked_before_text_was_removed(store)
     marks = ", ".join("?" * len(finding_ids))
     for row in store.query(f"SELECT f.*, d.url FROM findings f JOIN documents d ON d.id = f.document_id WHERE f.id IN ({marks})", tuple(finding_ids)):
         details, document = json.loads(row["details"]), documents.get(row["url"])
         if details.get("machine_readable"):
             continue
         if document is None or not document.source.find(row["quotation"] or ""):
-            out[row["id"]] = NO_TEXT
+            if row["id"] not in already:
+                out[row["id"]] = NO_TEXT
             continue
         vacancy = row["field"] == ClaimField.BUYING_SIGNAL.value and details.get("detail") == signals.VACANCY
         claim = ProposedClaim(
@@ -57,6 +59,14 @@ def recheck(store: ResearchStore, company: CompanyContext, config: Intelligence,
         elif row["field"] == ClaimField.EMPLOYEE_COUNT.value and (again.scope, vars(again.site) if again.site else None) != (details.get("scope"), details.get("site")):
             out[row["id"]] = Doubt("it is now read as a number for another site or area")
     return out
+
+
+def _checked_before_text_was_removed(store: ResearchStore) -> frozenset[int]:
+    """Only the sanitised copy of the public demo has this table: it carries no page texts, so scripts/build_demo_seed.py
+    checks every quotation against its full page first and lists the findings that passed."""
+    if not store.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='checked_findings'"):
+        return frozenset()
+    return frozenset(int(r["id"]) for r in store.query("SELECT id FROM checked_findings"))
 
 
 def _company_of(store: ResearchStore, finding_ids: Collection[int]) -> int:

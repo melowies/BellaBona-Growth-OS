@@ -82,6 +82,12 @@ def create(body: SingleRequest, request: Request, session: Db, service: Service)
     return {"id": service.create(session, _campaign(request, session), [choice], body.language)[0].id}
 
 
+@router.post("/assets/{asset_id}/variations", status_code=201)
+def variations(asset_id: int, request: Request, session: Db, service: Service) -> dict[str, Any]:
+    _own_asset(asset_id, request, session, service)
+    return {"batch": service.variations(session, _campaign(request, session), asset_id)}
+
+
 @router.post("/batches", status_code=201)
 def create_batch(body: BatchRequest, request: Request, session: Db, service: Service) -> dict[str, Any]:
     return {"batch": service.create_batch(session, _campaign(request, session), body.count, body.language, body.use_winners)}

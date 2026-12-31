@@ -19,7 +19,7 @@ from app.ai.registry import create_provider
 from app.core.config_loader import AppConfig, config_for_settings
 from app.core.errors import ConflictError, GrowthOSError, InvalidRequestError, NotFoundError
 from app.db.base import utc_now
-from app.db.models import Company, DecisionMaker, HumanApproval, OutreachMessage, OutreachSequence
+from app.db.models import Campaign, Company, DecisionMaker, HumanApproval, OutreachMessage, OutreachSequence
 from app.db.models.enums import ApprovalStatus, OutreachMessageStatus, OutreachSequenceStatus, PipelineStage
 from app.modules.acceptance.service import approver
 from app.modules.companies.service import get_company
@@ -378,7 +378,7 @@ class OutreachService:
                               for c in self.config.channels if (s := known.get(c))],
             }
 
-    def companies(self, space: Space, extra: int | None = None, language: str | None = None) -> dict[str, Any]:
+    def companies(self, space: Space, extra: int | None = None, language: str | None = None, city: str | None = None) -> dict[str, Any]:
         """The Top 10 in their order, then companies a person picked or wrote drafts for. The list is never filled up.
         With a language, only the drafts in this language are counted."""
         if language is not None:
@@ -387,7 +387,7 @@ class OutreachService:
         problem = None
         if space == "real":
             try:
-                top = list(self._research.ranking()["top"])
+                top = list((self._research.ranking(city=city) if city else self._research.ranking())["top"])
             except GrowthOSError as exc:
                 problem = exc.message
         with self.sessions(space)() as session:
@@ -399,6 +399,9 @@ class OutreachService:
             more = set(messages) | ({extra} if extra else set())
             ids = list(dict.fromkeys([*ranks, *simulated, *sorted(more)]))
             rows = {c.id: c for c in session.scalars(select(Company).where(Company.id.in_(ids)))}
+            if city and space == "real":  # drafts of another city stay stored, they are only not listed here
+                elsewhere = set(session.scalars(select(Company.id).join(Campaign, Company.campaign_id == Campaign.id).where(Company.id.in_(ids), Campaign.city != city)))
+                ids = [i for i in ids if i not in elsewhere or i == extra]
             out, accepted = [], 0
             for i in ids:
                 company = rows.get(i)
@@ -409,7 +412,8 @@ class OutreachService:
                 specific = sum(f.kind not in ("location", "decision_maker") for f in facts[self.config.language])
                 if i in ranks and company.pipeline_stage not in (PipelineStage.DISCOVERED, PipelineStage.ENRICHED):
                     accepted += 1
-                out.append({"specific": specific, "id": i, "name": company.name, "city": company.city, "simulated": company.is_simulated, "rank": ranks[i]["rank"] if i in ranks else None,
+                used = [f for m in mine for n in [_note(_version(m))] for k, f in n.get("facts", {}).items() if f["kind"] not in ("location", "decision_maker")]
+                out.append({"personalised": bool(used), "unconfirmed": any(str(f["id"]).startswith("p:") for f in used), "specific": specific, "id": i, "name": company.name, "city": company.city, "simulated": company.is_simulated, "rank": ranks[i]["rank"] if i in ranks else None,
                             "fit": None if space == "simulation" else ranks[i]["state_label"] if i in ranks else NOT_TOP,
                             "facts": len(facts[self.config.language]), "messages": len(mine), "languages": sorted({m.language for m in messages.get(i, [])}),
                             "approved": sum(m.status == OutreachMessageStatus.APPROVED and not self._withdrawn(session, company, _version(m), facts.get(m.language)) for m in mine)})

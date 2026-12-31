@@ -29,6 +29,7 @@ providers:
     endpoints:
       - https://overpass-api.de/api/interpreter
       - https://overpass.private.coffee/api/interpreter
+    photon_url: https://photon.komoot.io/reverse
     min_interval_seconds: 2.0
     timeout_seconds: 120
   wikidata:

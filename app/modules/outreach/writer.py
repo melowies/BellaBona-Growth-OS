@@ -246,7 +246,8 @@ def compose(
             return plain(config.offer_texts[persona.offer[int(key)]], "offer")
         if kind == "text":
             return plain(config.texts[key], "frame")
-        return plain({"persona_intro": persona.intro, "persona_value": persona.value, "persona_question": persona.question, "persona_short": persona.short}.get(name) or config.texts[name],
+        return plain({"persona_intro": persona.intro, "persona_value": persona.value, "persona_question": persona.question, "persona_short": persona.short,
+                      "persona_followup": persona.followup, "persona_ask": persona.ask, "persona_invite": persona.invite}.get(name) or config.texts[name],
                      "persona" if name.startswith("persona") else "closing")
 
     def build(channel: str, number: int, step: Step, slot: Slot | None) -> Draft:
