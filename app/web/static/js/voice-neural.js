@@ -77,7 +77,7 @@
 
   // Plays through the loudspeakers or headphones and, while a recording runs, into it.
   function player() {
-    var context = null, mix = null, microphone = null, current = null, turn = 0;
+    var context = null, mix = null, microphone = null, voiceLevel = null, current = null, turn = 0;
     function open() { // called from a click, otherwise the browser keeps the sound off
       if (!context) context = new (g.AudioContext || g.webkitAudioContext)();
       if (context.state === "suspended") context.resume();
@@ -100,7 +100,7 @@
             var source = audio.createBufferSource();
             source.buffer = buffer;
             source.connect(audio.destination);
-            if (mix) source.connect(mix);
+            if (mix) source.connect(voiceLevel);
             source.onended = resolve;
             current = source;
             source.start();
@@ -116,10 +116,16 @@
         var audio = open();
         microphone = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
         mix = audio.createMediaStreamDestination();
+        voiceLevel = audio.createGain();
+        voiceLevel.gain.value = 0.85;
+        voiceLevel.connect(mix);
         var even = audio.createDynamicsCompressor(); // a quiet or a loud speaker ends up near the agent's level
         even.threshold.value = -28; even.ratio.value = 4;
         audio.createMediaStreamSource(microphone).connect(even);
-        even.connect(mix);
+        var room = audio.createGain(); // headroom, so that talking over the agent does not clip the recording
+        room.gain.value = 0.7;
+        even.connect(room);
+        room.connect(mix);
         return mix.stream;
       },
       unmix() {

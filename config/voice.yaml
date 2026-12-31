@@ -68,7 +68,7 @@ booking:
 # What the prospect says, read by rules first. The first match wins. The model is only asked if no rule fits.
 rules:
   refusal: '\bkein(?:erlei)? interesse\b|nicht interessiert|nicht mehr anrufen|nie wieder|rufen sie (?:uns|mich|hier)? ?(?:bitte )?nicht|lassen sie (?:uns|mich) in ruhe|leg\w* (?:jetzt )?auf\b|beenden sie (?:bitte )?(?:den anruf|das gespräch)|bitte auflegen|(?:möchte|will) (?:das|dieses) gespräch (?:jetzt )?beenden|brauchen wir nicht'
-  callback: 'später noch ?mal|zurückrufen|rückruf|ruf\w* sie (?:\w+ ){0,6}(?:wieder )?an\b|(?:gerade|jetzt) (?:keine|wenig) zeit|(?:gerade|jetzt) (?:schlecht|ungünstig)|melden sie sich'
+  callback: 'später noch ?(?:ein)?mal|ruf\w* (?:sie )?(?:\w+ ){0,6}zurück\b|zurückrufen|rückruf|ruf\w* sie (?:\w+ ){0,6}(?:wieder )?an\b|(?:gerade|jetzt) (?:keine|wenig) zeit|(?:gerade|jetzt) (?:schlecht|ungünstig)|melden sie sich'
   repeat: 'wiederhol|wie bitte|noch ?mal,? bitte|nicht verstanden|was haben sie gesagt'
   identity: '(?:sind|bist) (?:sie|du) (?:\w+ ){0,3}(?:mensch|roboter|maschine|computer|echt|ki)\b|spreche ich mit (?:einem|einer) (?:mensch|maschine|roboter|computer|ki)'
   price: 'zu teuer|teuer|zu viel geld|kein (?:budget|geld)|budget|was kostet|wie teuer|kosten\b|\bpreis|kostet'
