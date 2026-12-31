@@ -20,6 +20,7 @@ VOICES = {"de": "piper/de_DE-thorsten-medium.onnx", "en": "piper/en_GB-cori-medi
 MAX_SECONDS = 60
 UNSURE_LOGPROB = -1.0  # below this the words are a guess
 FOREIGN_BELOW = 0.15  # the chance of the call's language, below which the speech was in another one
+CHECK_LANGUAGE_FROM = 4  # words; shorter phrases are too little to tell one language from another
 # Words of this call, so that short answers are heard as what they are.
 HINTS = {"de": "Ja Genau Nein Stimmt Passt Kantine Verkostung Online-Demo Bella und Bona", "en": "Yes Correct No Canteen Tasting Online demo Bella and Bona"}
 # How the name is spoken. The English voice needs the sounds, otherwise "Bona" is heard as another word;
@@ -98,8 +99,8 @@ class Speech:
                 if not text:
                     return Heard("")
                 sure = sum(s.avg_logprob for s in kept) / len(kept) >= UNSURE_LOGPROB
-                # A single short word is too little to tell one language from another.
-                if sure and info.duration >= 1.5 and len(text.split()) >= 2:
+                # "Ja genau" said by a German speaker has been scored as 6 percent German.
+                if sure and info.duration >= 1.5 and len(text.split()) >= CHECK_LANGUAGE_FROM:
                     sure = self._in_language(audio, language)
                 return Heard(text, sure)
             except GrowthOSError:

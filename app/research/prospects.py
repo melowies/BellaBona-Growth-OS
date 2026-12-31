@@ -18,7 +18,8 @@ from app.research.facts import CONTESTED, CURRENT, ESTIMATED, EXPIRED, MANUAL, S
 from app.research.scoring_config import ESTIMATED_FIT, EXCLUDED, ICP_MATCH, NEEDS_RESEARCH
 
 INDUSTRY, LOCATION, IDENTITY, HEADCOUNT, STATUS, RECORD = "industry", "location", "identity", "headcount", "company_status", "record"
-LABELS = {INDUSTRY: "Industry", LOCATION: "Location", IDENTITY: "Identity", HEADCOUNT: "Site headcount", STATUS: "Company status", RECORD: "Company record"}
+CANTEEN = "canteen"
+LABELS = {INDUSTRY: "Industry", LOCATION: "Location", IDENTITY: "Identity", HEADCOUNT: "Site headcount", STATUS: "Company status", RECORD: "Company record", CANTEEN: "Canteen situation"}
 CONFIRMED, OPEN, NEGATIVE = "confirmed", "open", "negative"
 _DATED_BY = frozenset({"text", "published", "posted"})
 _GERMANY = frozenset({"germany", "deutschland", "de"})
@@ -115,7 +116,7 @@ def proves(fact: Fact, item: Mapping[str, object]) -> bool:
 
 def judge(facts: Sequence[Fact], profile: Profile) -> Standing:
     criteria = [
-        _industry(facts, profile), _from_live(LOCATION, profile.location), _from_live(IDENTITY, profile.identity), _headcount(facts, profile), *_status(facts),
+        _industry(facts, profile), _from_live(LOCATION, profile.location), _from_live(IDENTITY, profile.identity), _headcount(facts, profile), *_status(facts), *_canteen(facts),
         *(Criterion(RECORD, OPEN, text) for text in profile.blocked)]
     if any(c.state == NEGATIVE for c in criteria):
         state = EXCLUDED
@@ -156,6 +157,17 @@ def _status(facts: Sequence[Fact]) -> Iterator[Criterion]:
         else:
             yield Criterion(STATUS, OPEN, f"A statement says the company is {words}, but it is {_weakness(fact)}",
                             hints=tuple(Hint(f"Possibly {words}. Please check.", i) for i in items))
+
+
+def _canteen(facts: Sequence[Fact]) -> Iterator[Criterion]:
+    """The assignment asks for companies without a canteen or unhappy with lunch. Only a canteen the company itself (or a
+    person) names keeps it from being a match. An unknown lunch situation stays unknown and blocks nothing."""
+    meals = {str(f.value): f for f in facts if f.field == "meals" and not f.contested and f.state != EXPIRED}
+    fact = meals.get("canteen")
+    if fact is None or "dissatisfaction" in meals or "no_canteen" in meals:
+        return
+    if proof := tuple(i for i in supporting(fact) if i["role"] == "supports" and i["quality"] in ("official", MANUAL)):
+        yield Criterion(CANTEEN, OPEN, "The company has an in-house canteen and no dissatisfaction with it is known", proof)
 
 
 def _weakness(fact: Fact) -> str:

@@ -38,6 +38,7 @@ class GenerateRequest(_Body):
     language: Annotated[str, Field(max_length=8)] | None = None  # without it the default of config/outreach.yaml
     use_ai: StrictBool = True
     replace: StrictBool = False  # confirms that approved or edited drafts are replaced
+    proposed: StrictBool = False  # also use cited facts of the research that no person confirmed yet
 
 
 class PersonaTexts(_Body):
@@ -84,7 +85,7 @@ def company(space: Space, company_id: Id, service: Outreach, persona: str | None
 
 @router.post("/companies/{company_id}/generate")
 def generate(space: Space, company_id: Id, body: GenerateRequest, service: Outreach) -> dict[str, Any]:
-    return service.generate(space, company_id, body.persona, language=body.language, use_ai=body.use_ai, replace=body.replace)
+    return service.generate(space, company_id, body.persona, language=body.language, use_ai=body.use_ai, replace=body.replace, proposed=body.proposed)
 
 
 @router.post("/companies/{company_id}/generate-own")

@@ -148,6 +148,20 @@ def _cmd_research_import_evidence(args: argparse.Namespace) -> int:
     return 1 if any(row.result == "refused" for row in rows) else 0
 
 
+def _cmd_research_import_sources(args: argparse.Namespace) -> int:
+    from app.research.sourced_run import import_sources
+
+    try:
+        rows = import_sources(args.file, args.city)
+    except (OSError, ValueError, GrowthOSError) as exc:
+        print(f"Import FAILED: {exc}", file=sys.stderr)
+        return 1
+    for row in rows:
+        print(f"line {row.line}: {row.company} {row.field}: {row.result} {row.detail}")
+    print({result: sum(r.result == result for r in rows) for result in ("imported", "already there", "refused")})
+    return 0
+
+
 def _positive_int(value: str) -> int:
     number = int(value)
     if number < 1:
@@ -194,6 +208,11 @@ def build_parser() -> argparse.ArgumentParser:
     import_rows.add_argument("file", type=Path)
     import_rows.add_argument("--apply", action="store_true", help="Write the rows. Without it they are only checked")
     import_rows.set_defaults(func=_cmd_research_import_evidence)
+
+    sources = subparsers.add_parser("research-import-sources", help="Import public statements; each quotation is checked against its page")
+    sources.add_argument("file", type=Path)
+    sources.add_argument("--city", required=True, help="City key of the campaign, as in the city configuration")
+    sources.set_defaults(func=_cmd_research_import_sources)
 
     version = subparsers.add_parser("version", help="Print the application version")
     version.set_defaults(func=_cmd_version)

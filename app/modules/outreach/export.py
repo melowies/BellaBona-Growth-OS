@@ -35,7 +35,7 @@ def to_csv(rows: Sequence[dict[str, Any]]) -> str:
                     HEADER, "SIMULATION, invented company" if entry["simulated"] else "Real company", entry["rank"] or "", entry["fit"] or "", entry["name"], entry["city"], persona,
                     contact.get("words", ""), contact.get("title", ""), d["language_name"], sequence["label"], m["step"], m["label"], m["day"], STATUS.get(m["status"], m["status"]),
                     (m["by"] or "") if m["status"] in ("approved", "rejected") else "", m["subject"] or "", m["body"],
-                    "\n".join(f"{f['label']}: {f['shown']}" for f in m["facts"]), "\n".join(dict.fromkeys(f["url"] for f in m["facts"] if f["url"])), _writer(m))])
+                    "\n".join(f"{f['label']}: {f['shown']}" + (" (proposed, not confirmed by a person)" if f["id"].startswith("p:") else "") for f in m["facts"]), "\n".join(dict.fromkeys(f["url"] for f in m["facts"] if f["url"])), _writer(m))])
     return out.getvalue()
 
 
@@ -54,7 +54,7 @@ def to_markdown(rows: Sequence[dict[str, Any]], *, simulation: bool, made_on: st
         d = entry["detail"]
         persona = next(p["title"] for p in d["personas"] if p["key"] == d["persona"])
         place = f"Rank {entry['rank']}, {entry['fit']}" if entry["rank"] else "Simulation" if entry["simulated"] else entry["fit"]
-        contact = f"{d['contact']['words']}, {d['contact']['title']}" if d["contact"] else "no contact accepted"
+        contact = f"{d['contact']['words']}, {d['contact']['title']}" + (" (proposed, not confirmed)" if d["contact"]["id"].startswith("p:") else "") if d["contact"] else "no contact accepted"
         out += ["", f"## {entry['name']}", "", f"{place}. Persona: {persona}. Contact: {contact}. Language: {d['language_name']}."]
         for sequence in d["sequences"]:
             for m in sequence["messages"]:
@@ -62,5 +62,5 @@ def to_markdown(rows: Sequence[dict[str, Any]], *, simulation: bool, made_on: st
                 if m["subject"]:
                     out += [f"> **{d['subject_word']}: {m['subject']}**", ">"]
                 out += [_quoted(m["body"]), "", "Company facts used:" if m["facts"] else "Company facts used: none."]
-                out += [f"- {f['label']}: {f['shown']}" + (f" ([source]({f['url']}))" if f["url"] else "") for f in m["facts"]]
+                out += [f"- {f['label']}: {f['shown']}" + (f" ([source]({f['url']}))" if f["url"] else "") + (" (proposed, not confirmed by a person)" if f["id"].startswith("p:") else "") for f in m["facts"]]
     return "\n".join(out) + "\n"

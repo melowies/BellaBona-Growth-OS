@@ -124,17 +124,17 @@ fact_texts:
     invitation: "You already subsidise meals for your employees, so it may be worth comparing our dishes."
     short: "You already subsidise meals for your employees."
   "buying_signal:new_site":
-    introduction: "We read about your new site."
-    value: "At a new site, lunch provision has to find its place too."
-    short: "We read about your new site."
+    introduction: "We read about your new premises."
+    value: "With new premises, lunch provision has to find its place too."
+    short: "We read about your new premises."
   "buying_signal:relocation":
     introduction: "We read about your move."
     value: "A move is often a good time to reorganise lunch provision."
     short: "We read about your move."
   "buying_signal:expansion":
-    introduction: "We read that you are expanding your site."
+    introduction: "We read about the extension of your site."
     value: "When a site is expanded, the question of lunch comes up again too."
-    short: "We read that you are expanding your site."
+    short: "We read about the extension of your site."
   "buying_signal:return_to_office":
     introduction: "We read that your teams are working in the office more again."
     value: "When more people come to the office again, a good lunch is one more reason to do so."

@@ -215,17 +215,17 @@ fact_texts:
     invitation: "Sie bezuschussen bereits das Essen Ihrer Mitarbeitenden, da lohnt es sich vielleicht, unsere Gerichte einmal zu vergleichen."
     short: "Sie bezuschussen bereits das Essen Ihrer Mitarbeitenden."
   "buying_signal:new_site":
-    introduction: "wir haben von Ihrem neuen Standort gelesen."
-    value: "An einem neuen Standort muss sich auch die Mittagsversorgung erst finden."
-    short: "Wir haben von Ihrem neuen Standort gelesen."
+    introduction: "wir haben von Ihren neuen Räumlichkeiten gelesen."
+    value: "Mit neuen Räumen muss sich auch die Mittagsversorgung erst finden."
+    short: "Wir haben von Ihren neuen Räumlichkeiten gelesen."
   "buying_signal:relocation":
     introduction: "wir haben von Ihrem Umzug gelesen."
     value: "Ein Umzug ist oft ein guter Zeitpunkt, die Mittagsversorgung neu zu ordnen."
     short: "Wir haben von Ihrem Umzug gelesen."
   "buying_signal:expansion":
-    introduction: "wir haben gelesen, dass Sie Ihren Standort ausbauen."
+    introduction: "wir haben vom Ausbau Ihres Standorts gelesen."
     value: "Wenn ein Standort ausgebaut wird, stellt sich auch die Frage nach dem Mittagessen neu."
-    short: "Wir haben gelesen, dass Sie Ihren Standort ausbauen."
+    short: "Wir haben vom Ausbau Ihres Standorts gelesen."
   "buying_signal:return_to_office":
     introduction: "wir haben gelesen, dass bei Ihnen wieder mehr im Büro gearbeitet wird."
     value: "Wenn wieder mehr Menschen ins Büro kommen, ist ein gutes Mittagessen ein Grund mehr dafür."

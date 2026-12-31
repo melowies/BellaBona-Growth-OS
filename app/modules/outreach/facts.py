@@ -1,10 +1,13 @@
-"""What a message may say about a company: facts a person accepted, and the address its imprint proves. Nothing else."""
+"""What a message may say about a company: facts a person accepted, and the address its imprint proves. Nothing else.
+Only on an explicit request, a draft may also use proposed facts that carry a quotation and the address of its source.
+They are marked as not confirmed, and approving the message stays the decision of a person."""
 
 from __future__ import annotations
 
+import hashlib
 import re
 from collections.abc import Iterable, Mapping
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import date, timedelta
 from urllib.parse import urlsplit
 
@@ -15,12 +18,15 @@ from app.db.models.enums import VerificationStatus
 from app.modules.acceptance.service import accepted_facts
 from app.modules.outreach.config import OutreachConfig, Words
 from app.research import fact_words as say
-from app.research.decisions import Decision
+from app.research.decisions import Decision, decisions_of, fact_key
 from app.research.display import plain_text, web_link
-from app.research.facts import SITE_HEADCOUNT, VERIFIED
+from app.research.facts import AGEING, CURRENT, ESTIMATED, SITE_HEADCOUNT, UNCERTAIN, UNDATED_LIVE, UPCOMING, VERIFIED
 
 CONTACT = "decision_maker"
 _NEWS = ("buying_signal", "hiring")
+PROPOSED = "Proposed from a cited source, not confirmed by a person"
+_PROPOSABLE = ("benefit", "meals", "buying_signal", "hiring", "work_type", SITE_HEADCOUNT, CONTACT)
+_USABLE_STATES = (CURRENT, AGEING, UNDATED_LIVE, UPCOMING, ESTIMATED)
 _BY_VALUE = ("benefit", "meals", "buying_signal", "work_type")
 _ABOUT = re.compile(r"\b(?:rund|circa|ca\.?|etwa|ungefähr|knapp|fast|around|about|approximately)\s*$", re.I)
 _MORE = re.compile(r"(?:\b(?:über|mehr als|over|more than|mindestens)\s*|)$", re.I)
@@ -115,6 +121,31 @@ def company_facts(session: Session, company: Company, config: OutreachConfig, to
                 quotation=plain_text(proof.excerpt or ""), url=_address(proof.source_url), basis="Verified in the company record", town=town,
                 own_site=_host(proof.source_url) == _host(company.website)))
     return facts
+
+
+def proposed_facts(
+    session: Session, company: Company, config: OutreachConfig, found: Iterable[Mapping], doubtful: Iterable[int] = (), today: date | None = None,
+) -> list[CompanyFact]:
+    """Facts of the research that nobody decided about yet. A fact a person accepted or rejected never returns here, and a
+    statement that may be about another company or site is left out."""
+    today = today or date.today()
+    decided, doubtful, out = {d.key for d in decisions_of(session, company)}, set(doubtful), []
+    for fact in found:
+        d = fact["details"]
+        if fact["field"] not in _PROPOSABLE or say.is_unknown(fact) or fact["state"] not in _USABLE_STATES or d.get("label") == UNCERTAIN or fact_key(fact) in decided:
+            continue
+        item = next((i for i in d.get("evidence") or () if i["role"] == "supports" and i.get("quotation") and web_link(i.get("url"))
+                     and (i.get("live") or int(i["id"]) not in doubtful)), None)
+        if item is None:
+            continue
+        key = hashlib.sha256(f"{fact['field']}|{fact['value']}|{item['url']}|{item['quotation']}".encode()).hexdigest()[:20]
+        note = {
+            "key": key, "field": fact["field"], "value": fact["value"], "text": say.value(fact, {}), "label": d.get("label"), "derived": False,
+            "stated_on": item.get("date") if item.get("date_basis") in ("text", "published", "posted") else None, "title": d.get("title"),
+            "persona": d.get("persona"), "town": d.get("town"), "site": d.get("site"), "quotation": item["quotation"], "url": item["url"]}
+        if made := _accepted(Decision(0, False, "", today.isoformat(), note), company, config, today):
+            out.append(replace(made, id=f"p:{key}", basis=PROPOSED))
+    return out
 
 
 def contact_for(facts: Iterable[CompanyFact], persona: str) -> CompanyFact | None:

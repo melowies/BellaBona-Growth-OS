@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from collections import Counter
 from collections.abc import Callable, Sequence
@@ -22,12 +23,17 @@ from app.discovery.icp import campaign_criteria
 from app.research.claims import Site
 from app.research.config import Intelligence
 from app.research.decisions import Statement, decisions_of, fact_key, is_derived, rejected_statements, stated_dates, statement
+from app.research.attribution import same_town
 from app.research.estimates import SITE_HEADCOUNT
+from app.research.manual_import import IMPORTED
+from app.research.people import looks_like_person
 from app.research.facts import MANUAL, UNKNOWN, Evidence, Fact
 from app.research.jobs import PermanentFailure, StageContext
 from app.research.queue import StageOutcome
 from app.research.resolve import resolve
 from app.research.results import as_row
+from app.research.site_estimate import Claim, estimate
+from app.research.sourced_evidence import claims_of, evidence_of
 from app.research.store import ResearchStore
 
 _OWN_VOICES = frozenset({"website", "job_portal", "proposed_website"})  # one publisher: the company
@@ -42,6 +48,8 @@ class LiveRecord:
     evidence: tuple[Evidence, ...] = field(default=())
     rejected: frozenset[Statement] = frozenset()  # by a person
     rejected_estimates: frozenset[str] = frozenset()
+    claims: tuple[Claim, ...] = ()  # source-checked headcount statements
+    claim_towns: tuple[tuple[int, str], ...] = ()  # claim id, town it speaks of
 
 
 ReadLive = Callable[[int], LiveRecord | None]
@@ -59,8 +67,11 @@ def live_reader(session_factory: sessionmaker[Session]) -> ReadLive:
             minimum = campaign_criteria(session, session.get(Campaign, company.campaign_id), run_id=company.last_run_id).discovery_minimum
             decisions = decisions_of(session, company)
             dates = stated_dates(decisions)
-            confirmed = [_confirmed(r, sites[r.location_id], dates.get(r.id)) for r in rows if _is_confirmed_count(r) and r.location_id in sites]
-            return LiveRecord(tuple(dict.fromkeys(sites.values())), minimum, (*_industry(company, rows), *confirmed), *rejected_statements(decisions))
+            confirmed = [_confirmed(r, sites[r.location_id], dates.get(r.id)) for r in rows if (_is_confirmed_count(r) or _is_imported_estimate(r)) and r.location_id in sites]
+            claims = claims_of(rows)
+            towns = {r.id: sites[r.location_id].town for r in rows if r.location_id in sites}
+            return LiveRecord(tuple(dict.fromkeys(sites.values())), minimum, (*_industry(company, rows), *confirmed, *evidence_of(rows)), *rejected_statements(decisions),
+                              tuple(claims), tuple((c.id, towns[c.id]) for c in claims if c.id in towns))
     return read
 
 
@@ -70,8 +81,14 @@ def _is_confirmed_count(row: ResearchEvidence) -> bool:
             and row.extraction_method == ExtractionMethod.MANUAL and (row.value_text or "").isdigit())
 
 
+def _is_imported_estimate(row: ResearchEvidence) -> bool:
+    """An approximate site headcount from an evidence file that a person reviewed. Its wording keeps it an estimate."""
+    return (row.field_name == "employees:location" and row.verification_status == VerificationStatus.ESTIMATED
+            and row.extraction_method == ExtractionMethod.MANUAL and IMPORTED in (row.excerpt or "") and (row.value_text or "").isdigit())
+
+
 def _confirmed(row: ResearchEvidence, site: Site, stated_on: str | None) -> Evidence:
-    return Evidence(row.id, "employee_count", str(row.value_text), row.excerpt, row.source_url, row.retrieved_at.date(), "live", MANUAL, "person", scope="location", site=vars(site), as_of=stated_on, live=True)
+    return Evidence(row.id, "employee_count", str(row.value_text), row.excerpt.split(" [Range:")[0], row.source_url, row.retrieved_at.date(), "live", MANUAL, "person", scope="location", site=vars(site), as_of=stated_on, live=True)
 
 
 def _industry(company: Company, rows: Sequence[ResearchEvidence]) -> list[Evidence]:
@@ -114,12 +131,37 @@ def stored_evidence(store: ResearchStore, company_id: int) -> list[Evidence]:
     return out
 
 
+_AD_HEADING = re.compile(r"(?i)\s*(?:schwerpunkt|qualifikation(?:en)?)\s*:")
+
+
 def resolve_company(store: ResearchStore, live: LiveRecord, company_id: int, today: date, config: Intelligence) -> list[Fact]:
-    stored = stored_evidence(store, company_id)
+    # A name stored under older rules is judged by today's: "Deine Aufgaben" is a heading, not a person.
+    # "[name 1 removed]" is how the public copy writes a person, and still is one.
+    stored = [e for e in stored_evidence(store, company_id) if e.field != "decision_maker" or e.value.startswith("[name ") or looks_like_person(e.value)]
+    # The same goes for a line of an advertisement read as a job title, and for the colon of a label read with a role.
+    stored = [replace(e, detail=e.detail.rstrip(" :")) if e.field == "decision_maker" and e.detail else e
+              for e in stored if e.field != "hiring" or not _AD_HEADING.match(e.value)]
     if live.rejected:
         stored = [e for e in stored if statement(e.field, e.value, e.url, e.quotation) not in live.rejected]
     facts = resolve([*stored, *live.evidence], live.sites, today, config, minimum=live.minimum)
+    facts = _with_claims(facts, live, today)
     return [_without_estimate(f) if live.rejected_estimates and is_derived(row := as_row(f)) and fact_key(row) in live.rejected_estimates else f for f in facts]
+
+
+def _with_claims(facts: list[Fact], live: LiveRecord, today: date) -> list[Fact]:
+    """Where the pages read by research leave a site open, source-checked statements may give an estimate."""
+    if not live.claims:
+        return facts
+    towns, out = dict(live.claim_towns), []
+    for fact in facts:
+        if fact.field == SITE_HEADCOUNT and fact.details["label"] not in ("verified",):
+            here = [c for c in live.claims if same_town(towns.get(c.id, ""), str(fact.details["site"]["town"]))]
+            base = {k: fact.details[k] for k in ("site", "known_site", "minimum")}
+            found = estimate(here, base, live.minimum, today) if here else None
+            if found is not None and (fact.details["label"] == UNKNOWN or found.details["label"] in ("verified", "estimated")):
+                fact = found
+        out.append(fact)
+    return out
 
 
 def _without_estimate(fact: Fact) -> Fact:

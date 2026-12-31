@@ -33,7 +33,7 @@ _NOT_PERSON = re.compile(
 # Lines of an imprint that look like a name: "VAT ID NUMBER", "Inhaltlich Verantwortlicher".
 _IMPRINT_WORDS = re.compile(r"\b(?:VAT|ID|USt|UStG|TAX|TMG|DDG|RStV|MStV|number|nummer|inhaltlich\w*|verantwortlich\w*|vertretungsberechtigt\w*|umsatzsteuer\w*|steuer(?:nummer|nr|id\w*)|redaktion\w*|haftung\w*|urheberrecht\w*|bildnachweis\w*)\b", re.IGNORECASE)
 # "Principal IT Consultant", "Human Resources", "Sitz Musterstadt": a role, a department or a line of an imprint.
-_NO_NAME = re.compile(r"\b(?:consultant|trainer(?:in)?|engineer|developer|architect|analyst|specialist|assistant|apprentice\w*|besuch|principal|senior|junior|IT|human|resources|lead|head|chief)\b|^(?:sitz|firmensitz|geschäftssitz|amtsgericht)\s", re.IGNORECASE)
+_NO_NAME = re.compile(r"\b(?:consultant|trainer(?:in)?|engineer|developer|architect|analyst|specialist|assistant|apprentice\w*|besuch|principal|senior|junior|IT|human|resources|lead|head|chief|managed|services|digital|engineering|deine?|aufgaben|qualifikationen|professional|consulting|solutions)\b|^(?:sitz|firmensitz|geschäftssitz|amtsgericht)\s", re.IGNORECASE)
 _DEATH = re.compile(r"\b(?:trauern|trauer um|verstorben\w*|verstarb|nachruf|in memoriam|gedenken|passed away|mourn\w*|obituary|died)\b", re.IGNORECASE)
 # What may stand between a title and the names it introduces, or between a name and the title that follows it.
 _LINK = re.compile(r"(?:[\s:,;/&|•·()\-–\"]|\b(?:und|and|sowie|ist|is|als|as|our|unser|unsere|der|die|the|gründer(?:in)?|founder|inhaber(?:in)?|gesellschafter(?:in)?"
