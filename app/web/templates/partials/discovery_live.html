@@ -1,7 +1,7 @@
 <section class="card detail-card d-live" aria-labelledby="sec-live" x-data="liveSearch()"{% if browser_map %} data-browser-map{% endif %}>
   <h2 id="sec-live">Quick discovery: any city</h2>
   {% if browser_map %}<p class="muted small">Your browser asks the OpenStreetMap services itself, with the coordinates of the town only.</p>{% endif %}
-  <p class="muted">Type a city or town in Germany, Austria or Switzerland. Companies come from OpenStreetMap: first those within 1.5 km of the centre, then within 5 km. No website is read and no AI is used.</p>
+  <p class="muted">Type a city or town in Germany, Austria or Switzerland. Companies come from OpenStreetMap, or from Wikidata when no map service answers: first those near the centre, then in a wider circle. No website is read and no AI is used.</p>
   <form class="crm-search" @submit.prevent="search()">
     <label class="field" for="live-city">City<input class="input" id="live-city" type="text" x-model="city" list="live-cities" required minlength="2" maxlength="60" autocomplete="off"></label>
     <datalist id="live-cities">{% for c in live_cities %}<option value="{{ c.name }}"></option>{% endfor %}</datalist>

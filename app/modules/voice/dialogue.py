@@ -176,6 +176,9 @@ class Dialogue:
         if state.step != "consent" and (checked := self._qualify(state, text, reading)) is not None:
             return checked
         answered = self._answered(state, text, reading)
+        if state.step == "lunch" and answered is None and self._said_headcount(state, text):
+            state.unclear = 0  # a number of people was understood: say so, and ask about lunch again
+            return f"{self._say(self.config.phrases['noted'])} {self.ask(state, again=True)}"
         if state.step == "consent":
             return self._consent(state, reading, answered, text)
         # "Still too expensive" after the budget question is the objection again, not an answer to it.
@@ -214,6 +217,11 @@ class Dialogue:
     @staticmethod
     def _statements(text: str) -> str:
         return " ".join(s for s in _SENTENCE.split(text) if not s.endswith("?"))
+
+    def _said_headcount(self, state: CallState, text: str) -> bool:
+        """Only a number of people, with nothing about lunch in it."""
+        people = self.words.read_people(text)
+        return bool(people) and people == state.people and bool(_PEOPLE_WORDS.search(text)) and not self.config.answer_words["lunch"].search(text)
 
     def _aside(self, state: CallState, text: str, reading: Reading, follow: str | None) -> str | None:
         """What people say on a phone that answers no question: a mailbox, "one moment", "not my area". None if none of it."""
@@ -351,6 +359,8 @@ class Dialogue:
             return self._time(state, text) if self._takes(state, text) or reading.kind or intent == "yes" else None
         if step == "confirm":
             if self._takes(state, text):
+                if self._agrees(state, text, reading):  # "Tuesday at 12 works for us" repeats what was offered
+                    return self._end(state, "booked")
                 return self._time(state, text)
             if intent == "yes":
                 return self._end(state, "booked")
@@ -433,7 +443,7 @@ class Dialogue:
                 return self._go(state, "callback")  # no booking on a size nobody knows
             return self.not_understood(state)
         # A number of people said in passing, at any other step, is taken as said.
-        corrected = (people is not None and 2 <= people < self.minimum and step in ("offer", "when", "confirm", "callback") and _CORRECTED.search(text)
+        corrected = (people is not None and 2 <= people < self.minimum and (state.people is not None or step in ("offer", "when", "confirm", "callback")) and _CORRECTED.search(text)
                      and not _NOT_PEOPLE.search(text) and self.words.read_day(text, self.today) is None and self.words.read_time(text) is None)
         if people is not None and step != "people" and (_PEOPLE_WORDS.search(text) or corrected):
             state.people = people
@@ -441,6 +451,13 @@ class Dialogue:
                 state.follow_up = None
                 return self._go(state, "size")
         return None
+
+    def _agrees(self, state: CallState, text: str, reading: Reading) -> bool:
+        day, at = self.words.read_day(text, self.today), self.words.read_time(text)
+        agreed = reading.intent == "yes" or (reading.intent != "question" and bool(self.config.answer_words["yes"].search(text)))
+        if day and state.day and self.words.names_weekday_only(text) and day.weekday() == state.day.weekday():
+            day = state.day  # "Tuesday" after "Tuesday the 12th" means that one
+        return agreed and "?" not in text and not _NEVER.search(text) and day in (None, state.day) and at in (None, state.at)
 
     def _time(self, state: CallState, text: str) -> str:
         day, at = self.words.read_day(text, self.today), self.words.read_time(text)
