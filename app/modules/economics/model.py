@@ -224,4 +224,4 @@ def double_cost_texts(config: EconomicsConfig, f: Forecast) -> dict[str, Any]:
         "outbound_cost": euro(f.outbound.cost), "total": euro(f.total), "double_leads": count(f.qualified / 2),
         "double_total": euro(None if f.double_cost is None else f.double_cost * TARGET),
     }
-    return {**words, "trigger": config.double_cost.trigger.format(**words), "actions": [a.format(**words) for a in config.double_cost.actions]}
+    return {**words, "trigger": i18n._(config.double_cost.trigger).format(**words), "actions": [i18n._(a).format(**words) for a in config.double_cost.actions]}

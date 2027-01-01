@@ -94,6 +94,11 @@ def estimate(claims: Sequence[Claim], base: dict[str, object], minimum: int, tod
         if not site.as_of:
             assumptions.append("The source gives no date; the page said so on the day it was read.")
         confidence = HIGH if sure and site.as_of else _confidence([site], today)
+        # A site cannot hold more people than the company says it employs altogether.
+        own = _best([c for c in claims if c.quality == OFFICIAL], today, "company_employees")
+        if not sure and own is not None and _range(own).high < minimum <= r.low:
+            assumptions.append(f"The company itself states {own.value} people altogether, which contradicts this figure.")
+            return _fact(UNCERTAIN, SITE_STATED, _range(own).low, r.high, LOW, [site, own], base, assumptions)
         return _fact(label, SITE_STATED, r.low, r.high, confidence, [site], base, assumptions)
     team = _best(claims, today, "listed_team")
     wide = _best(claims, today, "company_employees")

@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import gzip
 import hashlib
+import html
 import json
 import logging
 import os
@@ -27,10 +28,10 @@ from urllib.parse import urlsplit
 from fastapi import FastAPI
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
-from starlette.responses import FileResponse, JSONResponse, Response
+from starlette.responses import FileResponse, HTMLResponse, JSONResponse, Response
 
 from app import i18n
-from app.demo import policy, state, voices
+from app.demo import migrate, policy, state, voices
 from app.demo.store import D1Store, FileStore, Store, StoreError, StoreFull
 from app.main import create_app
 from app.settings import PROJECT_ROOT, Settings
@@ -42,6 +43,8 @@ COOKIE = "bb_demo"
 PORT = int(os.environ.get("PORT") or 3001)
 INNER_HOST = "127.0.0.1"
 MAX_BODY = 64 * 1024
+# One path carries the whole map answer of a large town from the visitor's browser: 800 places at most.
+LARGER_BODIES = {"/discovery-live-rank": 256 * 1024}
 MAX_APPS = int(os.environ.get("DEMO_MAX_APPS") or 4)
 MAX_KEPT_PAGES = 120
 KEPT_PAGES_FILE = "pages.pickle"  # written while the image is built (app.demo.warm), never by a visitor
@@ -85,6 +88,7 @@ class Demo:
         self.base_folder = config.run / "seed"
         shutil.rmtree(config.run, ignore_errors=True)
         self._prepare_seed()
+        self.pristine, self.version = self._prepare_pristine()
         self.config_dir = self._prepare_config()
         self.spaces: OrderedDict[str, _Space] = OrderedDict()
         self._empty: set[str] = set()  # sessions known to have nothing stored
@@ -110,6 +114,19 @@ class Demo:
         for name in state.DATABASES:
             self._copy_seed(name, self.base_folder)
 
+    def _prepare_pristine(self) -> tuple[Path, str]:
+        """(the seed as published, which nothing ever writes to, and its version). Stored changes are read against it."""
+        folder = self.config.seed
+        if not all((folder / name).is_file() for name in migrate.TRACKED):
+            folder = self.config.run / "pristine"
+            folder.mkdir(parents=True)
+            for name in migrate.TRACKED:
+                self._copy_seed(name, folder)
+        digest = hashlib.sha256()
+        for name in migrate.TRACKED:
+            digest.update((folder / name).read_bytes())
+        return folder, digest.hexdigest()[:16]
+
     def _prepare_config(self) -> Path:
         """The configuration of the application, with the AI model switched off and no local paths."""
         folder = self.config.run / "config"
@@ -125,21 +142,35 @@ class Demo:
             creatives_dir=str(self.config.seed / "creatives"), exports_dir=str(folder / "exports"),
             calculator_sync_url="", calculator_sync_key="")
 
-    def _space(self, folder: Path, changes: list) -> _Space:
+    def _space(self, folder: Path, changes: list, sid: str = "") -> _Space:
         if folder != self.base_folder:
             folder.mkdir(parents=True, exist_ok=True)
             for name in state.DATABASES:
                 # A plain copy of the unpacked seed, not of the shared copy that is in use.
                 self._copy_seed(name, folder)
-            state.apply(folder, changes)
-            state.watch(folder)
+            if migrate.is_current(changes, self.version):
+                state.apply(folder, changes)
+                state.watch(folder)
+            else:
+                changes = self._carry_over(folder, changes, sid)
         app = create_app(self._settings(folder))
         app.state.demo = True
         app.state.research.recover()
         app.state.voice.recover()
         if folder != self.base_folder:
+            _score_again(app, changes)
             state.forget(folder)
         return _Space(folder, app, asyncio.Lock())
+
+    def _carry_over(self, folder: Path, changes: list, sid: str) -> list:
+        """The stored rows are of an earlier release: what still applies is put into this one and stored in place of them."""
+        state.watch(folder)
+        migrate.migrate(folder, self.pristine, changes)
+        kept = state.collect(folder, self.pristine, self.version)
+        self.store.reset(sid)
+        self.store.save(sid, kept)
+        log.info("Demo changes of an earlier release: %d rows stored, %d kept", len(changes), len(kept))
+        return kept
 
     async def _space_for(self, sid: str, *, change: bool) -> _Space:
         """The visitor's own copy if they have or are about to have changes, otherwise the shared one."""
@@ -165,7 +196,7 @@ class Demo:
                     if not other.users:
                         del self.spaces[old]
                         await run_in_threadpool(other.close)
-                space = self.spaces[sid] = await run_in_threadpool(self._space, self.config.run / "sessions" / sid[:32], stored)
+                space = self.spaces[sid] = await run_in_threadpool(self._space, self.config.run / "sessions" / sid[:32], stored, sid)
             space.users += 1
             return space
 
@@ -251,9 +282,12 @@ class Demo:
         if path in ("/calculator", "/lead-magnet/calculator") and method == "GET":
             return self._calculator(request)
         if not policy.allowed(method, path):
-            return _refuse(404 if policy.is_read(method) else 403, NOT_HERE)
+            status = 404 if policy.is_read(method) else 403
+            if method == "GET" and "text/html" in request.headers.get("accept", ""):
+                return _refuse_page(status, NOT_HERE)  # a person who followed or typed an address
+            return _refuse(status, NOT_HERE)
 
-        body = await _body(request)
+        body = await _body(request, LARGER_BODIES.get(path, MAX_BODY))
         if body is None:
             return _refuse(413, "This request is too large for the public demo.")
         if path == "/api/v1/calculator/enquiries" and not _reserved_mail(body):
@@ -301,7 +335,7 @@ class Demo:
 
     async def _keep(self, sid: str, space: _Space) -> Response | None:
         """Saves what changed. None if that worked, otherwise what to tell the visitor."""
-        changes = await run_in_threadpool(state.collect, space.folder)
+        changes = await run_in_threadpool(state.collect, space.folder, self.pristine, self.version)
         if not changes:
             return None
         try:
@@ -354,6 +388,23 @@ class Demo:
         self.spaces.clear()
 
 
+def _score_again(app: FastAPI, changes: list) -> None:
+    """Scores are not stored: those of the companies a visitor decided about or corrected are calculated again."""
+    companies = set()
+    for change in changes:
+        if change["db"] == "growth_os.db" and change["data"] is not None and change["tbl"] in ("companies", "human_approvals"):
+            row = json.loads(change["data"])
+            if change["tbl"] == "companies":
+                companies.add(change["rid"])
+            elif row.get("entity_type") == "research_fact":
+                companies.add(row.get("entity_id"))
+    for company in companies:
+        try:
+            app.state.research.results(company)
+        except Exception:  # the page of this company then shows what is wrong; the visitor's copy still opens
+            log.warning("The score of company %s was not calculated again", company, exc_info=True)
+
+
 def _without_model(text: str) -> str:
     text = re.sub(r"(?m)^mode:.*$", "mode: disabled", text)
     return re.sub(r"(?m)^(active_provider|active_model):.*$", r"\1: null", text)
@@ -361,6 +412,16 @@ def _without_model(text: str) -> str:
 
 def _refuse(status: int, message: str) -> Response:
     return JSONResponse({"detail": i18n._(message), "code": "demo"}, status_code=status, headers={"Cache-Control": "no-store"})
+
+
+def _refuse_page(status: int, message: str) -> Response:
+    back = i18n._("Back to Overview")
+    return HTMLResponse(
+        f'<!doctype html><html lang="{i18n.language()}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+        f'<title>{status} · Bella&amp;Bona Growth OS</title><link rel="stylesheet" href="/static/css/app.css">'
+        f'<main style="max-width:32rem;margin:15vh auto;padding:0 20px"><h1>{status}</h1><p>{html.escape(i18n._(message))}</p>'
+        f'<p><a class="btn btn-primary" href="/">{html.escape(back)}</a></p></main></html>',
+        status_code=status, headers={"Cache-Control": "no-store"})
 
 
 def _reserved_mail(body: bytes) -> bool:
@@ -371,11 +432,11 @@ def _reserved_mail(body: bytes) -> bool:
     return isinstance(email, str) and RESERVED_MAIL.search(email.strip()) is not None
 
 
-async def _body(request: Request) -> bytes | None:
+async def _body(request: Request, limit: int = MAX_BODY) -> bytes | None:
     body = b""
     async for chunk in request.stream():
         body += chunk
-        if len(body) > MAX_BODY:
+        if len(body) > limit:
             return None
     return body
 

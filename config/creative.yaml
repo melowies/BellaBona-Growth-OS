@@ -3,7 +3,8 @@
 # Texts with {price_min}, {price_max} and {dishes} take the numbers from offer.yaml.
 version: "1"
 language: de
-cta: Mehr erfahren
+# The button leads to the lunch cost calculator (the lead magnet).
+cta: Kosten berechnen
 # Shown on every creative with an invented person or situation.
 fiction_label: Erfundene Szene
 chat_title: Team im Büro
@@ -47,6 +48,7 @@ hooks:
   - {key: number, label: Number, first: number, instruction: Die Überschrift beginnt mit einer Zahl aus den erlaubten Fakten.}
   - {key: contrast, label: Contrast, first: split, instruction: "Die Überschrift stellt zwei Dinge gegenüber, zum Beispiel vorher und nachher."}
 
+# story: the moment and the turn, shown in the video and on the carousel cards. personas: who the angle fits best.
 # art: illustration in app/modules/creative/templates/_art.html. theme: colours in _brand.html.
 # fictional: the scene or person is invented.
 angles:
@@ -60,10 +62,14 @@ angles:
     headlines:
       question: Meeting vorbei. Und wohin jetzt zum Essen?
       scene: "12:07 Uhr. Das Meeting ist aus. Der Hunger nicht."
-      number: "{dishes} Gerichte statt einer langen Diskussion"
+      number: "Rund {dishes} Gerichte statt einer langen Diskussion"
       contrast: Erst diskutieren? Oder einfach essen?
     facts: [choice, menu, delivery]
     primary_text: Mittagessen direkt im Büro, und alle wählen selbst. Rund {dishes} Gerichte auf einem Menü, das jede Woche wechselt.
+    personas: [ceo_managing_director, office_workplace]
+    story:
+      - "Erst die Debatte: Wohin? Wer holt? Und wer hat Zeit?"
+      - "Oder alle haben schon selbst gewählt, und geliefert wird ins Büro."
     chat:
       - {who: Lea, text: "Meeting ist durch. Essen?"}
       - {who: Tom, text: "Ja. Wohin?"}
@@ -79,10 +85,14 @@ angles:
     headlines:
       question: Wer schreibt heute die Essensliste?
       scene: "11:30 Uhr. Jana sucht Zettel Nummer sieben."
-      number: "{dishes} Gerichte, null Zettel"
+      number: "Rund {dishes} Gerichte, null Zettel"
       contrast: Früher Zettel. Heute wählen alle selbst.
     facts: [choice, delivery, menu]
     primary_text: Keine Essensliste mehr. Jede Person bestellt ihr Gericht selbst auf der Plattform, geliefert wird ins Büro.
+    personas: [office_workplace]
+    story:
+      - "Wer wollte ohne Zwiebeln? Welcher Zettel war von Tom?"
+      - "Jede Person bestellt selbst. Die Liste entfällt."
     chat:
       - {who: Jana, text: "Wer will mittags was? Bitte bis elf."}
       - {who: Tom, text: "Das Gleiche wie gestern."}
@@ -98,10 +108,14 @@ angles:
     headlines:
       question: Was macht den Bürotag zum Lieblingstag?
       scene: Dienstag, langer Tisch, kein Platz mehr frei
-      number: "{dishes} Gerichte, ein Tisch"
+      number: "Rund {dishes} Gerichte, ein Tisch"
       contrast: Alle am selben Tisch. Alle mit eigenem Gericht.
     facts: [choice, delivery, packaging]
     primary_text: Zusammen essen, verschieden wählen. Frische Gerichte kommen direkt ins Büro, in wiederverwendbaren Verpackungen.
+    personas: [ceo_managing_director, hr_benefits]
+    story:
+      - "Endlich sind alle da. Und dann gehen alle getrennt essen?"
+      - "Alle bleiben am Tisch, jede Person mit dem eigenen Gericht."
     chat:
       - {who: Mira, text: "Morgen sind alle im Büro!"}
       - {who: Tom, text: "Dann essen wir zusammen?"}
@@ -118,9 +132,13 @@ angles:
       question: Was kostet ein Mittagessen im Büro?
       scene: "Budgetrunde, 16:00 Uhr. Thema: Mittagessen."
       number: "{price_min} bis {price_max} € pro Gericht"
-      contrast: "Schluss mit Schätzen. Ein Preis pro Gericht."
+      contrast: "Schluss mit Schätzen. {price_min} bis {price_max} € pro Gericht."
     facts: [price, choice, menu]
     primary_text: Gerichte von {price_min} bis {price_max} €. Ob und wie viel Zuschuss es gibt, entscheidet das Unternehmen.
+    personas: [finance_controlling, procurement]
+    story:
+      - "Die Frage im Budgetgespräch: Was kostet das pro Kopf?"
+      - "Die Antwort passt in eine Zeile: {price_min} bis {price_max} € pro Gericht."
     chat:
       - {who: Sam, text: "Was kostet ein Mittagessen pro Person?"}
       - {who: Alex, text: "Kommt auf den Laden an."}
@@ -137,10 +155,14 @@ angles:
     headlines:
       question: Donnerstag. Schon wieder das gleiche Brot?
       scene: "12:15 Uhr. Kemal packt Käsebrot Nummer vier aus."
-      number: "{dishes} Gerichte statt Käsebrot Nummer vier"
+      number: "Rund {dishes} Gerichte statt Käsebrot Nummer vier"
       contrast: Gestern Käsebrot. Heute die Qual der Wahl.
     facts: [menu, choice, delivery]
     primary_text: Rund {dishes} Gerichte auf einem Menü, das jede Woche wechselt. Jede Person wählt selbst, geliefert wird ins Büro.
+    personas: [hr_benefits]
+    story:
+      - "Montag Käsebrot. Dienstag Käsebrot. Mittwoch auch."
+      - "Neue Woche, neues Menü. Jede Person wählt selbst."
     chat:
       - {who: Kemal, text: "Käsebrot. Tag vier."}
       - {who: Lea, text: "Du Armer."}
@@ -156,10 +178,14 @@ angles:
     headlines:
       question: Erster Tag. Mit wem gehe ich essen?
       scene: Maras erster Tag. Mittags sitzt sie mittendrin.
-      number: "{dishes} Gerichte. Und gleich ein Gesprächsthema."
+      number: "Rund {dishes} Gerichte. Und gleich ein Gesprächsthema."
       contrast: Morgens neu. Mittags schon am großen Tisch.
     facts: [delivery, choice, menu]
     primary_text: Beim Mittagessen lernt man sich kennen. Frische Gerichte kommen direkt ins Büro, und alle wählen selbst.
+    personas: [hr_benefits]
+    story:
+      - "Neuer Schreibtisch, neue Namen. Und mittags?"
+      - "Das Essen kommt ins Büro. Am Tisch ist noch ein Stuhl frei."
     chat:
       - {who: Mara, text: "Hi, ich bin neu. Wie läuft das mittags?"}
       - {who: Tom, text: "Alle verschwinden irgendwohin."}
@@ -175,10 +201,14 @@ angles:
     headlines:
       question: Stehen Sie auch um zwölf vor dem Aufzug?
       scene: "12:00 Uhr. Alle wollen in denselben Aufzug."
-      number: "{dishes} Gerichte, ohne Aufzug zu fahren"
+      number: "Rund {dishes} Gerichte, die zu Ihnen ins Büro kommen"
       contrast: Alle runter zum Essen? Oder das Essen kommt hoch.
     facts: [delivery, choice, packaging]
     primary_text: Das Mittagessen kommt ins Büro. Jede Person bestellt ihr Gericht selbst auf der Plattform.
+    personas: [workplace_facility, ceo_managing_director]
+    story:
+      - "Aufzug, Erdgeschoss, Schlange. Und wieder hoch."
+      - "Andersherum: Das Essen kommt zu Ihnen ins Büro."
     chat:
       - {who: Tom, text: "12:00. Aufzug voll."}
       - {who: Lea, text: "Treppe?"}
@@ -194,10 +224,14 @@ angles:
     headlines:
       question: Regen um zwölf. Wer geht freiwillig raus?
       scene: "12:20 Uhr. Draußen Regen, drinnen Mittag."
-      number: "{dishes} Gerichte, und niemand braucht den Schirm"
+      number: "Rund {dishes} Gerichte, und niemand braucht den Schirm"
       contrast: Draußen wird es nass. Drinnen wird gegessen.
     facts: [delivery, choice, menu]
     primary_text: Zum Mittagessen muss niemand vor die Tür. Frische Gerichte werden direkt ins Büro geliefert, und alle wählen selbst.
+    personas: [workplace_facility, office_workplace]
+    story:
+      - "Jacke an, Kapuze hoch, Schirm gesucht. Nur für das Mittagessen?"
+      - "Drinnen bleiben. Das Essen wird ins Büro geliefert."
     chat:
       - {who: Mira, text: "Es schüttet."}
       - {who: Sam, text: "Wer holt Essen?"}
@@ -213,10 +247,14 @@ angles:
     headlines:
       question: Wem gehört die Dose von letzter Woche?
       scene: "Montag, 8:50 Uhr. Im Kühlschrank ist kein Platz."
-      number: "{dishes} Gerichte statt der Dose von letzter Woche"
+      number: "Rund {dishes} Gerichte statt der Dose von letzter Woche"
       contrast: Früher Dosen stapeln. Heute ein frisches Gericht.
     facts: [choice, delivery, menu]
     primary_text: Am Sonntag vorkochen muss niemand mehr. Jede Person wählt ihr Gericht auf der Plattform, geliefert wird ins Büro.
+    personas: [office_workplace, workplace_facility]
+    story:
+      - "Vorne die vergessene Dose. Dahinter: kein Platz."
+      - "Jede Person bestellt ihr Gericht. Geliefert wird ins Büro."
     chat:
       - {who: Lea, text: "Wem gehört die Dose im Kühlschrank?"}
       - {who: Tom, text: "Meine ist es nicht."}
@@ -232,10 +270,14 @@ angles:
     headlines:
       question: Wohin mit der Verpackung nach dem Essen?
       scene: Nach dem Mittag. Die Schale hat noch viel vor.
-      number: "{dishes} Gerichte, geliefert in Mehrweg"
+      number: "Rund {dishes} Gerichte, geliefert in Mehrweg"
       contrast: Das Essen ist weg. Die Schale kommt wieder.
     facts: [packaging, delivery, choice]
     primary_text: Frische Gerichte fürs Büro, geliefert in wiederverwendbaren Verpackungen. Alle wählen selbst.
+    personas: [workplace_facility, procurement]
+    story:
+      - "Sonst quillt nach der Pause der Mülleimer über."
+      - "Unsere Gerichte kommen in wiederverwendbaren Verpackungen."
     chat:
       - {who: Sam, text: "Der Mülleimer ist schon wieder voll."}
       - {who: Mira, text: "Alles Verpackungen vom Mittag."}
@@ -250,10 +292,14 @@ angles:
     headlines:
       question: Einer mag es scharf, eine mild. Und jetzt?
       scene: Mittag am Küchentisch. Links scharf, rechts mild.
-      number: "{dishes} Gerichte für sehr verschiedene Geschmäcker"
+      number: "Rund {dishes} Gerichte für sehr verschiedene Geschmäcker"
       contrast: Nie einig beim Essen. Trotzdem am selben Tisch.
     facts: [choice, menu, delivery]
     primary_text: Einig werden muss sich niemand. Rund {dishes} Gerichte stehen auf dem Menü, und jede Person bestellt ihr eigenes.
+    personas: [office_workplace, hr_benefits]
+    story:
+      - "Eine Sammelbestellung heißt: Jemand gibt nach."
+      - "Hier bestellt jede Person ihr eigenes Gericht."
     chat:
       - {who: Tom, text: "Heute was richtig Scharfes?"}
       - {who: Lea, text: "Bitte nicht."}
@@ -273,6 +319,10 @@ angles:
       contrast: München kennt uns. Nürnberg lernt uns kennen.
     facts: [launch, choice, reach]
     primary_text: Bella&Bona startet demnächst in Nürnberg. Frische Gerichte direkt ins Büro, und jede Person wählt selbst.
+    personas: [ceo_managing_director, finance_controlling, procurement]
+    story:
+      - "Mittag in Nürnberg: Bäcker, Imbiss oder die Dose von zu Hause?"
+      - "Bald auch hier: einzeln bestellen, gemeinsam essen."
     chat:
       - {who: Mira, text: "Mittag in Nürnberg. Ideen?"}
       - {who: Tom, text: "Bäcker."}

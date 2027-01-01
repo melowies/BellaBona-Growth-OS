@@ -426,15 +426,29 @@ class OutreachService:
                             "approved": sum(m.status == OutreachMessageStatus.APPROVED and not self._withdrawn(session, company, _version(m), facts.get(m.language)) for m in mine)})
         return {"companies": out, "top": len(ranks), "accepted": accepted, "problem": problem}
 
+    def superseded(self, space: Space, company_id: int) -> set[int]:
+        """Sequences a newer set for another persona has replaced. A set a person approved or edited is never one."""
+        with self.sessions(space)() as session:
+            sets: dict[str, list[OutreachSequence]] = {}
+            for sequence in session.scalars(select(OutreachSequence).where(OutreachSequence.company_id == company_id)):
+                if sequence.messages:
+                    sets.setdefault(sequence.persona_key, []).append(sequence)
+            if len(sets) < 2:
+                return set()
+            current = max(sets, key=lambda p: max((m.updated_at, m.id) for s in sets[p] for m in s.messages))
+            return {s.id for persona, group in sets.items() if persona != current for s in group
+                    if not any(m.status == OutreachMessageStatus.APPROVED or _note(_version(m)).get("edited") for m in s.messages)}
+
     def exportable(self, space: Space, company_id: int | None = None) -> list[dict[str, Any]]:
         """Every draft of one list with the company it belongs to, in the order of the page."""
         rows = []
         for entry in self.companies(space, company_id)["companies"]:
             if company_id is not None and entry["id"] != company_id:
                 continue
+            replaced = self.superseded(space, entry["id"])
             with self.sessions(space)() as session:
                 pairs = list(dict.fromkeys((q.persona_key, q.messages[0].language) for q in session.scalars(
-                    select(OutreachSequence).where(OutreachSequence.company_id == entry["id"]).order_by(OutreachSequence.id)) if q.messages))
+                    select(OutreachSequence).where(OutreachSequence.company_id == entry["id"]).order_by(OutreachSequence.id)) if q.messages and q.id not in replaced))
             rows += [entry | {"detail": self.company(space, entry["id"], persona, language)} for persona, language in pairs if language in self.configs]
         return rows
 

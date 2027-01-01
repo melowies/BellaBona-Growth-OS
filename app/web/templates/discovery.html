@@ -33,8 +33,8 @@
 <template x-if="r.distance_km != null"><span :title="r.distance_approx ? 'Approximate position: the distance is not reliable' : ''" x-text="(r.distance_approx ? 'about ' : '') + r.distance_km.toFixed(1) + ' km'"></span></template>
 {{- unless_known("r.distance_km == null", "No map position is recorded.") }}
 {%- elif key == "employees" -%}
-<template x-if="r.employees_onsite != null"><span><span x-text="r.employees_onsite.toLocaleString('en')"></span><span class="cell-sub" :title="r.employees_onsite_label" x-text="siteCountLabel(r.employees_onsite_quality)"></span></span></template>
-<template x-if="r.employees_onsite == null && r.employees_company_wide != null"><span><span x-text="r.employees_company_wide.toLocaleString('en')"></span><span class="cell-sub">Company-wide</span></span></template>
+<template x-if="r.employees_onsite != null"><span><span x-text="r.employees_onsite.toLocaleString(window.bbLocale)"></span><span class="cell-sub" :title="r.employees_onsite_label" x-text="siteCountLabel(r.employees_onsite_quality)"></span></span></template>
+<template x-if="r.employees_onsite == null && r.employees_company_wide != null"><span><span x-text="r.employees_company_wide.toLocaleString(window.bbLocale)"></span><span class="cell-sub">Company-wide</span></span></template>
 {{- unless_known("r.employees_onsite == null && r.employees_company_wide == null", "No source states a headcount.") }}
 {%- elif key == "status" -%}
 <span class="d-status" :title="r.status_reason || ''"><span class="d-dot" :class="'s-' + r.status"></span><span x-text="r.status_label"></span></span>
@@ -190,7 +190,7 @@
             <div class="progress" role="progressbar" aria-label="Candidates found versus discovery target" :aria-valuenow="discoveryPercent()" aria-valuemin="0" aria-valuemax="100"><div :style="'width:' + discoveryPercent() + '%'"></div></div>
             <span class="d-pct" x-text="discoveryPercent() + '%'"></span>
           </div>
-          <p class="d-tier-foot" x-text="'Search target: ' + discoveryTarget() + ' candidates' + (discoveryReached() ? ' (reached)' : '')"></p>
+          <p class="d-tier-foot" x-text="tr('Search target: ' + discoveryTarget() + ' candidates') + (discoveryReached() ? ' ' + tr('(reached)') : '')"></p>
         </section>
         <section class="d-tier d-tier-icp" aria-labelledby="t2">
           <h3 id="t2">ICP target</h3>
@@ -397,8 +397,8 @@
               <div><dt>Completed</dt><dd x-text="h.finished_at ? when(h.finished_at) : '—'"></dd></div>
               <div><dt>Duration</dt><dd x-text="fmtDuration(h.elapsed_seconds)"></dd></div>
               <div><dt>Companies</dt><dd x-text="(h.counters.inserted || 0) + ' new · ' + (h.counters.updated || 0) + ' updated' + (h.counters.deferred ? ' · ' + h.counters.deferred + ' deferred' : '')"></dd></div>
-              <div><dt>Records</dt><dd x-text="(h.counters.raw || 0).toLocaleString('en') + ' raw · ' + (h.counters.duplicates || 0) + ' duplicates merged'"></dd></div>
-              <div><dt>Completeness</dt><dd x-text="(h.sources_exhausted ? 'All enabled sources completed' : 'Incomplete: see sources') + (h.target_reached ? ' · discovery target reached' : '')"></dd></div>
+              <div><dt>Records</dt><dd x-text="(h.counters.raw || 0).toLocaleString(window.bbLocale) + ' raw · ' + (h.counters.duplicates || 0) + ' duplicates merged'"></dd></div>
+              <div><dt>Completeness</dt><dd x-text="tr(h.sources_exhausted ? 'All enabled sources completed' : 'Incomplete: see sources') + (h.target_reached ? ' · ' + tr('discovery target reached') : '')"></dd></div>
             </dl>
             <div class="d-run-sources">
               <template x-for="(p, key) in h.providers" :key="key">

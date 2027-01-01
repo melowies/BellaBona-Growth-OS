@@ -12,7 +12,7 @@
   <h3>Profile</h3>
   <dl class="kv">
     <dt>Website</dt><dd>{% if company.website %}{{ ui.source_link(company.website) }}{% else %}{{ ui.not_known("No source names a website.") }}{% endif %}</dd>
-    <dt>Employees (company-wide)</dt><dd>{% if company.company_wide_employee_count is not none %}{{ "{:,}".format(company.company_wide_employee_count) }}{% else %}{{ ui.not_known("No source states a company-wide headcount.") }}{% endif %}</dd>
+    <dt>Employees (company-wide)</dt><dd>{% if company.company_wide_employee_count is not none %}{{ (company.company_wide_employee_count)|number }}{% else %}{{ ui.not_known("No source states a company-wide headcount.") }}{% endif %}</dd>
     <dt>Employees (at a site)</dt><dd>{% if evaluation.site_counts %}{% for h in evaluation.site_counts %}<div class="criterion">{{ ui.icon({"verified": "circle-check", "estimated": "circle-approx"}.get(h.quality, "circle-dashed"), 16) }}<span>{{ h.count }} ({{ h.quality_label }})</span></div>{% endfor %}{% else %}{{ ui.not_known("No source states a headcount for one site.") }}{% endif %}</dd>
     <dt>Canteen</dt><dd>{{ CANTEEN_LABELS.get(company.canteen_status.value) or ui.not_known("No source says whether there is a canteen.") }}</dd>
     <dt>Source</dt><dd>{% if company.source_url %}{{ ui.source_link(company.source_url, source_name(company.source_url)) }}{% else %}{{ ui.not_known("The company was entered without a source.", "None recorded") }}{% endif %}</dd>

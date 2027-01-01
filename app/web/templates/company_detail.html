@@ -42,7 +42,7 @@
         <dt>Website</dt><dd>{% if company.website %}{{ ui.source_link(company.website) }}{% else %}{{ ui.not_known("No source names a website.") }}{% endif %}</dd>
         <dt>Industry</dt><dd>{{ industry or ui.not_known("No source gives evidence of an industry.") }}</dd>
         <dt>Address</dt><dd>{% if company.street or company.postal_code or town %}{{ [company.street, [company.postal_code, town]|select|join(" "), company.country]|select|join(", ") }}{% else %}{{ ui.not_known("No source gives an address.") }}{% if company.country %} <span class="muted">({{ company.country }})</span>{% endif %}{% endif %}</dd>
-        <dt>Employees, company-wide</dt><dd>{% if company.company_wide_employee_count is not none %}{{ "{:,}".format(company.company_wide_employee_count) }}{% else %}{{ ui.not_known("No source states a company-wide headcount.") }}{% endif %}</dd>
+        <dt>Employees, company-wide</dt><dd>{% if company.company_wide_employee_count is not none %}{{ (company.company_wide_employee_count)|number }}{% else %}{{ ui.not_known("No source states a company-wide headcount.") }}{% endif %}</dd>
         <dt>Employees at a site</dt><dd>{% if evaluation.site_counts %}{{ ui.site_headcounts(evaluation.as_dict().site_headcounts) }}{% else %}{{ ui.not_known("No source states a headcount for one site.") }}{% endif %}</dd>
         <dt>Canteen</dt><dd>{{ canteen(company.canteen_status) }}</dd>
         <dt>Identity</dt><dd>{{ ui.status_badge(company.verification_status.value, verification_labels.get(company.verification_status.value, "")) }}</dd>
@@ -80,7 +80,7 @@
           <td role="cell" class="cell-wide"><strong>{{ loc.label if loc.label and loc.label != "Unknown" else (loc.street or "Site") }}</strong>{% if loc.is_headquarters %} <span class="badge badge-neutral">Headquarters</span>{% endif %}
             <span class="cell-sub">{{ [loc.street if loc.street != loc.label else None, place]|select|join(", ") or ("Address not known" if not loc.street else "Town not known") }}</span></td>
           <td role="cell" class="cell-wide" data-label="Address evidence">{% if loc.location_confidence %}{{ ui.status_badge(LOCATION_STATES.get(loc.location_confidence, "unknown")) }}<span class="cell-sub">{{ location_labels.get(loc.location_confidence, loc.location_confidence|plain) }}</span>{% else %}{{ ui.not_known("This site was entered without a check of its address.", "Not checked") }}{% endif %}</td>
-          <td role="cell" class="num" data-label="Employees here">{% if loc.location_employee_count is not none %}{{ "{:,}".format(loc.location_employee_count) }}{% for h in evaluation.site_counts if h.location_id == loc.id and h.count == loc.location_employee_count %}<span class="cell-sub">{{ h.quality_label }}</span>{% endfor %}{% else %}{{ ui.not_known("No source states a headcount for this site.") }}{% endif %}</td>
+          <td role="cell" class="num" data-label="Employees here">{% if loc.location_employee_count is not none %}{{ (loc.location_employee_count)|number }}{% for h in evaluation.site_counts if h.location_id == loc.id and h.count == loc.location_employee_count %}<span class="cell-sub">{{ h.quality_label }}</span>{% endfor %}{% else %}{{ ui.not_known("No source states a headcount for this site.") }}{% endif %}</td>
           <td role="cell" data-label="Canteen">{{ canteen(loc.canteen_status) }}</td>
         </tr>
       {% endfor %}

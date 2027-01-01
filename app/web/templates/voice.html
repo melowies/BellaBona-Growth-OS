@@ -90,7 +90,8 @@
     </div>{% endif %}
     <div class="voice-after" x-show="crm" x-cloak role="status">
       <template x-if="crm && !crm.error && !crm.status && result && result.result === 'unqualified'"><p>Not a fit, so not qualified: the call is noted in the CRM. The sales status and planned steps stay as they were.</p></template>
-      <template x-if="crm && !crm.error && !crm.status && !(result && result.result === 'unqualified')"><p>No consent: the sales status and planned steps stay as they were.</p></template>
+      <template x-if="crm && !crm.error && crm.kept"><p>The booked appointment stays as it was. This call is noted in the CRM.</p></template>
+      <template x-if="crm && !crm.error && !crm.status && !crm.kept && !(result && result.result === 'unqualified')"><p>No consent: the sales status and planned steps stay as they were.</p></template>
       <template x-if="crm && !crm.error && crm.status"><div><h3>{{ ui.icon("circle-check", 16) }} Written to the CRM, as simulated</h3>
         <dl class="kv"><dt>Status</dt><dd x-text="tr(statuses[crm.status])"></dd><dt>Next step</dt><dd x-text="tr(crm.next_step)"></dd><dt>Due, German time</dt><dd x-text="due()"></dd><dt>Summary</dt><dd class="crm-text" x-text="summary || tr('Being written.')"></dd></dl>
         <audio controls preload="none" x-show="recording" :src="recording ? '/api/v1/voice/calls/' + call + '/recording.wav' : null" aria-label="Recording of this call"></audio>

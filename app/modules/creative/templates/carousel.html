@@ -1,30 +1,32 @@
 {% import "_art.html" as a %}{% from "_brand.html" import head, fit, icon with context %}
 <!doctype html><html lang="{{ config.language }}" class="theme-{{ theme }}"><head>{{ head(width, height) }}
+{# Five cards that tell the angle: hook, moment, turn, what the offer is, call to action. #}
 <style>
 .sheet { break-after: page; } .sheet:last-of-type { break-after: auto; }
-.sheet:nth-of-type(2), .sheet:nth-of-type(4) { background: var(--foot); color: var(--burgundy); }
-.sheet:nth-of-type(3) { background: var(--raspberry); color: var(--ivory); }
+.moment, .offer { background: var(--foot); color: var(--burgundy); }
+.turn { background: var(--raspberry); color: var(--ivory); }
 .top { position: absolute; left: 72px; right: 72px; top: 64px; display: flex; justify-content: space-between; align-items: center; }
 .fiction { font-size: 26px; }
 h1 { position: absolute; left: 72px; top: 160px; width: 936px; height: 330px; font-size: 112px; line-height: 1; }
 .scene { position: absolute; left: 72px; bottom: 44px; width: 600px; height: 500px; }
 .swipe { position: absolute; right: 72px; bottom: 72px; width: 132px; height: 132px; border-radius: 50%; background: var(--raspberry); display: grid; place-items: center; }
-.mark { position: absolute; right: 72px; top: 210px; width: 240px; height: 240px; border-radius: 50%; background: var(--ivory); color: var(--raspberry); display: grid; place-items: center; } .mark .icon { width: 150px; height: 150px; }
-.number { position: absolute; left: 72px; top: 190px; font-size: 300px; line-height: .8; color: var(--raspberry); font-style: italic; }
-.sheet:nth-of-type(3) .number { color: var(--pink); }
-.sheet:nth-of-type(2) .mark, .sheet:nth-of-type(4) .mark { background: var(--burgundy); color: var(--ivory); }
-h2 { position: absolute; left: 72px; top: 500px; width: 936px; height: 220px; font-size: 104px; line-height: 1.04; }
-.text { position: absolute; left: 72px; top: 750px; width: 860px; height: 170px; font-size: 48px; line-height: 1.32; }
-.steps { position: absolute; left: 72px; bottom: 72px; display: flex; gap: 14px; } .steps i { width: 56px; height: 10px; border-radius: 9px; background: currentColor; opacity: .25; } .steps i.on { opacity: 1; }
-.last h2 { top: 200px; height: 330px; font-size: 112px; } .last .cta { position: absolute; left: 72px; bottom: 90px; height: 120px; padding: 0 64px; font-size: 46px; }
-.last .scene { left: auto; right: 50px; bottom: 60px; width: 470px; height: 390px; }
+.turn .swipe { background: var(--burgundy); }
+h2 { position: absolute; left: 72px; top: 180px; width: 936px; height: 450px; font-size: 100px; line-height: 1.08; }
+.moment .scene, .turn .scene { left: 240px; bottom: 40px; width: 500px; height: 380px; }
+.turn .stage { fill: var(--pink); }
+.list { position: absolute; left: 72px; right: 72px; top: 220px; display: flex; flex-direction: column; gap: 80px; }
+.fact { display: flex; gap: 40px; align-items: center; }
+.fact > span { flex: none; width: 160px; height: 160px; border-radius: 50%; background: var(--burgundy); color: var(--ivory); display: grid; place-items: center; } .fact .icon { width: 100px; height: 100px; }
+.fact h3 { width: 736px; height: 84px; font: 500 68px/1.2 "Newsreader", Georgia, serif; white-space: nowrap; }
+.fact p { width: 736px; height: 112px; font-size: 40px; line-height: 1.35; }
+.last h2 { top: 200px; height: 360px; font-size: 104px; } .last .cta { position: absolute; left: 72px; bottom: 90px; height: 120px; padding: 0 56px; font-size: 44px; }
+.last .scene { left: auto; right: 40px; bottom: 60px; width: 440px; height: 370px; }
 </style></head><body>
-<section class="sheet"><div class="top"><span class="brand" data-brand>Bella&amp;Bona</span>{% if fictional %}<span class="fiction">{{ config.fiction_label }}</span>{% endif %}</div>
-  <h1 class="serif" data-fit="headline">{{ copy.headline }}</h1><div class="scene">{{ a.art(art) }}</div>
-  <div class="swipe"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div></section>
-{% for fact in copy.facts %}<section class="sheet"><div class="top"><span class="brand" data-brand>Bella&amp;Bona</span></div>
-  <span class="serif number">{{ loop.index }}</span><span class="mark">{{ icon(fact.key) }}</span><h2 class="serif" data-fit="fact title {{ loop.index }}">{{ fact.title }}</h2><p class="text" data-fit="fact text {{ loop.index }}">{{ fact.text }}</p>
-  {% set on = loop.index %}<div class="steps">{% for n in range(1, 4) %}<i{% if n == on %} class="on"{% endif %}></i>{% endfor %}</div></section>
-{% endfor %}<section class="sheet last"><div class="top"><span class="brand" data-brand>Bella&amp;Bona</span></div>
-  <h2 class="serif" data-fit="subline">{{ copy.subline }}</h2><div class="scene">{{ a.art(art) }}</div><span class="cta on-sheet">{{ config.cta }}</span></section>
+{% macro top(fiction) %}<div class="top"><span class="brand" data-brand>Bella&amp;Bona</span>{% if fiction %}<span class="fiction">{{ config.fiction_label }}</span>{% endif %}</div>{% endmacro %}
+{% macro arrow() %}<div class="swipe"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>{% endmacro %}
+<section class="sheet">{{ top(fictional) }}<h1 class="serif" data-fit="headline">{{ copy.headline }}</h1><div class="scene">{{ a.art(art) }}</div>{{ arrow() }}</section>
+<section class="sheet moment">{{ top(fictional) }}<h2 class="serif" data-fit="story 1">{{ story[0] }}</h2><div class="scene">{{ a.art(art) }}</div>{{ arrow() }}</section>
+<section class="sheet turn">{{ top(false) }}<h2 class="serif" data-fit="story 2">{{ story[1] }}</h2><div class="scene">{{ a.art(art) }}</div>{{ arrow() }}</section>
+<section class="sheet offer">{{ top(false) }}<div class="list">{% for fact in copy.facts %}<div class="fact"><span>{{ icon(fact.key) }}</span><div><h3 data-fit="fact title {{ loop.index }}">{{ fact.title }}</h3><p data-fit="fact text {{ loop.index }}">{{ fact.text }}</p></div></div>{% endfor %}</div></section>
+<section class="sheet last">{{ top(false) }}<h2 class="serif" data-fit="subline">{{ copy.subline }}</h2><div class="scene">{{ a.art(art) }}</div><span class="cta on-sheet">{{ config.cta }}</span></section>
 {{ fit() }}</body></html>

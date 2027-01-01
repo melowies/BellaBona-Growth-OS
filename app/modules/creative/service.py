@@ -70,9 +70,14 @@ def plan_batch(count: int, config: CreativeConfig, personas: Sequence[str], star
             turn, angle = divmod(number, len(angles))
             angle = angles[angle]
         step = number + turn
-        # Shifted once per round of hooks, so that no hook is tied to one format when their numbers are equal.
-        format_ = formats[(step + step // len(hooks)) % len(formats)]
-        choices.append(Choice(personas[step % len(personas)], angle, hooks[step % len(hooks)], format_))
+        # An angle which comes round again is told in another format. Shifted once per round of formats, so that no hook
+        # is tied to one format when their numbers are equal.
+        position = angles.index(angle)
+        format_ = formats[(position + position // len(formats) - turn) % len(formats)]
+        # The personas the angle is written for, in turn. An angle without a match takes them all in turn.
+        fitting = [key for key in config.angle(angle).personas if key in personas]
+        persona = fitting[turn % len(fitting)] if fitting else personas[step % len(personas)]
+        choices.append(Choice(persona, angle, hooks[step % len(hooks)], format_))
     return choices
 
 
@@ -145,11 +150,13 @@ class CreativeService:
         self._wake()
         return assets
 
-    def create_batch(self, session: Session, campaign: Campaign, count: int, language: str, use_winners: bool = False) -> str:
+    def create_batch(self, session: Session, campaign: Campaign, count: int, language: str, use_winners: bool = False,
+                     start: int | None = None) -> str:
+        """`start`: position in the rotation of combinations. By default the batch continues after the earlier creatives."""
         with self._lock:
-            return self._create_batch(session, campaign, count, language, use_winners)
+            return self._create_batch(session, campaign, count, language, use_winners, start)
 
-    def _create_batch(self, session: Session, campaign: Campaign, count: int, language: str, use_winners: bool) -> str:
+    def _create_batch(self, session: Session, campaign: Campaign, count: int, language: str, use_winners: bool, start: int | None) -> str:
         if not 1 <= count <= MAX_BATCH:
             raise InvalidRequestError(f"A batch has 1 to {MAX_BATCH} creatives")
         if self.open_work(session):
@@ -163,7 +170,7 @@ class CreativeService:
         known = {a.key for a in config.angles}
         personas = config_for_settings(self._settings).personas.keys()
         key = f"{utc_now():%Y%m%d-%H%M%S-%f}"
-        self.create(session, campaign, plan_batch(count, config, list(personas), before, [w for w in winners if w in known]), language, key)
+        self.create(session, campaign, plan_batch(count, config, list(personas), before if start is None else start, [w for w in winners if w in known]), language, key)
         return key
 
     def variations(self, session: Session, campaign: Campaign, asset_id: int) -> str:
@@ -313,7 +320,8 @@ class CreativeService:
             checks.append({"name": "Headline", "ok": unique, "detail": "No other creative uses this headline" if unique else "Another creative uses the same headline"})
             problems = [problem for text in (attempt.headline, attempt.subline, attempt.primary_text, attempt.ad_headline,
                         *(f"{fact.title}. {fact.text}" for fact in attempt.facts),
-                        *(line.text for line in angle.chat if format_.template == "chat_story")) for problem in claim_problems(text, config)]
+                        *(line.text for line in angle.chat if format_.template == "chat_story"),
+                        *(angle.story if format_.template in ("carousel", "short_video") else ())) for problem in claim_problems(text, config)]
             checks.append({"name": "Offer facts", "ok": not problems,
                            "detail": "; ".join(problems) if problems else "Every statement passed the offer claim rules"})
             passed = all(c["ok"] for c in checks)

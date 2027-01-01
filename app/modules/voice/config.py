@@ -23,9 +23,9 @@ OBJECTIONS = ("canteen", "price")
 INTENTS = ("refusal", "callback", "repeat", "identity", *OBJECTIONS)
 WORDS = ("agree", "yes", "no", "tasting", "demo", "question", "availability", "no_recording", "no_contact", "price_range",
          "lunch", "ack_own", "ack_order", "ack_out", "ack_provider", "dont_know", "no_company", "more", "fewer",
-         "voicemail", "hold", "back", "told", "sceptic", "hesitant", "decline", "wrong_contact", "referral", "approval", "send_info", "morning", "afternoon", "any_time")
+         "voicemail", "hold", "back", "told", "sceptic", "hesitant", "decline", "wrong_contact", "referral", "approval", "send_info", "existing", "soft_no", "no_appointment", "morning", "afternoon", "any_time")
 PHRASES = ("start", "ack", "ack_own", "ack_order", "ack_out", "noted", "noted_yes", "noted_price", "thanks_people", "which_time", "which_day", "bad_time", "unclear", "no_answer_known", "slots", "not_recorded",
-           "ack_provider", "no_answer_again", "which_slot", "hold", "back", "sorry", "sceptic", "hesitant", "offer_help", "wrong_contact", "send_info", "sceptic_again", "approval", "noted_contact", "noted_canteen_no", "consent_easy")
+           "ack_provider", "no_answer_again", "which_slot", "hold", "back", "sorry", "sceptic", "hesitant", "offer_help", "wrong_contact", "send_info", "sceptic_again", "approval", "noted_contact", "noted_canteen_no", "consent_easy", "existing")
 FIELDS = frozenset({"dishes", "price_min", "price_max", "slot_1", "slot_2", "appointment", "day", "time", "first_hour", "last_hour", "people", "minimum"})
 
 

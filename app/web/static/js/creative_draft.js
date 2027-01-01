@@ -19,7 +19,8 @@
     for (;;) {
       ctx.font = font(weight, size, serif);
       lines = [""];
-      text.split(/\s+/).forEach(function (word) {
+      // An amount and its currency stay on one line.
+      text.replace(/ €/g, "\u00a0€").split(/[ \n]+/).forEach(function (word) {
         var line = lines[lines.length - 1], longer = line ? line + " " + word : word;
         if (ctx.measureText(longer).width <= width || !line) lines[lines.length - 1] = longer;
         else lines.push(word);
@@ -50,7 +51,8 @@
     var wide = w > h, tall = h > w, u = Math.min(w, h) / 100, pad = 6.5 * u, on = COLOURS[theme.on];
     var t = moment === undefined ? 1 : moment;
     var show = function (from) { return Math.max(0, Math.min(1, (t - from) / 0.15)); };
-    var fact = data.facts[card === undefined ? 0 : card], footH = (h > w ? 28 : 24) * u, textW = wide ? w * 0.52 : w - 2 * pad;
+    var said = data.facts.filter(function (f) { return data.headline.indexOf(f.title) < 0; })[0] || data.facts[0];
+    var fact = card ? data.facts[card] : said, footH = (h > w ? 28 : 24) * u, textW = wide ? w * 0.52 : w - 2 * pad;
     ctx.globalAlpha = 1;
     ctx.fillStyle = COLOURS[theme.sheet]; ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = on; ctx.textBaseline = "top"; ctx.font = font(600, 5.4 * u, true); ctx.fillText("Bella&Bona", pad, pad);
@@ -59,12 +61,13 @@
     }
     var first = card === undefined || card === 0;
     var bottom = h - footH;
-    ctx.globalAlpha = show(0.02);
+    // The hook is there in the first frame of a video: a feed shows that frame before it plays.
+    ctx.globalAlpha = 1;
     if (first) write(ctx, data.headline, pad, 17 * u, textW, (tall || wide ? 25 : 21) * u, 9.6 * u, 500, true, on, 1.05);
-    else write(ctx, fact.title, pad, 17 * u, textW, 20 * u, 8.4 * u, 500, true, on, 1.05);
+    else write(ctx, data.story[card - 1], pad, 17 * u, textW, 36 * u, 7.6 * u, 500, true, on, 1.12);
     ctx.globalAlpha = show(0.2);
-    write(ctx, first ? data.subline : fact.text, pad, (tall || wide ? 45 : 40) * u, textW, 10 * u, 3.7 * u, 400, false, on, 1.32);
-    ctx.globalAlpha = show(0.35);
+    write(ctx, first ? data.subline : "", pad, (tall || wide ? 45 : 40) * u, textW, 10 * u, 3.7 * u, 400, false, on, 1.32);
+    ctx.globalAlpha = 1; // the picture is in the first frame too, and grows a little
     var top = (wide ? 14 : tall ? 57 : 51) * u, boxH = bottom - top - 1.5 * u, boxW = wide ? w * 0.4 : w - 2 * pad;
     var scale = Math.min(boxW / 800, boxH / 640) * (0.94 + 0.06 * show(0.35));
     var left = wide ? w - pad - 800 * scale : (w - 800 * scale) / 2;
@@ -74,7 +77,7 @@
     ctx.font = font(500, 3.2 * u);
     var ctaW = ctx.measureText(data.cta).width + 8.8 * u, ctaH = 8.4 * u, ctaX = w - pad - ctaW, ctaY = bottom + (footH - ctaH) / 2;
     ctx.globalAlpha = show(0.55);
-    var foot = first ? fact : { title: "", text: "" };
+    var foot = fact;
     write(ctx, foot.title, pad, bottom + footH * 0.2, ctaX - pad - 3 * u, 6.5 * u, 5 * u, 500, true, COLOURS.raspberry, 1.2);
     write(ctx, foot.text, pad, bottom + footH * 0.2 + 7.4 * u, ctaX - pad - 3 * u, footH * 0.8 - 8.4 * u, 2.9 * u, 400, false, COLOURS.burgundy, 1.35);
     ctx.globalAlpha = show(0.7);

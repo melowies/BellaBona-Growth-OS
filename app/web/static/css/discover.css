@@ -255,6 +255,9 @@
 .live-found li { border-top: 1px solid var(--border); padding-top: 6px; overflow-wrap: anywhere; }
 .d-live { padding: 22px 26px; margin-bottom: 24px; display: grid; gap: 12px; justify-items: start; }
 
+.d-live form.crm-search { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; max-width: 100%; }
+.d-live form .field { display: grid; gap: 4px; flex: 1 1 220px; max-width: 340px; }
+.d-live form > label.small { flex: 1 1 100%; display: flex; gap: 8px; align-items: flex-start; }
 .live-saved { font-weight: 600; padding: 8px 12px; border: 1px solid currentColor; border-radius: 8px; }
 .d-live .live-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 .d-live ol.live-found { list-style: decimal; padding-left: 28px; }

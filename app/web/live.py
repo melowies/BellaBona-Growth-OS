@@ -25,7 +25,6 @@ from app.core.errors import NotFoundError
 from app import i18n
 from app.demo import voices
 from app.discovery import quick
-from app.discovery.geo import distance_from_center
 from app.discovery.config import load_discovery_config
 from app.discovery.providers import wikidata_quick
 from app.discovery.providers.overpass import parse_elements, parse_photon
@@ -78,7 +77,7 @@ def creative_draft(body: DraftRequest, settings: AppSettings, app_config: Config
     facts = [config.fact(key) for key in angle.facts]
     return {
         "headline": headline, "subline": subline, "own_headline": bool(body.headline), "own_subline": bool(body.subline),
-        "facts": [{"title": f.title, "text": f.text} for f in facts], "cta": config.cta,
+        "facts": [{"title": f.title, "text": f.text} for f in facts], "story": angle.story, "cta": config.cta,
         "fiction": config.fiction_label if angle.fictional else "", "theme": angle.theme,
         "art": str(_art_templates().get_template("_art.html").module.art(angle.art)),
         "made_at": datetime.now(UTC).isoformat(timespec="seconds"),
@@ -122,6 +121,9 @@ class SearchRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     city: str = Field(min_length=2, max_length=60)
     stage: Literal["near", "wide"] = "near"
+    cross_border: bool = False
+    # The browser was just told by the map service that it is busy: the server does not ask the same service again.
+    map_busy: bool = False
 
 
 def _ask_service(method: str, url: str, settings: Settings, *, timeout: float = OVERPASS_SECONDS, **kwargs: Any) -> dict[str, Any]:
@@ -195,14 +197,22 @@ def _further_sources(settings: Settings) -> list[tuple[str, str]]:
     return [(name, function) for name, function, switch in FALLBACKS if settings.app_env != "demo" or os.environ.get(switch) == "1"]
 
 
-def ask_now(place: quick.Place, stage: str, settings: Settings) -> dict[str, Any]:
+def ranked(candidates: list[RawCandidate], place: quick.Place, radius: float, settings: Settings, cross_border: bool) -> dict[str, Any]:
+    """The list of one answer, with what was left out and whether the source was cut off."""
+    kept, abroad = quick.border_check(candidates, place, _places(settings), radius, cross_border=cross_border)
+    companies, excluded = quick.rank(kept, place, load_discovery_config(settings), radius_km=radius)
+    return {"companies": companies, "excluded": excluded, "abroad": abroad}
+
+
+def ask_now(place: quick.Place, stage: str, settings: Settings, *, cross_border: bool = False, map_busy: bool = False) -> dict[str, Any]:
     """One live answer, ranked. Raises ValueError when no service answers."""
     global _overpass_rests_until
-    provider, candidates, further = "OpenStreetMap Overpass", None, _further_sources(settings)
+    provider, candidates, capped, further = "OpenStreetMap Overpass", None, False, _further_sources(settings)
     # A service that just failed is not waited for again by every visitor, as long as there is another source.
-    if not further or time.monotonic() >= _overpass_rests_until:
+    if not further or (not map_busy and time.monotonic() >= _overpass_rests_until):
         try:
-            candidates = parse_elements(_overpass(quick.query(place, stage), settings, OVERPASS_SECONDS_WITH_SECOND if further else OVERPASS_SECONDS))
+            elements = _overpass(quick.query(place, stage), settings, OVERPASS_SECONDS_WITH_SECOND if further else OVERPASS_SECONDS)
+            candidates, capped = parse_elements(elements), len(elements) >= quick.STAGES[stage][1]
         except ValueError:
             if not further:
                 raise
@@ -216,9 +226,10 @@ def ask_now(place: quick.Place, stage: str, settings: Settings) -> dict[str, Any
             logger.warning("Live search failed at %s: %s", name, exc)
     if candidates is None:
         raise ValueError("no source answered")
-    companies, excluded = quick.rank(candidates, place, load_discovery_config(settings))
-    return {"provider": provider, "fetched_at": datetime.now(UTC).isoformat(timespec="seconds"), "radius_km": quick.STAGES["wide" if provider == "Wikidata" else stage][0],
-            "companies": companies, "excluded": excluded}
+    radius = quick.STAGES["wide" if provider == "Wikidata" else stage][0]
+    # Wikidata states no position for a company, only that its headquarters is a place inside the circle.
+    return {"provider": provider, "fetched_at": datetime.now(UTC).isoformat(timespec="seconds"), "radius_km": radius,
+            "capped": capped, **ranked(candidates, place, radius, settings, cross_border)}
 
 
 def _places(settings: Settings) -> Path:
@@ -238,12 +249,17 @@ def _shown(result: dict[str, Any], app_config: AppConfig) -> dict[str, Any]:
     german = i18n.language() == "de"
     industries = {x.key: x.label_de if german else x.label_en for x in app_config.industries.industries}
     words = {"legal_form": i18n._("Legal form in the name"), "website": i18n._("Website listed"), "works": i18n._("Production site on the map"),
-             "branch": i18n._("Local agency or one of several branches")}
+             "branch": i18n._("Local agency or one of several branches"), "small_office": i18n._("Usually a small office"),
+             "border:abroad": i18n._("Across the border"), "border:unsure": i18n._("Country not stated, may be across the border")}
 
     def reason(code: str) -> str:
         if code.startswith("industry:"):
             key = code.split(":", 1)[1]
             return industries.get(key) or key.replace("_", " ")
+        if code.startswith("staff:"):
+            return i18n._("{n} employees in the whole company (Wikidata)").format(n=code.split(":", 1)[1])
+        if code.startswith("sites:"):
+            return i18n._("{n} addresses listed").format(n=code.split(":", 1)[1])
         return words.get(code, code)
 
     return result | {"companies": [c | {"reasons": [reason(r) for r in c["reasons"]]} for c in result["companies"]]}
@@ -263,7 +279,7 @@ def discovery_live(body: SearchRequest, settings: AppSettings, app_config: Confi
     now = time.monotonic()
     for key in [k for k, (at, _result) in _found.items() if now - at >= CACHE_SECONDS]:
         del _found[key]
-    word = f"{quick.fold(place.name)}|{place.latitude}"
+    word = f"{quick.fold(place.name)}|{place.latitude}|{body.cross_border}"
     if held := _found.get((word, body.stage)):
         return head | _shown(held[1], app_config) | {"mode": "live", "cached": True}
     # One request at a time, and nobody waits in line: waiting visitors would block the small server.
@@ -276,7 +292,7 @@ def discovery_live(body: SearchRequest, settings: AppSettings, app_config: Confi
             return JSONResponse({"detail": BUSY}, status_code=429)
         _last_request = time.monotonic()
         try:
-            result = ask_now(place, body.stage, settings)
+            result = ask_now(place, body.stage, settings, cross_border=body.cross_border, map_busy=body.map_busy)
         except ValueError:
             copy = saved_copy(place, settings) if body.stage == "near" else None
             if copy is None:
@@ -307,11 +323,13 @@ class BrowserPlace(BaseModel):
     housenumber: str = Field(default="", max_length=12)
     postcode: str = Field(default="", max_length=10)
     website: str = Field(default="", max_length=200)
+    country: str = Field(default="", max_length=2, pattern=r"^[A-Za-z]*$")
 
 
 class BrowserResults(SearchRequest):
     source: Literal["overpass", "photon"]
-    places: list[BrowserPlace] = Field(max_length=300)
+    places: list[BrowserPlace] = Field(max_length=800)
+    capped: bool = False
 
 
 def _browser_only(settings: Settings) -> None:
@@ -327,7 +345,7 @@ def discovery_live_plan(body: SearchRequest, settings: AppSettings) -> Any:
     if place is None:
         return JSONResponse({"detail": "No city or town of this name in Germany, Austria or Switzerland.", "suggestions": suggestions}, status_code=404)
     radius = quick.STAGES[body.stage][0]
-    return {"city": place.name, "overpass": {"url": DEMO_ENDPOINT, "query": quick.query(place, body.stage)},
+    return {"city": place.name, "overpass": {"url": DEMO_ENDPOINT, "query": quick.query(place, body.stage), "limit": quick.STAGES[body.stage][1]},
             "photon": {"url": PHOTON_URL, "queries": [[["lat", f"{place.latitude:.5f}"], ["lon", f"{place.longitude:.5f}"], ["radius", f"{radius:g}"],
                                                        ["limit", "50"], *[["osm_tag", tag] for tag in tags]] for tags in PHOTON_QUERIES[body.stage]]}}
 
@@ -342,17 +360,13 @@ def discovery_live_rank(body: BrowserResults, settings: AppSettings, app_config:
     radius = quick.STAGES[body.stage][0]
     elements = []
     for entry in body.places:
-        km = distance_from_center(entry.lat, entry.lon, place.latitude, place.longitude)
-        if km is not None and km > radius * 1.3:
-            continue
-        tags = {"name": entry.name, entry.key: entry.value or "yes", "addr:street": entry.street, "addr:housenumber": entry.housenumber,
+        tags = {"addr:country": entry.country.upper(), "name": entry.name, entry.key: entry.value or "yes", "addr:street": entry.street, "addr:housenumber": entry.housenumber,
                 "addr:postcode": entry.postcode, "website": entry.website}
         elements.append({"type": entry.type, "id": entry.id, "lat": entry.lat, "lon": entry.lon, "center": {"lat": entry.lat, "lon": entry.lon},
                          "tags": {k: v for k, v in tags.items() if v}})
-    companies, excluded = quick.rank(parse_elements(elements), place, load_discovery_config(settings))
     service = "Overpass (Private.coffee)" if body.source == "overpass" else "Photon (komoot)"
     result = {"provider": f"OpenStreetMap {service}, {i18n._('asked by your browser')}", "fetched_at": datetime.now(UTC).isoformat(timespec="seconds"),
-              "radius_km": radius, "companies": companies, "excluded": excluded}
+              "radius_km": radius, "capped": body.capped, **ranked(parse_elements(elements), place, radius, settings, body.cross_border)}
     return {"city": place.name, "country": place.country, "stage": body.stage} | _shown(result, app_config) | {"mode": "live", "cached": False}
 
 

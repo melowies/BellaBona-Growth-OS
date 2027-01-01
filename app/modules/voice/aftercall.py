@@ -7,18 +7,20 @@ import logging
 import re
 import wave
 from collections.abc import Iterable, Mapping, Sequence
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.ai.base import AIProvider, StructuredRequest
 from app.ai.errors import AIError
-from app.db.models import CrmActivity, CrmStatus
+from app.db.base import utc_now
+from app.db.models import CrmActivity, CrmStatus, FollowUpTask
 from app.modules.companies.service import get_company
-from app.modules.crm.service import record_status
+from app.modules.crm.service import OPEN_TASKS, record_status
 
 log = logging.getLogger(__name__)
 RATE = 22_050  # what both voices speak in
@@ -36,9 +38,11 @@ NEXT_STEP = {"unclear": "Call again: the agent did not understand the prospect",
 _OBJECTIONS = {"canteen": "They already have a canteen.", "price": "They find the price too high."}
 _KINDS = {"tasting": "tasting", "demo": "online demo"}
 MAILBOX_ACTIVITY = "voice_call_mailbox"  # nobody was reached: noted, without a status or a task
+KEPT_ACTIVITY = "voice_call_appointment_kept"  # a call after a booking that books nothing: the appointment stays
 # Why a follow-up was agreed, and what to do next.
 _FOLLOW_UP = {
     "wrong_contact": ("The person said somebody else is responsible for lunch.", "Find out who is responsible for lunch and contact them"),
+    "existing": ("They say an appointment already exists.", "Check the existing appointment before booking anything"),
     "send_info": ("They asked for information in writing.", "Prepare the information by email as a draft for approval"),
 }
 
@@ -123,10 +127,38 @@ def write_crm(session: Session, call_id: int, company_id: int, result: Mapping[s
         session.add(entry)
         session.flush()
         return entry
+    if outcome in ("callback", "unclear", HUNG_UP) and _booked(session, company_id):
+        return _beside_appointment(session, call_id, company_id, result, note)
     return record_status(
         session, company_id, STATUS[outcome], is_simulated=True, note=note,
         next_step=_FOLLOW_UP[str(result.get("reason"))][1] if outcome == "callback" and str(result.get("reason")) in _FOLLOW_UP else NEXT_STEP.get(outcome),
         appointment_type=result.get("appointment_type"), appointment_at=datetime.fromisoformat(at) if at else None, external_id=f"voice:{call_id}").activity
+
+
+def _booked(session: Session, company_id: int) -> bool:
+    latest = session.scalar(
+        select(CrmActivity.crm_status).where(CrmActivity.company_id == company_id, CrmActivity.crm_status.is_not(None), CrmActivity.is_simulated.is_(True))
+        .order_by(CrmActivity.id.desc()).limit(1))
+    return latest == CrmStatus.APPOINTMENT_BOOKED.value
+
+
+def _beside_appointment(session: Session, call_id: int, company_id: int, result: Mapping[str, Any], note: str) -> CrmActivity:
+    """A later call that books nothing never removes the appointment or its task. A request to be contacted gets a task of its own."""
+    company = get_company(session, company_id)
+    entry = CrmActivity(
+        company_id=company.id, campaign_id=company.campaign_id, activity_type=KEPT_ACTIVITY, title="Practice call: appointment kept",
+        description=note, is_simulated=True, external_id=f"voice:{call_id}")
+    session.add(entry)
+    session.flush()
+    if result["result"] == "callback":
+        step = _FOLLOW_UP.get(str(result.get("reason")), ("", "Contact them again about the booked appointment"))[1]
+        waiting = session.scalar(select(FollowUpTask).where(
+            FollowUpTask.company_id == company.id, FollowUpTask.title == step, FollowUpTask.is_simulated.is_(True),
+            FollowUpTask.status.in_(OPEN_TASKS)))
+        if waiting is None:  # the same request twice is one task
+            session.add(FollowUpTask(company_id=company.id, title=step, due_at=utc_now() + timedelta(days=1), is_simulated=True))
+            session.flush()
+    return entry
 
 
 def _level(sound: Any, rate: int = RATE) -> Any:

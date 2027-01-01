@@ -41,14 +41,16 @@ def _fonts() -> tuple[tuple[str, int, str, str], ...]:
 
 @lru_cache(maxsize=1)
 def _environment() -> Environment:
-    return Environment(loader=FileSystemLoader(TEMPLATES), autoescape=True, undefined=StrictUndefined)
+    # An amount and its currency never part at a line break.
+    return Environment(loader=FileSystemLoader(TEMPLATES), autoescape=True, undefined=StrictUndefined,
+                       finalize=lambda value: value.replace(" €", "\u00a0€") if isinstance(value, str) else value)
 
 
 def page_html(copy: Copy, angle: Angle, format_: Format, output: Output, config: CreativeConfig, first: str = "text") -> str:
-    number = re.match(r"^((?:Über |Over )?)(€?\d+(?:[.,]\d+)?)(?![\d:])[\s.,]*(.+)$", copy.headline)
+    number = re.match(r"^((?:Über |Over |Rund |Around )?)(€?\d+(?:[.,]\d+)?)(?![\d:])[\s.,]*(.+)$", copy.headline)
     split = re.match(r"^(.+?[.?!])\s+(.+)$", copy.headline)
     return _environment().get_template(f"{format_.template}.html").render(
-        copy=copy, art=angle.art, theme=angle.theme, first=first, fictional=angle.fictional, chat=angle.chat, number=number.groups() if number else None,
+        copy=copy, art=angle.art, theme=angle.theme, first=first, fictional=angle.fictional, chat=angle.chat, story=angle.story, number=number.groups() if number else None,
         split=split.groups() if split else None, config=config, fonts=_fonts(),
         width=output.width, height=output.height, seconds=config.video_seconds,
     )

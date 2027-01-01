@@ -9,13 +9,13 @@
 h1 { position: absolute; left: {{ 6.5 * u }}px; top: {{ (55 if flip else 16) * u }}px; width: {{ 87 * u }}px; height: {{ ((25 if flip else 35) if tall else 27) * u }}px; font-size: {{ ((10.4 if flip else 11.6) if tall else 9.6) * u }}px; line-height: 1; }
 .sub { position: absolute; left: {{ 6.5 * u }}px; top: {{ ((82.5 if flip else 53) if tall else 44.5) * u }}px; width: {{ (87 if tall else 44) * u }}px; height: {{ (10 if tall else 16) * u }}px; font-size: {{ 3.7 * u }}px; line-height: 1.32; }
 .scene { position: absolute; {% if tall %}left: {{ (18 if flip else 21) * u }}px; width: {{ (64 if flip else 58) * u }}px; top: {{ (14 if flip else 63) * u }}px; height: {{ (38 if flip else 34) * u }}px;{% else %}right: {{ 4 * u }}px; width: {{ 43 * u }}px; top: {{ 42 * u }}px; height: {{ 35 * u }}px;{% endif %} }
-.foot { position: absolute; left: 0; right: 0; bottom: 0; height: {{ (28 if tall else 23) * u }}px; padding: 0 {{ 6.5 * u }}px; background: var(--foot); color: var(--burgundy); display: grid; grid-template-columns: 1fr auto; align-items: center; gap: {{ 4 * u }}px; }
-.fact-title { height: {{ 6.5 * u }}px; width: {{ 54 * u }}px; font-size: {{ 5 * u }}px; line-height: 1.2; color: var(--raspberry); }
-.fact-text { height: {{ 8.6 * u }}px; width: {{ 54 * u }}px; margin-top: {{ 0.8 * u }}px; font-size: {{ 2.9 * u }}px; line-height: 1.35; }
+.foot { position: absolute; left: 0; right: 0; bottom: 0; height: {{ (28 if tall else 23) * u }}px; padding: 0 {{ 6.5 * u }}px; background: var(--foot); color: var(--burgundy); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: {{ 4 * u }}px; }
+.fact-title { height: {{ 6.5 * u }}px; width: 100%; font-size: {{ 5 * u }}px; line-height: 1.2; color: var(--raspberry); }
+.fact-text { height: {{ 8.6 * u }}px; width: 100%; margin-top: {{ 0.8 * u }}px; font-size: {{ 2.9 * u }}px; line-height: 1.35; }
 .cta { height: {{ 8.4 * u }}px; padding: 0 {{ 4.4 * u }}px; font-size: {{ 3.2 * u }}px; }
 {% if poster %}
 /* The number is the picture. */
-.big { position: absolute; left: {{ 6.5 * u }}px; top: {{ (15 if tall else 13) * u }}px; width: {{ 87 * u }}px; height: {{ (44 if tall else 30) * u }}px; display: flex; align-items: flex-end; font-style: italic; color: var(--mark); white-space: nowrap; line-height: .8; padding-bottom: .2em; font-size: {{ (42 if tall else 28) * u }}px; }
+.big { position: absolute; left: {{ 6.5 * u }}px; top: {{ (15 if tall else 13) * u }}px; width: {{ (52 if tall else 87) * u }}px; height: {{ (44 if tall else 30) * u }}px; display: flex; align-items: flex-end; font-style: italic; color: var(--mark); white-space: nowrap; line-height: .8; padding-bottom: .2em; font-size: {{ (42 if tall else 28) * u }}px; }
 .big small { font-size: .2em; font-style: normal; margin-right: {{ 2 * u }}px; align-self: center; }
 h1 { top: {{ (65 if tall else 46) * u }}px; width: {{ (87 if tall else 58) * u }}px; height: {{ (19 if tall else 17) * u }}px; font-size: {{ (7.6 if tall else 5.8) * u }}px; line-height: 1.08; }
 .sub { top: {{ (86 if tall else 65) * u }}px; width: {{ (87 if tall else 56) * u }}px; height: {{ (9 if tall else 11) * u }}px; }
@@ -43,5 +43,7 @@ h1 { top: {{ (65 if tall else 46) * u }}px; width: {{ (87 if tall else 58) * u }
   {% else %}<h1 class="serif" data-fit="headline">{{ copy.headline }}</h1>
   <p class="sub" data-fit="subline">{{ copy.subline }}</p>{% endif %}
   <div class="scene">{{ a.art(art) }}</div>
-  <div class="foot"><div><p class="serif fact-title" data-fit="fact title">{{ copy.facts[0].title }}</p><p class="fact-text" data-fit="fact text">{{ copy.facts[0].text }}</p></div><span class="cta">{{ config.cta }}</span></div>
+  {# The footer adds a fact the headline does not already say. #}
+  {% set extra = (copy.facts | rejectattr("title", "in", copy.headline) | list or copy.facts) | first %}
+  <div class="foot"><div><p class="serif fact-title" data-fit="fact title">{{ extra.title }}</p><p class="fact-text" data-fit="fact text">{{ extra.text }}</p></div><span class="cta">{{ config.cta }}</span></div>
 </main>{{ fit() }}</body></html>

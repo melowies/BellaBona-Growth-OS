@@ -46,6 +46,7 @@ phrases:
   hesitant: "No problem, it does not have to be decided right away. An appointment can still be changed."
   offer_help: "No problem. At a tasting you try the food, and in the online demo you see how ordering works. Which is more interesting to you?"
   wrong_contact: "Thank you for telling me. May a colleague get in touch to find out who is responsible?"
+  existing: "Thank you for telling me, then I will not book anything new. May a colleague get in touch to check the existing appointment?"
   send_info: "Of course. May a colleague get in touch and send you the information?"
   sceptic_again: "Understood. If it is not for you, just say so."
   approval: "That makes sense, it is rarely one person's decision. An appointment commits you to nothing, and you are welcome to bring the others who decide."
@@ -96,13 +97,13 @@ rules:
   refusal: >-
     (?:\bnot|n't) (?:really |at all )?interested\b|\bno interest\b|(?:\bnot|n't|\bnever) (?:ever )?(?:call|contact|ring) (?:us|me|again|here)\b|stop calling|leave (?:us|me) alone|\bhang(?:ing)? up\b|\bend (?:this|the) (?:call|conversation)|(?:not|n't) need (?:this|that|it)\b|off (?:your|the|that) list|remove (?:us|me|our)|really annoying
   callback: >-
-    \b(?:call|ring|phone) (?:me |us )?(?:back|again|later)\b|\b(?:call|ring|phone|contact) (?:me|us) (?:\w+ ){0,6}(?:next|tomorrow|in an?)\b|(?:\bno|\bnot much|(?:\bnot|n't) have(?: much| any| the)?) time (?:right )?(?:now|today|at the moment)|\bbad time\b|not a good (?:time|moment)|\b(?:i'm|i am) (?:just |very |a bit |quite |rather )?busy\b|get back to me
+    \b(?:call|ring|phone) (?:me |us )?(?:back|again|later)\b|\b(?:call|ring|phone|contact) (?:me|us) (?:\w+ ){0,6}(?:next|tomorrow|in an?)\b|(?:\bno|\bnot much|(?:\bnot|n't) have(?: much| any| the)?) time (?:right )?(?:now|today|at the moment)|\bbad time\b|not a good (?:time|moment)|\b(?:i'm|i am) (?:just |very |a bit |quite |rather )?busy\b|get back to me|get back to you|\b(?:i'm|i am) (?:in|on) (?:a )?(?:meeting|call)\b
   repeat: >-
     \brepeat\b|say (?:that|it) again|once more|\bpardon\b|come again|(?:not|n't) (?:quite )?(?:understand|catch|hear|get) (?:that|you|it)|what did you say
   identity: >-
     \bare you (?:\w+ ){0,3}(?:human|person|robot|machine|computer|bot|real|ai)\b|(?:speaking|talking) (?:to|with) an? (?:\w+ ){0,2}(?:human|person|robot|machine|computer|bot|ai)\b
   price: >-
-    expensive|\bpric(?:e|es|ey|y|ing)\b|\bcosts?\b|\bbudget\b|how much(?! time)|too much money|(?:n't|not) afford
+    expensive|\bpric(?:e|es|ey|y|ing)\b|\bsteep\b|that (?:kind|sort) of money|can(?:'t|not) justify|\btoo much\b(?! (?:work|effort|hassle|time|stress))|\bcosts?\b|\bbudget\b|how much(?! time)|too much money|(?:n't|not) afford
   canteen: >-
     (?<!\bno )(?<!n't have a )(?<!not have a )(?<!n't have our own )(?<!without a )(?:canteen|cafeteria)|(?:staff|company) restaurant|(?:own|in-house) (?:kitchen|cook|chef)
 answer_words:
@@ -119,10 +120,13 @@ answer_words:
   told: '(?:i )?(?:already|just) (?:told|said)|as i said'
   sceptic: '^\W*not really|oh great|another (?:food )?(?:delivery|lunch)|just what we (?:need|were)|we''d starve|not this again'
   hesitant: '\bmaybe\b|\bperhaps\b|let me think|(?:it )?depends|not sure|don''t know|no idea|(?:need|have) to (?:check|ask|discuss|think)'
+  no_appointment: '(?:don''t|do not) (?:really )?want (?:an |a |any )?(?:appointment|meeting)\b|\bno appointment\b'
   decline: '\bgoodbye\b|\bbye\b|no,? thank(?:s| you)|we(?:''re| are) (?:good|all set|sorted|happy)|no need|we(?:''re| are) fine'
   wrong_contact: 'not the (?:right )?person|(?:not|n''t) (?:my|in charge)|wrong person|(?:talk|speak) to (?:our|my|the)|(?:takes|taking) care of (?:that|it|this)|looks after (?:that|it|this)|(?:is )?responsible for (?:that|it|this)'
   referral: '\b(?:mr|mrs|ms)\.? [a-z]+|office manager|facilit|\bhr\b|reception|assistant|management'
   approval: '(?:need|have) to (?:check|ask|discuss|talk|run)\b.{0,40}?(?:with|by|past)|(?:boss|manager|management|director|board) (?:decides|has to)|not (?:just )?my (?:call|decision)'
+  soft_no: '(?:do not|don''t) need (?:this|that|it)\b'
+  existing: '(?:already|just) (?:booked|scheduled|arranged)\b[^.?!]{0,30}(?:tasting|demo|appointment|meeting)|(?:tasting|demo|appointment)\b[^.?!]{0,20}already (?:booked|scheduled|arranged)|already have (?:an )?appointment'
   send_info: '(?:send|email|mail) (?:me|us|it|over)|by (?:e-?mail)|in writing|brochure'
   ack_out: 'go(?:es)? out|going out|eat(?:s|ing)? out|bakery|supermarket|restaurant|takeaway|take-away'
   dont_know: 'don''t (?:really )?know|do not know|no idea|hard to say|not sure|couldn''t say'
@@ -137,7 +141,7 @@ answer_words:
   tasting: 'food over|bring (?:the |some )?(?:food|dishes)|\btast(?:e|ing|er)|\bsampl|\btry (?:it|the|some|your|out)\b'
   demo: 'walk.?through|virtual|\bdemo\b|\bonline\b|video ?call|presentation'
   availability: '\b(?:what|which) (?:times?|days?|dates?|slots?|appointments?)\b(?! (?:do|does|will|can) (?:you|it|the \w+) deliver)|\bwhen (?:are you|would you be|can we meet|could we meet)\b|\bwhat (?:have|do) you (?:got|have) (?:free|available)\b|\bwhen do you have (?:time|a slot)\b|\bavailability\b'
-  no_recording: '(?:\bnot|n''t|\bnever) (?:want to |wish to |like to )?(?:be(?:ing)? )?record|\bno recording\b|\bstop (?:the )?record'
+  no_recording: '(?:\bnot|n''t|\bnever)\b[^.?!]{0,30}\brecord|\b(?:no|without (?:a |the )?) ?recording\b|\b(?:stop|turn off|switch off|disable) (?:the )?record|\b(?:turn|switch) (?:the )?record\w* off'
   no_contact: '(?:\bnot|n''t) (?:really |at all )?interested\b|\bno interest\b|(?:\bnot|n''t|\bnever) (?:ever )?(?:call|contact|ring) (?:us|me|again|here)\b|stop calling|leave (?:us|me) alone|(?:not|n''t) need (?:this|that|it)\b|off (?:your|the|that) list|remove (?:us|me|our)|really annoying'
   price_range: '\b(?:maximum|max|most expensive|highest|price range|up to|upper)\b'
   question: "\\?\\s*$|^(?:yes,? )?(?:tell me|explain|what|how|who|where|when|why|which|is there|are there|do you|does it|do we|can (?:you|we|i)|could you|is (?:it|the|that|this)|are (?:you|the))\\b"

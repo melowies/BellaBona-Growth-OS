@@ -68,6 +68,9 @@ def read_by_rules(text: str, config: VoiceConfig) -> Reading:
     kind = next((k for k in ("tasting", "demo") if words[k].search(text)), None)
     for intent in INTENTS:
         if config.rules[intent].search(text):
+            # "We have a canteen, we don't need this" is the canteen objection, not the end of the call.
+            if intent == "refusal" and config.rules["canteen"].search(text) and not config.rules[intent].search(words["soft_no"].sub(" ", text)):
+                continue
             return Reading(intent, kind)
     if words["agree"].search(text):  # "Why not", "By all means": a yes that looks like a question or a no
         return Reading("yes", kind)
@@ -137,6 +140,19 @@ class Dialogue:
             return True
         people = self.words.read_people(text)
         return bool(people) and (people >= 30 or bool(_PEOPLE_WORDS.search(text)))
+
+    def _people(self, text: str) -> int | None:
+        """The number on site, or None if there is none or the words leave open on which side of the minimum it lies."""
+        found = self.words.read_headcount(text)
+        if not found or found.low < self.minimum <= found.high:
+            return None
+        if found.high < self.minimum:
+            return found.high
+        return found.low - 1 if found.under and found.low == self.minimum else found.low
+
+    def _unsure_size(self, text: str) -> bool:
+        """"Between 40 and 60", "a few dozen", "500 worldwide": a number, but not one to decide on."""
+        return self.words.read_headcount(text) is not None and self._people(text) is None
 
     def _takes(self, state: CallState, text: str) -> bool:
         if state.step in ("people", "size"):
@@ -220,7 +236,7 @@ class Dialogue:
 
     def _said_headcount(self, state: CallState, text: str) -> bool:
         """Only a number of people, with nothing about lunch in it."""
-        people = self.words.read_people(text)
+        people = self._people(text)
         return bool(people) and people == state.people and bool(_PEOPLE_WORDS.search(text)) and not self.config.answer_words["lunch"].search(text)
 
     def _aside(self, state: CallState, text: str, reading: Reading, follow: str | None) -> str | None:
@@ -228,6 +244,16 @@ class Dialogue:
         words, phrases, step = self.config.answer_words, self.config.phrases, state.step
         if step in ("consent", "lunch") and words["voicemail"].search(text):
             return self._end(state, "voicemail")
+        if step != "consent" and words["existing"].search(text):  # never a second booking beside the first
+            state.unclear = 0
+            if step == "callback" and state.reason == "existing":
+                return f"{self._say(phrases['noted'])} {self.ask(state)}"
+            state.reason, state.step = "existing", "callback"
+            state.day = state.at = None
+            return self._say(phrases["existing"])
+        if step in ("offer", "when", "confirm") and words["no_appointment"].search(text):
+            state.day = state.at = None
+            return self._go(state, "callback")
         if self._takes(state, text) or reading.kind:
             return None
         short = len(text.split()) <= 9
@@ -328,10 +354,12 @@ class Dialogue:
             self._note_time(state, text, reading)
             return ack + self._sized(state)
         if step == "people":
-            if intent not in OBJECTIONS and (people := self.words.read_people(text)):
+            if intent not in OBJECTIONS and (people := self._people(text)):
                 state.people = people
                 self._note_time(state, text, reading)
                 return self._sized(state)
+            if intent not in OBJECTIONS and self._unsure_size(text):
+                return self._go(state, "rough")
             if not answered and self.config.answer_words["dont_know"].search(text):
                 return self._go(state, "rough")
             return None
@@ -415,8 +443,11 @@ class Dialogue:
         if absent:
             state.resume, state.follow_up = step, None
             return self._go(state, "company")
-        people = self.words.read_people(text)
+        people = self._people(text)
         if step == "size":
+            if people is None and self._unsure_size(text):
+                state.unclear = 0
+                return self._go(state, "rough")
             if people is not None:
                 state.people = people
             elif reading.intent == "yes" or (words["more"].search(text) and not _NEVER.search(text)):  # "nie mehr" is no more
@@ -430,7 +461,9 @@ class Dialogue:
             state.reason = "size"
             return self._end(state, "unqualified")
         if step == "rough":
-            if people is not None:
+            # "Fewer than 50" names the number from the question: the word beside it is the answer, not the number.
+            bound = people in (None, self.minimum, self.minimum - 1) and bool(words["fewer"].search(text) or words["more"].search(text))
+            if people is not None and not bound:
                 state.people, state.unclear = people, 0
                 return self._sized(state)
             if words["fewer"].search(text):
@@ -480,16 +513,6 @@ class Dialogue:
             return f"{self._say(self.config.phrases['bad_time'])} {self.ask(state, again=True)}"
         state.day, state.at = day, at
         return self._go(state, "confirm" if day and at else "when")
-
-    def _rough_time(self, state: CallState, text: str) -> time | None:
-        """After "what time on that day?", a bare hour or a part of the day. It is read back before anything is booked."""
-        if not state.day or state.at:
-            return None
-        bare = re.fullmatch(r"\W*(\d{1,2})\W*", self.words.digits(text))
-        if bare:
-            hour = int(bare[1]) + (12 if int(bare[1]) <= 5 else 0)
-            return time(hour) if hour < 24 else None
-        return next((time(hour) for key, hour in (("morning", 10), ("afternoon", 14)) if self.config.answer_words[key].search(text)), None)
 
     def _rough_time(self, state: CallState, text: str) -> time | None:
         """After "what time on that day?", a bare hour or a part of the day. It is read back before anything is booked."""

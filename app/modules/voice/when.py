@@ -6,6 +6,7 @@ import re
 from datetime import date, datetime, time, timedelta
 
 from app.modules.voice.config import Booking
+from app.modules.voice.headcount import Headcount, headcount
 
 DAYS = ("Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag")
 MONTHS = ("Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember")
@@ -96,14 +97,29 @@ def names_weekday_only(text: str) -> bool:
 _GROUP = ("zweit", "dritt", "viert", "fünft", "sechst", "siebt", "acht", "neunt", "zehnt", "elft", "zwölft")
 
 
-def read_people(text: str) -> int | None:
+def _scaled(text: str) -> str:
+    """Counts that are not a single number word: "zwölfhundert", "drei Dutzend", "ein paar hundert"."""
     text = re.sub(rf"\bzu ({'|'.join(_GROUP)})\b", lambda m: str(_GROUP.index(m[1].lower()) + 2), text, flags=re.I)  # "wir sind nur zu zwölft"
-    text = re.sub(r"\b(?:ein )?paar hundert\b", "200", text, flags=re.I)  # as "a couple of hundred" in English
-    text = re.sub(r"(?<=\d)[. ](?=\d{3}\b)", "", digits(text))
+    text = re.sub(r"\b(?:ein )?(?:paar|mehrere|einige) dutzend\b", "24 bis 60", text, flags=re.I)  # too vague to decide on
+    text = re.sub(r"\b(?:ein )?(?:paar|mehrere|einige) hundert\b", "200", text, flags=re.I)  # as "a couple of hundred" in English
+    text = re.sub(r"\b(ein(?:em|en)?|\w+) dutzend\b", lambda m: str(12 * (1 if m[1].lower().startswith("ein") else NUMBERS[m[1].lower()])) if m[1].lower().startswith("ein") or m[1].lower() in NUMBERS else m[0], text, flags=re.I)
+    text = re.sub(r"\b(\d{1,2}) dutzend\b", lambda m: str(int(m[1]) * 12), text, flags=re.I)
+    text = re.sub(r"\banderthalb ?hundert\b", "150", text, flags=re.I)
+    for factor, size in (("tausend", 1000), ("hundert", 100)):
+        text = re.sub(rf"\b({'|'.join(_ONES[2:])}){factor}\b", lambda m, size=size: str(_ONES.index(m[1].lower()) * size), text, flags=re.I)
+    return re.sub(r"\b(\w*hundert) (?=(?:\w+und)?\w+(?:zig|ßig)\b)", r"\1", text, flags=re.I)  # "hundert zwanzig"
+
+
+def read_headcount(text: str) -> Headcount | None:
+    # "Der erste Termin", "im zweiten Stock": an ordinal counts no people.
+    text = re.sub(r"(?<=\d)[. ](?=\d{3}\b)", "", digits(_ORDINAL.sub(" ", _scaled(_DATE.sub(" ", text)))))
     # A date or a time of day is no headcount: "am 5. Januar um 11".
-    text = _HOUR_SAID.sub(" ", _DATE.sub(" ", text))
-    found = [int(n) for n in re.findall(r"(?<![\d:,])\d{1,5}(?![\d:,%]|\s*(?:prozent|uhr|euro))", text, re.I)]
-    return next((n for n in found if n > 0), None)
+    return headcount(_HOUR_SAID.sub(" ", _DATE.sub(" ", text)))
+
+
+def read_people(text: str) -> int | None:
+    found = read_headcount(text)
+    return (found.low or found.high) if found else None
 
 
 def is_open(day: date, at: time | None, booking: Booking, today: date) -> bool:

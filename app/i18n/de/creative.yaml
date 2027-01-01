@@ -119,8 +119,8 @@ Document: Dokument
 '{n} pages': '{n} Seiten'
 H.264, {fps} frames per second, {seconds} seconds: H.264, {fps} Bilder pro Sekunde,
   {seconds} Sekunden
-'The local model was not used: {reason}': 'Das lokale Modell wurde nicht verwendet:
-  {reason}'
+'The local model was not used: {t_reason}': 'Das lokale Modell wurde nicht verwendet:
+  {t_reason}'
 'The local model gave no answer: {reason}': 'Das lokale Modell hat nicht geantwortet:
   {reason}'
 'The text of the model was rejected: {reason}': 'Der Modelltext wurde abgelehnt: {reason}'
@@ -138,3 +138,4 @@ Leads cannot exceed clicks, and clicks cannot exceed impressions: Leads dürfen 
 Stopped before it was produced: Vor der Erstellung angehalten
 There is no finished creative to export: Noch keine fertige Anzeige zum Exportieren
   vorhanden
+"it is not running or is needed by a research job": "es läuft nicht oder wird gerade für die Recherche gebraucht"

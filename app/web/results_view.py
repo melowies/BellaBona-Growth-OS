@@ -4,6 +4,7 @@ by `results`, and the templates escape them."""
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from datetime import date
 from typing import Any
 
 from sqlalchemy import select
@@ -149,7 +150,10 @@ def research_section(data: Mapping[str, Any], live: Mapping[str, Any], industrie
         groups.append({"title": "Outdated, not used", "facts": outdated})
     # A register or directory without an entry is no page that failed.
     unread = sum(p["status"] not in (OK, NO_MATCH) for p in found.pages)
-    summary = f"Researched {say.day(found.read_at)}, " if found.read_at else ""
+    read_on = say.day(found.read_at)
+    if found.read_at and i18n.language() == "de":
+        read_on = i18n.day(date.fromisoformat(str(found.read_at)[:10]))
+    summary = f"Researched {read_on}, " if found.read_at else ""
     summary += f"{_count(found.pages_read, 'page')} read" + (f", {unread} could not be read" if unread else "") + "." + (" Proposals, not confirmed by a person." if facts else "")
     notices = [f"The latest research failed: {failed} The results below are older."] if failed and found.facts is not None else []
     if unanswered := (found.stages.get("extract") or {}).get("unanswered"):

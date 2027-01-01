@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from datetime import date, datetime, time, timedelta
 
+from app.modules.voice.headcount import Headcount, headcount
+
 DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 _ONES = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen")
@@ -23,7 +25,7 @@ _HALF = re.compile(r"\bhalf\s+(?:past\s+)?(\d{1,2})\b", re.I)
 _QUARTER = re.compile(r"\b(?:a\s+)?quarter\s+(past|after|to)\s+(\d{1,2})\b", re.I)
 _MARKED = re.compile(r"\b(\d{1,2})(?:[:. ](\d{2}))?\s*(?:[ap]\.?\s?m\b|o'?\s?clock)", re.I)
 _CLOCK = re.compile(r"\b(\d{1,2})(?::([0-5]\d)| ([0-5]\d))\b(?!\s*(?:people|employees))")
-_NOT_TIME = rf"(?!\s*(?:st|nd|rd|th|%|percent|people|employees|of|{_MONTH}|weeks?|days?|[:.]?\d))"
+_NOT_TIME = rf"(?!(?:st|nd|rd|th)\b|\s*(?:%|(?:percent|people|employees|of|{_MONTH}|weeks?|days?)\b|[:.]?\d))"
 _AT = re.compile(rf"\b(?:at|around|about|by|{'|'.join(DAYS)}),?\s+(\d{{1,2}})\b{_NOT_TIME}", re.I)
 CHOICE = re.compile(
     rf"\bthe (?:(first|1st|earlier|former)|(second|2nd|last|later|latter|other))\b(?!\s+(?:of|{_MONTH})\b)"
@@ -131,13 +133,25 @@ def names_weekday_only(text: str) -> bool:
     return any(re.search(rf"\b{d.lower()}", low) for d in DAYS) and "week" not in low and not any(p.search(low) for p in (_DAY_MONTH, _MONTH_DAY, _ORDINAL))
 
 
-def read_people(text: str) -> int | None:
-    text = re.sub(r"(?<=\d),(?=\d{3}\b)", "", digits(text))
+def _vague(text: str) -> str:
+    """"one twenty" is 120, "the high forties" is about 48, "a few dozen" is too vague to decide on."""
+    text = re.sub(rf"\bone[ -](?=(?:{'|'.join(_TENS)})\b)", "a hundred and ", text, flags=re.I)
+    text = re.sub(r"\b(?:a )?(?:few|several|couple of) dozen\b", "24 to 60", text, flags=re.I)
+    text = re.sub(r"\b(?:a )?(?:few|several) hundred\b", "200", text, flags=re.I)
+    return re.sub(
+        rf"\b(?:(low|mid|high)[ -])?({'|'.join(w[:-1] + 'ies' for w in _TENS)})\b",
+        lambda m: str(_VALUES[m[2].lower()[:-3] + "y"] + {"low": 2, "high": 8}.get((m[1] or "").lower(), 5)), text, flags=re.I)
+
+
+def read_headcount(text: str) -> Headcount | None:
+    text = re.sub(r"(?<=\d),(?=\d{3}\b)", "", digits(_vague(text)))
     # A date or a time of day is no headcount: "the 5th of January at 11".
-    text = _HOUR_SAID.sub(" ", _MONTH_DAY.sub(" ", _DAY_MONTH.sub(" ", text.lower())))
-    named = re.search(r"\b(\d{1,5})\s+(?:people|employees|staff|colleagues|persons)\b", text, re.I)
-    found = [named[1]] if named else re.findall(r"(?<![\d:.])\b\d{1,5}\b(?![\d:%]|\.\d|\s*(?:percent|[ap]\.?\s?m\b|o'?\s?clock|euros?))", text, re.I)
-    return next((int(n) for n in found if int(n) > 0), None)
+    return headcount(_HOUR_SAID.sub(" ", _MONTH_DAY.sub(" ", _DAY_MONTH.sub(" ", text.lower()))))
+
+
+def read_people(text: str) -> int | None:
+    found = read_headcount(text)
+    return (found.low or found.high) if found else None
 
 
 def say_day(day: date) -> str:

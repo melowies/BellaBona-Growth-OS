@@ -1,6 +1,6 @@
 # English texts of creative.yaml. Entries of a list are matched by their key; whatever is missing here is an error in the tests.
 language: en
-cta: Learn more
+cta: Calculate your cost
 fiction_label: Fictional scene
 chat_title: Office team
 ad_headline: Lunch at the office
@@ -36,9 +36,12 @@ angles:
     headlines:
       question: Meeting over. And where do we eat now?
       scene: "12:07. The meeting is over. The hunger is not."
-      number: "{dishes} dishes instead of one long debate"
+      number: "Around {dishes} dishes instead of one long debate"
       contrast: Discuss it first? Or simply eat?
     primary_text: Lunch right at the office, and everyone makes their own choice. Around {dishes} dishes on a menu that changes every week.
+    story:
+      - "First the debate: where to? Who goes? Who has time?"
+      - "Or everyone has already chosen, and lunch comes to the office."
     chat:
       - {who: Lea, text: "Meeting is done. Lunch?"}
       - {who: Tom, text: "Yes. Where?"}
@@ -50,9 +53,12 @@ angles:
     headlines:
       question: Who is writing the lunch list today?
       scene: "11:30. Jana is looking for note number seven."
-      number: "{dishes} dishes, zero sticky notes"
+      number: "Around {dishes} dishes, zero sticky notes"
       contrast: Then sticky notes. Now everyone picks their own.
     primary_text: No more lunch list. Each person orders their own dish on the platform, and it is delivered to the office.
+    story:
+      - "Who said no onions? Which note was from Tom?"
+      - "Each person orders for themselves. No list needed."
     chat:
       - {who: Jana, text: "Who wants what for lunch? By eleven."}
       - {who: Tom, text: "Same as yesterday."}
@@ -64,9 +70,12 @@ angles:
     headlines:
       question: What makes office day the day to look forward to?
       scene: Tuesday, long table, every seat taken
-      number: "{dishes} dishes, one table"
+      number: "Around {dishes} dishes, one table"
       contrast: All at the same table. All with their own dish.
     primary_text: Eat together, choose differently. Fresh dishes come straight to the office in reusable packaging.
+    story:
+      - "Everyone is finally in. And then they all head off separately?"
+      - "Stay at one table, each with a dish of their own."
     chat:
       - {who: Mira, text: "Everyone is in tomorrow!"}
       - {who: Tom, text: "So we eat together?"}
@@ -79,8 +88,11 @@ angles:
       question: What does lunch at the office cost?
       scene: "Budget meeting, 16:00. Topic: lunch."
       number: "€{price_min} to €{price_max} per dish"
-      contrast: "No more guessing. A price per dish."
+      contrast: "No more guessing. €{price_min} to €{price_max} per dish."
     primary_text: Dishes from €{price_min} to €{price_max}. Whether there is a subsidy, and how much, is up to the company.
+    story:
+      - "The question in every budget talk: what does it cost per head?"
+      - "The answer fits in one line: €{price_min} to €{price_max} per dish."
     chat:
       - {who: Sam, text: "What does one lunch cost per person?"}
       - {who: Alex, text: "Depends on the place."}
@@ -92,9 +104,12 @@ angles:
     headlines:
       question: Thursday. The same sandwich again?
       scene: "12:15. Kemal unwraps cheese sandwich number four."
-      number: "{dishes} dishes instead of cheese sandwich number four"
+      number: "Around {dishes} dishes instead of cheese sandwich number four"
       contrast: Yesterday a sandwich. Today, spoilt for choice.
     primary_text: Around {dishes} dishes on a menu that changes every week. Everyone chooses, and lunch is delivered to the office.
+    story:
+      - "Monday cheese sandwich. Tuesday cheese sandwich. Wednesday too."
+      - "New week, new menu. Everyone picks their own."
     chat:
       - {who: Kemal, text: "Cheese sandwich. Day four."}
       - {who: Lea, text: "Poor you."}
@@ -106,9 +121,12 @@ angles:
     headlines:
       question: First day. Who do I have lunch with?
       scene: Mara's first day. By noon she is one of the team.
-      number: "{dishes} dishes, and something to talk about"
+      number: "Around {dishes} dishes, and something to talk about"
       contrast: New in the morning. At the big table by noon.
     primary_text: Lunch is where people get to know each other. Fresh dishes come straight to the office, and everyone chooses.
+    story:
+      - "New desk, new names. And at noon?"
+      - "Lunch comes to the office. There is an empty chair at the table."
     chat:
       - {who: Mara, text: "Hi, I am new. How does lunch work?"}
       - {who: Tom, text: "Everyone disappears somewhere."}
@@ -120,9 +138,12 @@ angles:
     headlines:
       question: Do you queue for the lift at twelve, too?
       scene: "12:00. Everyone wants the same lift."
-      number: "{dishes} dishes, without taking the lift"
+      number: "Around {dishes} dishes that come to your office"
       contrast: Everyone down for lunch? Or lunch comes up.
     primary_text: Lunch comes to the office. Each person orders their own dish on the platform.
+    story:
+      - "Lift, ground floor, queue. And all the way back up."
+      - "Turn it around: lunch comes to your office."
     chat:
       - {who: Tom, text: "12:00. Lift is full."}
       - {who: Lea, text: "Stairs?"}
@@ -134,9 +155,12 @@ angles:
     headlines:
       question: Rain at twelve. Any volunteers to go out?
       scene: "12:20. Rain outside, lunch inside."
-      number: "{dishes} dishes, and nobody needs an umbrella"
+      number: "Around {dishes} dishes, and nobody needs an umbrella"
       contrast: Outside it pours. Inside it is lunchtime.
     primary_text: Nobody has to go outside for lunch. Fresh dishes are delivered straight to the office, and everyone chooses.
+    story:
+      - "Coat on, hood up, umbrella missing. Just for lunch?"
+      - "Stay in. Lunch is delivered to the office."
     chat:
       - {who: Mira, text: "It is pouring."}
       - {who: Sam, text: "Who is getting lunch?"}
@@ -148,9 +172,12 @@ angles:
     headlines:
       question: Whose lunch box is that from last week?
       scene: "Monday, 8:50. No room left in the fridge."
-      number: "{dishes} dishes instead of last week's box"
+      number: "Around {dishes} dishes instead of last week's box"
       contrast: Then stacks of boxes. Now a fresh dish.
     primary_text: Nobody has to cook ahead on Sunday. Each person picks a dish on the platform, and it is delivered to the office.
+    story:
+      - "The forgotten tub at the front. Behind it: no room."
+      - "Each person orders a dish. It is delivered to the office."
     chat:
       - {who: Lea, text: "Whose box is in the fridge?"}
       - {who: Tom, text: "Not mine."}
@@ -162,9 +189,12 @@ angles:
     headlines:
       question: Where does the packaging go after lunch?
       scene: After lunch. This bowl still has plans.
-      number: "{dishes} dishes, delivered in reusables"
+      number: "Around {dishes} dishes, delivered in reusables"
       contrast: The lunch is gone. The bowl comes back.
     primary_text: Fresh dishes for the office, delivered in reusable packaging. Everyone makes their own choice.
+    story:
+      - "Otherwise the bin is overflowing after the break."
+      - "Our dishes arrive in reusable packaging."
     chat:
       - {who: Sam, text: "The bin is full again."}
       - {who: Mira, text: "All packaging from lunch."}
@@ -175,9 +205,12 @@ angles:
     headlines:
       question: One likes it hot, one likes it mild. Now what?
       scene: Noon at the kitchen table. Hot left, mild right.
-      number: "{dishes} dishes for very different tastes"
+      number: "Around {dishes} dishes for very different tastes"
       contrast: Never agree on lunch. Still share a table.
     primary_text: Nobody has to agree. There are around {dishes} dishes on the menu, and each person orders their own.
+    story:
+      - "One shared order means somebody gives in."
+      - "Here each person orders their own dish."
     chat:
       - {who: Tom, text: "Something really spicy today?"}
       - {who: Lea, text: "Please no."}
@@ -192,6 +225,9 @@ angles:
       number: Over 300 companies. Soon in Nuremberg, too.
       contrast: Munich knows us. Nuremberg is about to.
     primary_text: Bella&Bona is launching in Nuremberg soon. Fresh dishes straight to the office, and everyone chooses.
+    story:
+      - "Lunch in Nuremberg: bakery, snack bar or a box from home?"
+      - "Coming soon: order individually, eat together."
     chat:
       - {who: Mira, text: "Lunchtime in Nuremberg. Ideas?"}
       - {who: Tom, text: "Bakery."}

@@ -85,7 +85,7 @@
     }
     return {
       open: open,
-      async speak(language, text) {
+      async speak(language, text, sounding) { // sounding() is called just before the first sound
         this.stop();
         var mine = turn, job = await make(language, text), audio = open();
         var next = job.length ? job.sentence(0) : null;
@@ -103,6 +103,7 @@
             if (mix) source.connect(voiceLevel);
             source.onended = resolve;
             current = source;
+            if (i === 0 && sounding) sounding();
             source.start();
           });
           current = null;

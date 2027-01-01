@@ -40,7 +40,9 @@ _CLIENT_CUE = re.compile(
 )
 JOB_AD = re.compile(r"\((?:m|w|d|f|x|gn)(?:\s*[/|,]\s*(?:m|w|d|f|x|i|div\.?|divers))+\)|\(gn\)|\(all genders?\)|\b(?:m/w/d|w/m/d|m/f/d|f/m/d|m/f/x|f/m/x)\b", re.IGNORECASE)
 _STORY_CUE = re.compile(
-    r"kundenstimme|testimonial|referenzprojekt|kundenprojekt|erfolgsgeschichte|case stud|success stor"
+    r"kundenstimme|testimonial|referenzprojekt|kundenprojekt|case stud"
+    # "unsere Erfolgsgeschichte weiterschreiben" is the company about itself, not a customer's story.
+    r"|(?<!unsere )(?<!unserer )erfolgsgeschichte|(?<!our )success stor"
     r"|das sagen unsere kunden|kunden über uns|was (?:unsere )?kunden sagen|kundenmeinung|anwenderbericht|kundenbericht",
     re.IGNORECASE,
 )

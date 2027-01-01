@@ -150,9 +150,10 @@
         },
         speak: async function (text, mine) { // never waits longer than the sentence can take: some browsers report no end
           this.phase = "speaking";
-          var outcome;
-          if (this.natural) outcome = await neural.speak(this.spoken, text).catch(function () { return "error"; });
-          else outcome = kit ? await kit.speak(this.spoken, text) : "unavailable";
+          var outcome, self = this;
+          if (this.natural) outcome = await neural.speak(this.spoken, text, function () { self.roll(); }).catch(function () { return "error"; });
+          else { this.roll(); outcome = kit ? await kit.speak(this.spoken, text) : "unavailable"; }
+          this.roll(); // the agent could not be heard: the visitor's side is still recorded
           if (mine !== round || outcome === "ok" || outcome === "cancelled") return;
           unheard = true;
           this.error = tr({ unavailable: "No voice for this language can be used on this device. Read the words below and type your answer.",
@@ -172,11 +173,14 @@
               self.tapeName = "practice-call" + (current.mimeType.indexOf("mp4") >= 0 ? ".m4a" : ".webm");
               self.tapeUrl = URL.createObjectURL(new Blob(parts, { type: current.mimeType }));
             };
-            current.start(); tape = current; this.taping = true;
+            tape = current; this.taping = true; // runs from the agent's first sentence on, see roll()
           } catch (e) { this.error = tr("The microphone cannot be used, so the call is not recorded."); }
         },
+        roll: function () { // not before the first sound, so the recording does not open with the time the voices take to load
+          if (tape && !tape.begun) { tape.begun = true; tape.start(); }
+        },
         discard: function () {
-          if (tape && tape.state === "recording") { tape.discard = true; tape.stop(); }
+          if (tape && (tape.state === "recording" || !tape.begun)) { this.roll(); tape.discard = true; tape.stop(); } // stopping releases the microphone
           if (this.tapeUrl) URL.revokeObjectURL(this.tapeUrl);
           tape = null; this.tapeUrl = "";
         },
@@ -352,6 +356,7 @@
           if (context) context.close();
           stream = context = analyser = recorder = null; this.microphone = false; this.level = 0;
           if (tape && tape.state === "recording") tape.stop();
+          else if (tape && !tape.begun) this.discard(); // the call never started
         },
         destroy: function () { this.quiet(); this.release(); if (unwatch) unwatch(); },
       };

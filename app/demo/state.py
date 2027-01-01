@@ -12,6 +12,7 @@ from collections.abc import Sequence
 from contextlib import closing
 from pathlib import Path
 
+from app.demo import migrate
 from app.demo.store import Change
 
 DATABASES = ("growth_os.db", "research.db", "outreach_simulation.db")
@@ -29,8 +30,10 @@ def _tables(db: sqlite3.Connection) -> list[str]:
 
 
 def watch(folder: Path) -> None:
-    """Call after `apply`, so that restored rows are not noted again."""
-    for name in DATABASES:
+    """Call after `apply`, so that restored rows are not noted again.
+
+    Only the databases a visitor writes to: research.db is calculated from these and the seed, and must follow the release."""
+    for name in migrate.TRACKED:
         if not (folder / name).is_file():
             continue
         with closing(_connect(folder / name)) as db, db:
@@ -42,7 +45,7 @@ def watch(folder: Path) -> None:
 
 
 def forget(folder: Path) -> None:
-    for name in DATABASES:
+    for name in migrate.TRACKED:
         if (folder / name).is_file():
             with closing(_connect(folder / name)) as db, db:
                 db.execute(f"DELETE FROM {LOG}")
@@ -56,23 +59,33 @@ def _decode(value: object) -> object:
     return base64.b64decode(value["b64"]) if isinstance(value, dict) else value
 
 
-def collect(folder: Path) -> list[Change]:
-    """The noted rows as they are now. The notes stay until `forget`, so a failed save is tried again."""
+def collect(folder: Path, pristine: Path | None = None, version: str = "") -> list[Change]:
+    """The noted rows as they are now. The notes stay until `forget`, so a failed save is tried again.
+
+    With `pristine`, the seed of this release, every row also says what it was made on (see `migrate`)."""
     changes: list[Change] = []
-    for name in DATABASES:
+    for name in migrate.TRACKED:
         if not (folder / name).is_file():
             continue
+        seed = migrate.Seed(pristine / name) if pristine else None
         with closing(_connect(folder / name)) as db:
             db.row_factory = sqlite3.Row
             for table, rowid in db.execute(f"SELECT tbl, rid FROM {LOG}").fetchall():
                 row = db.execute(f'SELECT * FROM "{table}" WHERE rowid=?', (rowid,)).fetchone()
-                data = None if row is None else json.dumps({k: _encode(row[k]) for k in row.keys()}, ensure_ascii=False)
+                data = None
+                if row is not None:
+                    values = {k: _encode(row[k]) for k in row.keys()}
+                    if seed:
+                        values[migrate.MARK] = migrate.mark(seed, version, table, rowid, values)
+                    data = json.dumps(values, ensure_ascii=False, default=_encode)
                 changes.append({"db": name, "tbl": table, "rid": rowid, "data": data})
+        if seed:
+            seed.close()
     return changes
 
 
 def apply(folder: Path, changes: Sequence[Change]) -> None:
-    for name in DATABASES:
+    for name in migrate.TRACKED:
         mine = [c for c in changes if c["db"] == name]
         if not mine or not (folder / name).is_file():
             continue

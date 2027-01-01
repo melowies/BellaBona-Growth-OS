@@ -25,6 +25,8 @@ body { font-family: "DM Sans", "Segoe UI", sans-serif; color: var(--burgundy); -
 .sheet { background: var(--sheet); color: var(--on); } .stage { fill: var(--stage); }
 .theme-burgundy .cta.on-sheet { background: var(--pink); color: var(--burgundy); }
 h1, h2 { text-wrap: balance; }
+/* Room above the first line: with tight leading the dots of Ä, Ö and Ü would be cut off. */
+h1[data-fit], h2[data-fit] { padding-top: .14em; margin-top: -.14em; }
 </style>
 {% endmacro %}
 {# One line drawing per offer fact, so the cards and videos show what they say. #}
@@ -49,6 +51,11 @@ window.fitted = document.fonts.ready.then(function () {
     function over() { return box.scrollWidth > box.clientWidth + 1 || box.scrollHeight > box.clientHeight + 1; }
     while (over() && size > least) { size -= 1; box.style.fontSize = size + "px"; }
     if (over()) report.push(box.dataset.fit);
+  });
+  /* A button that reaches the edge of its card is cut off or nearly so. */
+  document.querySelectorAll(".cta").forEach(function (button) {
+    var sheet = button.closest(".sheet").getBoundingClientRect();
+    if (button.getBoundingClientRect().right > sheet.right - 8) report.push("button");
   });
   return report;
 });

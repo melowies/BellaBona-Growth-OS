@@ -26,6 +26,30 @@ HINTS = {"de": "Ja Genau Nein Stimmt Passt Kantine Verkostung Online-Demo Bella 
 # How the name is spoken. The English voice needs the sounds, otherwise "Bona" is heard as another word;
 # the space belongs to them, or the name runs into the next word.
 NAME = {"de": "Bella und Bona", "en": "Bella and [[bˈɒnɑː ]]"}
+PACE = {"de": 1.0, "en": 1.15}  # the English voice ran at about 190 words a minute, too fast for a call
+_MONTH = "Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember"
+_DATE = re.compile(rf"\bden (\d{{1,2}})\. (?={_MONTH})")
+_UNITS = ("", "ein", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun")
+_FIRST = ("", "ers", "zwei", "drit", "vier", "fünf", "sechs", "sieb", "ach", "neun", "zehn", "elf", "zwölf", "dreizehn", "vierzehn", "fünfzehn", "sechzehn", "siebzehn", "achtzehn", "neunzehn")
+
+
+def _ordinal(day: int) -> str:
+    if day < 20:
+        return _FIRST[day] + "ten"
+    unit, ten = day % 10, ("zwanzig", "dreißig")[day // 10 - 2]
+    return (f"{_UNITS[unit]}und" if unit else "") + ten + "sten"
+
+
+def to_say(text: str, language: str) -> str:
+    """The text as the voices should get it: the name as it sounds, and German dates in words.
+
+    "den 5. Januar" is read by the voice as "den fünf.", a pause, "Januar".
+    """
+    if language == "de":
+        text = _DATE.sub(lambda m: f"den {_ordinal(int(m[1]))} ", text)
+        return re.sub(r"Bella\s*(?:&|und|and)\s*Bona", NAME[language], text)
+    text = re.sub(r"Bella\s*(?:&|and)\s*Bona[’']s", "Bella and [[bˈɒnɑːz ]]", text)
+    return re.sub(r"Bella\s*(?:&|und|and)\s*Bona", NAME[language], text)
 
 
 class Heard(str):
@@ -89,7 +113,10 @@ class Speech:
         self._load_voice(language)
         buffer = io.BytesIO()
         with self._speaking, wave.open(buffer, "wb") as file:
-            self._voices[language].synthesize_wav(re.sub(r"Bella\s*(?:&|und|and)\s*Bona", NAME[language], text), file)
+            voice = self._voices[language]
+            from piper_tts import SynthesisConfig
+
+            voice.synthesize_wav(to_say(text, language), file, syn_config=SynthesisConfig(length_scale=voice.config.length_scale * PACE[language]))
         return buffer.getvalue()
 
     def listen(self, audio: bytes, language: str = "de") -> Heard:

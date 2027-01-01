@@ -9,9 +9,9 @@ from __future__ import annotations
 
 import difflib
 import json
+import math
 import re
 import unicodedata
-from collections import Counter
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -21,12 +21,23 @@ from app.discovery.classify import classify, published_legal_form
 from app.discovery.config import DiscoveryConfig
 from app.discovery.geo import distance_from_center
 from app.discovery.matching import NameIndex
+from app.discovery.normalize import canonical_domain, normalize_name
 from app.discovery.types import RawCandidate
 
 # stage -> (radius in km, most map entries read)
-STAGES = {"near": (1.5, 60), "wide": (5.0, 300)}
+STAGES = {"near": (1.5, 80), "wide": (5.0, 800)}
 # A local agency or one branch of many is a few desks, not the employer: it stays listed, further down.
 BRANCH_PENALTY = 25
+# Offices that are usually a handful of desks when no company form says otherwise, and brokers whatever the form.
+SMALL_OFFICE_PENALTY = 15
+_SMALL_OFFICES = {"lawyer", "tax_advisor", "accountant", "notary", "architect", "surveyor", "insurance", "financial_advisor", "advertising_agency"}
+_BROKER = re.compile(r"makler|maklerei|finanzberatung|vermoegensberatung")
+# Employees a register states for the whole company, never for one site: (at least, points).
+STAFF_POINTS = ((250, 20), (50, 10))
+# A town of another country this far beyond the search circle makes the side of the border a question.
+BORDER_KM = 3.0
+_POSTCODE_DIGITS = {"DE": 5, "AT": 4, "CH": 4}
+_COUNTRY_DOMAIN = {"de": "DE", "at": "AT", "ch": "CH", "li": "LI", "fr": "FR"}
 _AGENCY_OFFICES = {"insurance", "financial", "financial_advisor"}
 _AGENCY_SITE = re.compile(r"^https?://(?:vertretung|vertretungen|agentur|agenturen|berater)\.|/(?:vertretung|vertretungen|agentur|berater|filiale|filialen|standorte?|geschaeftsstelle)/", re.IGNORECASE)
 
@@ -77,12 +88,60 @@ def find_place(typed: str, file: Path) -> tuple[Place | None, list[str]]:
 
 
 def query(place: Place, stage: str) -> str:
+    """A square around the centre: the map service answers a box far faster than a circle. rank() cuts the corners off."""
     radius, limit = STAGES[stage]
-    around = f"(around:{int(radius * 1000)},{place.latitude:.5f},{place.longitude:.5f})"
-    body = f'nwr{around}["office"]["name"];'
+    north = radius / 111.2
+    east = north / math.cos(math.radians(place.latitude))
+    box = f"{place.latitude - north:.5f},{place.longitude - east:.5f},{place.latitude + north:.5f},{place.longitude + east:.5f}"
+    body = 'nwr["office"]["name"];'
     if stage == "wide":
-        body = f'({body}nwr{around}["man_made"="works"]["name"];);'
-    return f"[out:json][timeout:15];{body}out center tags {limit};"
+        body = f'({body}nwr["man_made"="works"]["name"];);'
+    return f"[out:json][timeout:20][maxsize:67108864][bbox:{box}];{body}out center tags {limit};"
+
+
+def _km(a_lat: float, a_lon: float, b_lat: float, b_lon: float) -> float:
+    return math.hypot(a_lat - b_lat, (a_lon - b_lon) * math.cos(math.radians(a_lat))) * 111.2
+
+
+def _country_side(found: RawCandidate, home: str, foreign: list[Place], own: list[Place]) -> str:
+    """"home", "abroad" or "unsure", from what the entry states. Never from the name."""
+    stated = (found.country or found.tags.get("addr:country") or "").upper()
+    if stated:
+        return "home" if stated == home else "abroad"
+    if not foreign:
+        return "home"  # far from every border the position on the map settles it
+    postcode = re.sub(r"^(?:D|A|CH)-", "", (found.postcode or "").strip())
+    if postcode.isdigit():
+        if len(postcode) != _POSTCODE_DIGITS[home]:
+            return "abroad"
+        if home == "DE":
+            return "home"
+    domain = canonical_domain(found.website) or ""
+    if hint := _COUNTRY_DOMAIN.get(domain.rsplit(".", 1)[-1]):
+        return "home" if hint == home else "abroad"
+    if found.lat is None or found.lon is None:
+        return "unsure"
+    nearest = min(foreign + own, key=lambda p: _km(found.lat, found.lon, p.latitude, p.longitude))
+    return "unsure" if nearest.country != home else "home"
+
+
+def border_check(candidates: list[RawCandidate], place: Place, places: Path, radius_km: float,
+                 *, cross_border: bool = False) -> tuple[list[RawCandidate], int]:
+    """(entries to rank, number left out because they state another country). Unclear ones stay and are marked."""
+    near = {p for found in _index(str(places)).values() for p in found
+            if _km(place.latitude, place.longitude, p.latitude, p.longitude) <= radius_km + BORDER_KM}
+    foreign = [p for p in near if p.country != place.country]
+    own = [p for p in near if p.country == place.country] + [place]
+    kept, abroad = [], 0
+    for found in candidates:
+        side = _country_side(found, place.country, foreign, own)
+        if side == "abroad" and not cross_border:
+            abroad += 1
+            continue
+        if side != "home":
+            found.extra["border"] = side
+        kept.append(found)
+    return kept, abroad
 
 
 def _is_branch(found: RawCandidate, cfg: DiscoveryConfig, *, repeated: bool) -> bool:
@@ -100,42 +159,74 @@ def slug(name: str) -> str:
     return fold(name).replace(" ", "-")
 
 
-def rank(candidates: list[RawCandidate], place: Place, cfg: DiscoveryConfig) -> tuple[list[dict[str, Any]], int]:
-    """(rows best first, number of entries the exclusion rules removed). Reasons are codes, worded by the caller."""
-    rows, excluded, seen = [], 0, set()
-    names = Counter(fold(c.name) for c in {(fold(c.name), c.street or ""): c for c in candidates}.values())
+def company_key(name: str, cfg: DiscoveryConfig) -> str:
+    """One company however it is written: without legal form, spaces, dots or umlaut spelling."""
+    return normalize_name(fold(name), cfg.legal_suffixes).replace(" ", "")
+
+
+def rank(candidates: list[RawCandidate], place: Place, cfg: DiscoveryConfig, *, radius_km: float | None = None) -> tuple[list[dict[str, Any]], int]:
+    """(one row per company, best first; number of entries the exclusion rules removed).
+
+    Reasons are codes, worded by the caller. Entries outside `radius_km` are left out."""
+    rows: dict[str, dict[str, Any]] = {}
+    addresses: dict[str, set[str]] = {}
+    excluded = 0
     for found in candidates:
-        key = (fold(found.name), found.street or "")
-        if key in seen:
-            continue
-        seen.add(key)
+        distance = None
+        if found.lat is not None and found.lon is not None:
+            # None outside the region the distance rule trusts; the entry stays, without a distance.
+            km = distance_from_center(found.lat, found.lon, place.latitude, place.longitude)
+            if km is not None and radius_km is not None and km > radius_km:
+                continue
+            distance = None if km is None else round(km, 1)
         result = classify(found, cfg)
         if result.excluded:
             excluded += 1
             continue
+        key = company_key(found.name, cfg)
+        address = ", ".join(p for p in (" ".join(filter(None, (found.street, found.housenumber))), found.postcode) if p)
+        if address:
+            addresses.setdefault(key, set()).add(fold(address))
         reasons = []
         if result.industry != "unknown":
             reasons.append(f"industry:{result.industry}")
-        if "corporate legal form" in result.signals:
+        legal = "corporate legal form" in result.signals
+        if legal:
             reasons.append("legal_form")
         if found.website:
             reasons.append("website")
         if found.place_type in ("works", "industrial_site"):
             reasons.append("works")
         score = result.relevance
-        if _is_branch(found, cfg, repeated=names[fold(found.name)] > 1):
+        office = found.tags.get("office")
+        if _BROKER.search(fold(found.name)) or (office in _SMALL_OFFICES and not legal):
+            reasons.append("small_office")
+            score -= SMALL_OFFICE_PENALTY
+        if _is_branch(found, cfg, repeated=False):
             reasons.append("branch")
-            score = max(0, score - BRANCH_PENALTY)
-        distance = None
-        if found.lat is not None and found.lon is not None:
-            # None outside the region the distance rule trusts; the entry stays, without a distance.
-            km = distance_from_center(found.lat, found.lon, place.latitude, place.longitude)
-            distance = None if km is None else round(km, 1)
-        rows.append({
-            "name": found.name, "kind": found.tags.get("office", "") or found.tags.get("man_made", ""),
-            "address": ", ".join(p for p in (" ".join(filter(None, (found.street, found.housenumber))), found.postcode) if p),
+            score -= BRANCH_PENALTY
+        if found.employees:
+            reasons.append(f"staff:{found.employees}")
+            score += next((points for least, points in STAFF_POINTS if found.employees >= least), 0)
+        if border := found.extra.get("border"):
+            reasons.append(f"border:{border}")
+            score -= 20
+        row = {
+            "key": key, "name": found.name, "kind": office or found.tags.get("man_made", ""), "address": address,
             "website": found.website, "source": found.source_url, "distance_km": distance,
-            "score": score, "reasons": reasons,
-        })
-    rows.sort(key=lambda r: (-r["score"], r["distance_km"] if r["distance_km"] is not None else 99.0, r["name"]))
-    return rows, excluded
+            "score": max(0, min(100, score)), "reasons": reasons,
+        }
+        held = rows.get(key)
+        if held is None:
+            rows[key] = row
+            continue
+        # The same company again: the better entry stays and takes over what only the other one states.
+        best, other = (row, held) if (row["score"], bool(row["address"])) > (held["score"], bool(held["address"])) else (held, row)
+        for field in ("address", "website", "distance_km"):
+            if best[field] in (None, ""):
+                best[field] = other[field]
+        rows[key] = best
+    for key, row in rows.items():
+        if len(addresses.get(key, ())) > 1:
+            row["reasons"] = [*row["reasons"], f"sites:{len(addresses[key])}"]
+    return sorted(rows.values(), key=lambda r: (-r["score"], r["distance_km"] if r["distance_km"] is not None else 99.0, r["name"])), excluded

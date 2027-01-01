@@ -8,13 +8,12 @@ from __future__ import annotations
 
 import json
 import os
-import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
 from app.core.errors import NotFoundError
-from app.modules.voice.speech import NAME
+from app.modules.voice.speech import PACE, to_say
 from app.settings import PROJECT_ROOT
 
 FOLDER = Path(os.getenv("DEMO_VOICES", str(PROJECT_ROOT / "data" / "demo-voices")))
@@ -42,7 +41,7 @@ def _voice(language: str) -> Any:
 
 def sounds(text: str, language: str) -> dict[str, Any]:
     voice = _voice(language)
-    spoken = re.sub(r"Bella\s*(?:&|und|and)\s*Bona", NAME[language], text)
+    spoken = to_say(text, language)
     settings = voice.config
     return {"sentences": [voice.phonemes_to_ids(phonemes) for phonemes in voice.phonemize(spoken) if phonemes],
-            "rate": settings.sample_rate, "scales": [settings.noise_scale, settings.length_scale, settings.noise_w_scale]}
+            "rate": settings.sample_rate, "scales": [settings.noise_scale, settings.length_scale * PACE[language], settings.noise_w_scale]}

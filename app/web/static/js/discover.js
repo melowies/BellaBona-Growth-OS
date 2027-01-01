@@ -76,7 +76,7 @@
       industryLabel: function () {
         var n = this.form.industries.length, pri = this.defaultIndustries();
         if (n === 0) return tr("None selected");
-        if (n === pri.length && pri.every(function (k) { return this.form.industries.indexOf(k) >= 0; }, this)) return tr("All " + n);
+        if (n === pri.length && pri.every(function (k) { return this.form.industries.indexOf(k) >= 0; }, this)) return tr("All {n}", { n: n });
         if (n === 1) { var g = this.groups.filter(function (x) { return x.key === this.form.industries[0]; }, this)[0]; return g ? g.label : "1 selected"; }
         return tr(n + " selected");
       },
@@ -224,7 +224,7 @@
       },
 
       // ------------------------------------------------------------ activity panel
-      fmt: function (v) { return (v || 0).toLocaleString("en"); },
+      fmt: function (v) { return (v || 0).toLocaleString(window.bbLocale); },
       n: function (k) { var v = this.run && this.run.counters ? this.run.counters[k] : 0; return this.fmt(v); },
       loadStats: function () {
         var self = this;
@@ -276,8 +276,8 @@
         });
         if (r.status === "cancelled") return { ok: false, text: "Search cancelled before all sources were searched." };
         if (bad.length) return { ok: false, text: "Search incomplete: " + bad.join("; ") + "." };
-        var tail = off.length ? " " + off.length + " source" + (off.length > 1 ? "s are" : " is") + " not enabled (see Technical details)." : "";
-        if (r.sources_exhausted) return { ok: true, text: "All enabled sources completed." + tail };
+        var tail = off.length ? " " + tr(off.length > 1 ? "{n} sources are not enabled (see Technical details)." : "{n} source is not enabled (see Technical details).", { n: off.length }) : "";
+        if (r.sources_exhausted) return { ok: true, text: tr("All enabled sources completed.") + tail };
         return { ok: false, text: "Search incomplete: some records or websites are still pending." + tail };
       },
       providerRows: function () {
@@ -308,11 +308,11 @@
         // A rerun may find every website already checked recently: that step is complete, not pending.
         var sitesCurrent = finished && !c.websites_checked && site.status === "succeeded";
         var defs = [
-          { key: "sources", label: "Search public sources", at: 0, count: c.raw ? f(c.raw) + " records" : "", done: c.raw > 0 },
-          { key: "locations", label: "Check location and relevance", at: 1, count: c.raw ? f((c.out_of_radius || 0)) + " outside · " + f((c.discarded || 0) + (c.excluded_records || 0)) + " irrelevant" : "", done: c.kept > 0 },
-          { key: "dupes", label: "Merge duplicates", at: 2, count: c.kept ? f(c.duplicates || 0) + " merged" : "", done: c.groups > 0 },
-          { key: "save", label: "Save companies", at: 3, count: r ? f(c.inserted || 0) + " new · " + f(c.updated || 0) + " updated" : "", done: (c.inserted || 0) + (c.updated || 0) > 0 },
-          { key: "sites", label: "Verify official websites", at: 4, count: c.websites_checked ? f(c.websites_checked) + " checked" : (sitesCurrent ? "already up to date" : ""), done: c.websites_checked > 0 || sitesCurrent }
+          { key: "sources", label: tr("Search public sources"), at: 0, count: c.raw ? tr(f(c.raw) + " records") : "", done: c.raw > 0 },
+          { key: "locations", label: tr("Check location and relevance"), at: 1, count: c.raw ? tr(f((c.out_of_radius || 0)) + " outside · " + f((c.discarded || 0) + (c.excluded_records || 0)) + " irrelevant") : "", done: c.kept > 0 },
+          { key: "dupes", label: tr("Merge duplicates"), at: 2, count: c.kept ? tr(f(c.duplicates || 0) + " merged") : "", done: c.groups > 0 },
+          { key: "save", label: tr("Save companies"), at: 3, count: r ? tr(f(c.inserted || 0) + " new · " + f(c.updated || 0) + " updated") : "", done: (c.inserted || 0) + (c.updated || 0) > 0 },
+          { key: "sites", label: tr("Verify official websites"), at: 4, count: c.websites_checked ? tr(f(c.websites_checked) + " checked") : (sitesCurrent ? tr("already up to date") : ""), done: c.websites_checked > 0 || sitesCurrent }
         ];
         return defs.map(function (d) {
           var state = "pending";

@@ -94,7 +94,7 @@ def parse_photon(features: list[dict]) -> list[RawCandidate]:
         point = (feature.get("geometry") or {}).get("coordinates") or [None, None]
         tags = {"name": props.get("name") or "", props.get("osm_key") or "office": props.get("osm_value") or "yes",
                 "addr:street": props.get("street"), "addr:housenumber": props.get("housenumber"),
-                "addr:postcode": props.get("postcode"), "addr:city": props.get("city")}
+                "addr:postcode": props.get("postcode"), "addr:city": props.get("city"), "addr:country": props.get("countrycode")}
         kind = {"N": "node", "W": "way", "R": "relation"}.get(props.get("osm_type"), "node")
         elements.append({"type": kind, "id": props.get("osm_id"), "lat": point[1], "lon": point[0],
                          "center": {"lat": point[1], "lon": point[0]}, "tags": {k: v for k, v in tags.items() if v}})

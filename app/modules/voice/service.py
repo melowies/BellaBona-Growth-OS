@@ -260,7 +260,8 @@ class VoiceService:
         except GrowthOSError as exc:
             log.error("Call %d has no CRM entry: %s", call.id, exc)
             return {"error": exc.message}
-        return {"company_id": call.company_id, "status": entry.crm_status, "next_step": entry.next_step, "due": entry.next_step_due_at.isoformat() if entry.next_step_due_at else None}
+        return {"company_id": call.company_id, "status": entry.crm_status, "next_step": entry.next_step, "due": entry.next_step_due_at.isoformat() if entry.next_step_due_at else None,
+                "kept": entry.activity_type == aftercall.KEPT_ACTIVITY}
 
     # ----------------------------------------------------------------- helpers
     @staticmethod

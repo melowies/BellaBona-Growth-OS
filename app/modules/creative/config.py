@@ -8,7 +8,7 @@ from __future__ import annotations
 from datetime import date
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Literal, TypeVar
+from typing import Annotated, Any, Literal, TypeVar
 
 from pydantic import Field, ValidationError, model_validator
 
@@ -57,6 +57,10 @@ class Angle(ConfigModel):
     headlines: dict[str, str]
     facts: list[str] = Field(min_length=FACTS_PER_CREATIVE, max_length=FACTS_PER_CREATIVE)
     primary_text: str
+    # The moment and the turn of the story, for the video and the carousel.
+    story: list[Annotated[str, Field(max_length=90)]] = Field(min_length=2, max_length=2)
+    # Personas this angle fits best. Empty: any persona.
+    personas: list[str] = []
     # The invented office chat that opens the chat story.
     chat: list[ChatLine] = Field(min_length=3, max_length=4)
 
