@@ -184,6 +184,17 @@ def _page(p: Mapping[str, Any]) -> dict[str, Any]:
 
 
 # ------------------------------------------------------------------ the score
+_UNDATED, _AGEING = "Taken from undated pages: ", ": the statement is ageing"
+
+
+def _note(text: str) -> str:
+    """A note that lists facts is put together from them, so each fact is translated on its own."""
+    if text.startswith(_UNDATED):
+        return i18n._(_UNDATED.strip()) + " " + "; ".join(i18n._(part) for part in text.removeprefix(_UNDATED).split("; "))
+    fact, ageing, dates = text.partition(_AGEING)
+    return f"{i18n._(fact)}{i18n._(ageing)}{dates}" if ageing else text
+
+
 def score_section(data: Mapping[str, Any], rules: ScoringRules) -> dict[str, Any] | None:
     """The breakdown of a score, every statement with the number of its fact on the same page."""
     score = data["score"]
@@ -215,7 +226,7 @@ def score_section(data: Mapping[str, Any], rules: ScoringRules) -> dict[str, Any
     return {
         "state": score["state"], "label": state.label, "meaning": state.meaning, "by_sources": by_sources, "excluded": excluded, "level": score["level"], "total": f"{score['total']:g}", "possible": f"{score['possible']:g}",
         "sum": f"{score['total']:.1f}", "components": [] if excluded else components, "criteria": criteria, "open": sum(c["state"] == OPEN for c in criteria), "missing": [] if excluded else score["missing"],
-        "notes": [{"text": n["text"], "ref": ref(n["evidence"])} for n in score["notes"]], "rules_version": score["rules_version"], "day": say.day(score["calculated_for"])}
+        "notes": [{"text": _note(n["text"]), "ref": ref(n["evidence"])} for n in score["notes"]], "rules_version": score["rules_version"], "day": say.day(score["calculated_for"])}
 
 
 def _to_check(paid: Mapping[str, Any]) -> bool:
@@ -238,7 +249,8 @@ def ranking_view(ranking: Mapping[str, Any]) -> dict[str, Any]:
         "top": [_entry(e) for e in ranking["top"]], "next": [_entry(e) for e in ranking["next"]], "researched": researched, "note": ranking["note"], "day": say.day(ranking["calculated_for"]),
         "rules_version": ranking["rules_version"], "open": states[NEEDS_RESEARCH],
         "heading": i18n._(f"{suitable} of {_count(researched, 'researched company', 'researched companies')} {'is' if suitable == 1 else 'are'} eligible."),
-        "kinds": i18n._(f"{ranking['in_top'].get('icp_match', 0)} confirmed by sources, {ranking['in_top'].get('estimated_fit', 0)} with an estimated headcount.") if ranking["top"] else "",
+        "kinds": i18n._(f"Top 10: {ranking['in_top'].get('icp_match', 0)} confirmed by sources, {ranking['in_top'].get('estimated_fit', 0)} with an estimated headcount.") if ranking["top"] else "",
+        "all_kinds": i18n._(f"All research matches ({suitable}): {states[ICP_MATCH]} confirmed by sources, {states[ESTIMATED_FIT]} with an estimated headcount.") if suitable else "",
         "short": "" if limit_reached or not researched else " ".join([i18n._("The list is never filled up."), *(f"{w}." for w in waiting)])}
 
 
@@ -248,5 +260,5 @@ def _entry(e: Mapping[str, Any]) -> dict[str, Any]:
     return {
         "id": e["company_id"], "name": e["name"], "rank": e.get("rank"), "state": e["state"], "state_label": e["state_label"], "total": f"{e['total']:g}", "possible": f"{e['possible']:g}", "level": e["level"],
         "for": [{"text": f["text"], "points": f"{f['points']:g}", "check": f["component"] in checked, "link": next((x for i in f["evidence"] if (x := web_link(i.get("url")))), None)} for f in why["for"]],
-        "unknown": [f"{m['label']}, up to {m['up_to']:g} points" for m in why["unknown"]], "notes": [n["text"] for n in why["notes"]], "blocked": why["blocked_by"],
+        "unknown": [f"{m['label']}, up to {m['up_to']:g} points" for m in why["unknown"]], "notes": [_note(n["text"]) for n in why["notes"]], "blocked": why["blocked_by"],
         "also": [a["name"] for a in e.get("also") or ()]}

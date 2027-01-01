@@ -4,6 +4,8 @@ FROM python:3.11-slim
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 DEMO_HOST=0.0.0.0 PORT=10000 MALLOC_ARENA_MAX=2
 # Quick search: the visitor's browser asks the map services, Wikidata is the server's fallback (named in the privacy notice).
 ENV DEMO_BROWSER_MAP=1 DEMO_WIKIDATA=1
+# Research of chosen companies (docs/CLOUD_AI.md). AI_GATEWAY_KEY is set on the host, never here; without it the rules read alone.
+ENV DEMO_CITY_RESEARCH=1 AI_GATEWAY_URL=https://lunchbenefit-ai.pages.dev
 WORKDIR /srv
 COPY requirements-demo.txt .
 RUN pip install --no-cache-dir -r requirements-demo.txt

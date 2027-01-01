@@ -92,18 +92,23 @@ class ExtractStage:
             if provider is not None:
                 provider.close()
         by_url = {d.url: d for d in documents}
-        rows = [_row(context.company_id, f, by_url[f.source_url]) for f in result.findings if f.source_url in by_url]
 
         def save(db: sqlite3.Connection) -> None:
-            db.execute("DELETE FROM findings WHERE company_id = ?", (context.company_id,))
-            db.executemany(
-                "INSERT INTO findings (company_id, document_id, page, field, value, quotation, outcome, reason, details, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
+            save_findings(db, context.company_id, result.findings, by_url)
 
         return StageOutcome({
             "documents": len(documents), "accepted": dict(Counter(f.field.value for f in result.findings if f.supported)),
             "rejected": sum(1 for f in result.findings if not f.supported), "requests": result.requests,
             "model_seconds": round(sum(m.wall_seconds for m in result.metrics), 1),
             "unanswered": [f"{name}: {reason}" for name, reason in result.unanswered]}, save)
+
+
+def save_findings(db: sqlite3.Connection, company_id: int, findings: list[Finding], by_url: dict[str, SourceDocument]) -> None:
+    """Replaces the findings of the company."""
+    db.execute("DELETE FROM findings WHERE company_id = ?", (company_id,))
+    db.executemany(
+        "INSERT INTO findings (company_id, document_id, page, field, value, quotation, outcome, reason, details, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        [_row(company_id, f, by_url[f.source_url]) for f in findings if f.source_url in by_url])
 
 
 def _row(company_id: int, finding: Finding, document: SourceDocument) -> tuple[object, ...]:

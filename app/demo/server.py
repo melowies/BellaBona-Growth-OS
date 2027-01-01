@@ -442,6 +442,8 @@ async def _body(request: Request, limit: int = MAX_BODY) -> bytes | None:
 
 
 _PLACEHOLDER = re.compile(rb"\[name(?: \d+)? removed\]")
+# Degrees left in front of the mark, the mark, the job title in brackets if there is one, and the words of an earlier score text.
+_NAMED = re.compile(rb"((?:\b(?:Prof|Dr|Dipl|Ing|Kfm|Phil|[Mm]ed|h|c)\.[ -]?)*" + _PLACEHOLDER.pattern + rb"(?: \((?:[^()<>\n]|\([^()<>\n]*\))*\))?) (is named|wird genannt)")
 
 
 async def _forward(app: FastAPI, request: Request, body: bytes) -> Response:
@@ -489,8 +491,10 @@ async def _forward(app: FastAPI, request: Request, body: bytes) -> Response:
 
 
 def _without_placeholders(body: bytes, *, german: bool) -> bytes:
-    """The seed marks every removed person. A visitor reads words instead of the mark."""
-    words = "Name nicht veröffentlicht" if german else "name not published"
+    """The seed marks every removed person. A visitor reads words instead of the mark. Stored score texts of the seed can
+    still say that the marked person "is named": those become the label of a proposed contact."""
+    body = _NAMED.sub(lambda m: (b"Vorgeschlagener Kontakt: " if m[2] == b"wird genannt" else b"Proposed contact: ") + m[1], body)
+    words = "[Name in der öffentlichen Demo ausgeblendet]" if german else "[name hidden in the public demo]"
     return _PLACEHOLDER.sub(words.encode("utf-8"), body)
 
 

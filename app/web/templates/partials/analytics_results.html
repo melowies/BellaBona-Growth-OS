@@ -33,7 +33,7 @@
     <thead><tr><th>Scenario</th><th class="n">Qualified leads</th><th class="n">Budget</th><th class="n">Per qualified lead</th></tr></thead>
     <tbody>{% for s in scenarios %}<tr><td>{{ _(s.label) }}</td><td class="n">{{ s.qualified|count }}</td><td class="n">{{ s.total|euro }}</td><td class="n">{{ s.cost|euro }}</td></tr>{% endfor %}</tbody>
   </table></div>
-  <p class="small muted"><span>Each row changes one thing and keeps the ad budget. Change budget, conversion rates or cost per lead on the left to try your own.</span> <span>The budget column falls when fewer leads qualify, because tastings and their reserve are paid per qualified lead.</span>{% if matches is not none %} <span>Research matches today:</span> <strong>{{ matches }}</strong>.{% endif %}</p>
+  <p class="small muted"><span>Each row changes one thing and keeps the ad budget. Change budget, conversion rates or cost per lead on the left to try your own.</span> <span>The budget column falls when fewer leads qualify, because tastings and their reserve are paid per qualified lead.</span>{% if matches is not none %} <span>All research matches today:</span> <strong>{{ matches }}</strong>.{% endif %}</p>
   {% if basis %}<div class="eco-basis-box">
     <p><strong>Why an ad lead at twice the price does not double the cost per qualified lead</strong></p>
     <dl class="eco-sum">

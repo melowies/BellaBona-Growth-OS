@@ -46,7 +46,6 @@
 "The company list is a saved search. A small live map search works above it. Restoring a company and correcting an industry work.": "Die Unternehmensliste ist eine gespeicherte Suche. Darüber gibt es eine kleine Live-Suche in der Karte. Unternehmen zurückholen und Branchen korrigieren geht."
 "Search the public map now": "Jetzt in der öffentlichen Karte suchen"
 "Asks OpenStreetMap for offices within 1 km of the city centre, at most 25. The results are not verified, not scored and not added to the company list. If no map service answers, a dated saved copy is shown and marked as such.": "Fragt OpenStreetMap nach Büros im Umkreis von 1 km um die Stadtmitte, höchstens 25. Die Ergebnisse sind nicht geprüft, nicht bewertet und werden nicht in die Unternehmensliste übernommen. Antwortet kein Kartendienst, erscheint eine datierte, gespeicherte Kopie und ist so gekennzeichnet."
-"SAVED COPY, NOT LIVE: no map service answered just now. {n} places in {city}, saved on {date} from {provider}.": "GESPEICHERTE KOPIE, NICHT LIVE: Gerade hat kein Kartendienst geantwortet. {n} Orte in {city}, gespeichert am {date} von {provider}."
 "Download this list (CSV)": "Diese Liste herunterladen (CSV)"
 "Search now": "Jetzt suchen"
 "Data © OpenStreetMap contributors, ODbL.": "Daten © OpenStreetMap-Mitwirkende, ODbL."

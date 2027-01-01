@@ -21,7 +21,7 @@
     {% if ranked_cities %}<nav class="language-pick" aria-label="City of the ranking"><span>City</span>
       {% for key, name in ranked_cities %}<a href="/research?city={{ key }}" hx-get="/partials/research/ranking?city={{ key }}" hx-target="#research-ranking"{% if key == ranked_city %} aria-current="true"{% endif %}><strong>{{ name }}</strong></a>{% endfor %}
       <a href="/research" hx-get="/partials/research/ranking?city=" hx-target="#research-ranking"{% if not ranked_city %} aria-current="true"{% endif %}><strong>All cities</strong></a></nav>{% endif %}
-    {% if ranking.researched %}<p><strong>{{ ranking.heading }}</strong> {{ ranking.kinds }} {{ ranking.short }}</p>{% endif %}
+    {% if ranking.researched %}<p><strong>{{ ranking.heading }}</strong> {{ ranking.all_kinds }} {{ ranking.kinds }} {{ ranking.short }}</p>{% endif %}
     <p>{{ ranking.note }} Headcounts, people and buying signals still need a person&rsquo;s check.</p>
     <p class="small muted">Calculated for {{ ranking.day }} by rules version {{ ranking.rules_version }}. Recalculate after you corrected a company record. The export contains every researched company.</p>
   </div>

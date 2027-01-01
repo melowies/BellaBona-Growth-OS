@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
-from app.research.facts import ESTIMATED, SITE_HEADCOUNT, Fact
+from app.research.facts import ESTIMATED, MANUAL, SITE_HEADCOUNT, Fact
 from app.research.prospects import LABELS, OPEN, STATUS_WORDS, Standing
 from app.research.scoring_config import EXCLUDED, NEEDS_RESEARCH
 
@@ -76,7 +76,8 @@ def fact(fact: Fact) -> str:
     if fact.field == "benefit":
         return f"Benefit: {BENEFITS.get(str(fact.value), str(fact.value))}"
     if fact.field == "decision_maker":
-        return f"{fact.value}{' (' + str(d['title']) + ')' if d.get('title') else ''} is named"
+        state = "Confirmed" if d.get("confirmed_by_person") or d.get("source_quality") == MANUAL else "Proposed"
+        return f"{state} contact: {fact.value}{' (' + str(d['title']) + ')' if d.get('title') else ''}"
     if fact.field == "company_status":
         return f"The company is {STATUS_WORDS.get(str(fact.value), str(fact.value))}"
     return signal(fact)

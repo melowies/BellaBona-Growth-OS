@@ -66,7 +66,7 @@
         {% if total %}<p class="muted small">{{ ready }} <span>ready to use</span>, {{ rejected }} <span>rejected</span></p>{% endif %}
         {% if finished %}<div class="research-actions">
           <button type="button" class="btn" x-data="creativeAction('/sample-figures', {}, 'Sample figures entered. They are marked as sample figures.')" @click="run()" :disabled="busy">{{ ui.icon("sparkles", 16) }}<span>Fill in sample figures</span></button>
-          {% if export_batch and not demo %}<button type="button" class="btn" x-data="creativeAction('/export', { batch: '{{ export_batch }}' }, '{count} creatives exported to {folder}')" @click="run()" :disabled="busy">{{ ui.icon("download", 16) }}<span>Export this batch</span></button>{% endif %}
+          {% if export_batch and not demo %}<button type="button" class="btn" x-data="creativeAction('/export', { batch: '{{ export_batch }}' }, 'Creatives exported to {folder}: {count}')" @click="run()" :disabled="busy">{{ ui.icon("download", 16) }}<span>Export this batch</span></button>{% endif %}
         </div>{% endif %}</div>
       {% if total %}
       <nav class="creative-filter" aria-label="Filter the library">

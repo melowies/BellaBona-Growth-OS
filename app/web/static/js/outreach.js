@@ -61,7 +61,7 @@
     hold(true, "");
     (function next(n) {
       if (!left.length) {
-        return reload().then(function () { hold(false); toast(failed ? failed + " of " + all + " companies could not be written" : "Drafts written for " + all + (all === 1 ? " company" : " companies"), failed ? "error" : "success"); });
+        return reload().then(function () { hold(false); toast(failed ? failed + " of " + all + (all === 1 ? " company" : " companies") + " could not be written" : "Drafts written for " + all + (all === 1 ? " company" : " companies"), failed ? "error" : "success"); });
       }
       var item = left.shift();
       line.textContent = tr("Writing " + n + " of " + all) + ": " + item.dataset.name;

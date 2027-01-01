@@ -452,7 +452,7 @@ def build_dashboard(
          "tip": "Real companies that match the ICP, have a named decision-maker and showed genuine interest. Simulated interactions never count."},
         {"key": "approvals", "icon": "clipboard-check", "label": "Pending approvals",
          "value": actions["pending_approvals"], "support": "Awaiting human review",
-         "tip": "Outreach messages of this campaign waiting for a human decision. Nothing is sent without approval."},
+         "tip": "Outreach messages of this campaign waiting for a human decision. Nothing is sent: approval only marks a text as agreed."},
         {"key": "cost", "icon": "wallet", "label": "Total campaign cost",
          "value": costs["real"], "money": True,
          "support": f"{costs['simulated']:.2f} EUR simulated (not included)" if costs["simulated"] else ("Real, non-simulated costs only" if costs["real"] else "No cost recorded"),

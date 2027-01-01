@@ -31,6 +31,8 @@ from app.discovery.providers.overpass import parse_elements, parse_photon
 from app.discovery.types import RawCandidate
 from app.modules.creative.claims import claim_problems
 from app.modules.creative.config import load_creative_config, with_offer
+from app.modules.outreach.public import public_drafts
+from app.research.public_city import research_company
 from app.settings import Settings
 
 logger = logging.getLogger(__name__)
@@ -368,6 +370,81 @@ def discovery_live_rank(body: BrowserResults, settings: AppSettings, app_config:
     result = {"provider": f"OpenStreetMap {service}, {i18n._('asked by your browser')}", "fetched_at": datetime.now(UTC).isoformat(timespec="seconds"),
               "radius_km": radius, "capped": body.capped, **ranked(parse_elements(elements), place, radius, settings, body.cross_border)}
     return {"city": place.name, "country": place.country, "stage": body.stage} | _shown(result, app_config) | {"mode": "live", "cached": False}
+
+
+# ------------------------------------------------------------------ research of one company of the list
+# Reads a company website on the server and may ask the AI gateway. Off until the privacy notice says so.
+RESEARCH_PER_HOUR, RESEARCH_PER_DAY = 5, 40  # per visitor and for everybody; the gateway has its own, persistent budget
+_researched: dict[tuple[str, str], tuple[float, dict[str, Any]]] = {}
+_research_hits: dict[str, list[float]] = {}
+_researching = threading.Lock()
+RESEARCH_BUSY = "Another company is being researched. Try again in half a minute."
+RESEARCH_LIMIT = "The research limit of the public demo is reached. Try again later."
+
+
+def city_research_on(settings: Settings) -> bool:
+    return settings.app_env == "demo" and os.environ.get("DEMO_CITY_RESEARCH") == "1"
+
+
+class ResearchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    city: str = Field(min_length=2, max_length=60)
+    name: str = Field(min_length=2, max_length=120)
+    website: str = Field(min_length=4, max_length=200)
+    industry: str = Field(default="unknown", max_length=60, pattern=r"^[a-z0-9_]*$")
+
+
+def _over_limit(client: str, now: float) -> bool:
+    for key in [k for k, hits in _research_hits.items() if not hits or now - hits[-1] > 86_400]:
+        del _research_hits[key]
+    own = [t for t in _research_hits.get(client, []) if now - t < 3600]
+    everybody = [t for t in _research_hits.get("", []) if now - t < 86_400]
+    if len(own) >= RESEARCH_PER_HOUR or len(everybody) >= RESEARCH_PER_DAY:
+        return True
+    _research_hits[client], _research_hits[""] = [*own, now], [*everybody, now]
+    return False
+
+
+def _left(client: str, now: float) -> int:
+    """How many more companies this visitor may have read in this hour."""
+    own = sum(now - t < 3600 for t in _research_hits.get(client, []))
+    everybody = sum(now - t < 86_400 for t in _research_hits.get("", []))
+    return max(0, min(RESEARCH_PER_HOUR - own, RESEARCH_PER_DAY - everybody))
+
+
+@router.post("/city-research-live")
+def city_research(body: ResearchRequest, request: Request, settings: AppSettings, app_config: Config) -> Any:
+    """The facts and points of one company of a live list. Read now, held ten minutes in memory, never stored."""
+    if not city_research_on(settings):
+        raise NotFoundError("This function is switched off")
+    place, _suggestions = quick.find_place(body.city, _places(settings))
+    if place is None:
+        raise NotFoundError("No city or town of this name")
+    website = body.website if "://" in body.website else f"https://{body.website}"
+    if not website.lower().startswith(("https://", "http://")):
+        return JSONResponse({"detail": "This entry has no website that can be read."}, status_code=422)
+    now = time.monotonic()
+    for key in [k for k, (at, _result) in _researched.items() if now - at >= CACHE_SECONDS]:
+        del _researched[key]
+    language = i18n.language()
+    held_as = (website, quick.fold(f"{body.name}|{place.name}|{body.industry}|{language}"))
+    client = request.headers.get("x-demo-client") or request.headers.get("cf-connecting-ip") or "unknown"
+    if held := _researched.get(held_as):
+        return held[1] | {"left": _left(client, now)}
+    if not _researching.acquire(blocking=False):
+        return JSONResponse({"detail": RESEARCH_BUSY}, status_code=429)
+    try:
+        if _over_limit(client, now):
+            return JSONResponse({"detail": RESEARCH_LIMIT}, status_code=429)
+        result = research_company(
+            name=body.name, website=website, city=place.name, country=place.country, industry=body.industry or "unknown",
+            minimum=app_config.campaign_defaults.min_employees, settings=settings,
+            drafter=lambda found: public_drafts(name=body.name, website=website, city=place.name, found=found, app_config=app_config, settings=settings, language=language))
+        if result["pages"]:
+            _researched[held_as] = (time.monotonic(), result)
+        return result | {"left": _left(client, now)}
+    finally:
+        _researching.release()
 
 
 class SentenceRequest(BaseModel):

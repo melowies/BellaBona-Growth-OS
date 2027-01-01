@@ -17,6 +17,8 @@
     Object.keys(sent).forEach(function (k) { if (sent[k] === "") delete sent[k]; });
     return sent;
   }
+  // A counted text has a wording of its own for exactly one.
+  function counted(n, one, many) { return tr(n === 1 ? one : many, { n: n }); }
   function wait(ms) { return new Promise(function (done) { setTimeout(done, ms); }); }
   function fromOverpass(plan, seconds) {
     return json(plan.overpass.url, { method: "POST", body: new URLSearchParams({ data: plan.overpass.query }) }, seconds).then(function (data) {
@@ -62,10 +64,26 @@
       });
   }
 
+  var FIELDS = { employee_count: "Employees", decision_maker: "Contact role", location: "Location", site_list: "Sites", legal_name: "Registered name", company_status: "Company status",
+    work_type: "Way of working", meals: "Meals", benefit: "Benefit", hiring: "Vacancy", buying_signal: "Buying signal", industry: "Industry", site_headcount: "Site headcount" };
+
+  // A cell that starts with = + - @ would run as a formula in a spreadsheet.
+  function cell(v) { var s = String(v == null ? "" : v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }
+  function saveCsv(name, rows) {
+    var link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob(["\ufeff" + rows.map(function (row) { return row.map(cell).join(","); }).join("\r\n")], { type: "text/csv;charset=utf-8" }));
+    link.download = name;
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
+  }
+  var MOST = 5; // companies in one go: what one visitor may have read in an hour
+  var BUSY = "Another company is being researched. Try again in half a minute.";
+  var HOW = { ai: "ai", ai_partial: "ai_partial", rules: "rules" };
+
   document.addEventListener("alpine:init", function () {
     Alpine.data("liveSearch", function () {
       return {
-        city: "", cross_border: false, noPhoton: false, busy: false, starting: false, error: "", summary: "", source: "", note: "", timing: "", companies: [], shown: 25, result: null, run: 0, clock: 0,
+        city: "", cross_border: false, noPhoton: false, busy: false, starting: false, error: "", summary: "", source: "", note: "", timing: "", companies: [], shown: 25, result: null, run: 0, clock: 0, researching: "", found: {}, picked: {}, asked: [], waiting: 0, done: 0, total: 0, queue: 0, left: null, persona: {},
         ask: function (city, stage) {
           var self = this, body = { city: city, stage: stage, cross_border: this.cross_border };
           if (!this.$root.hasAttribute("data-browser-map")) return this.send("/discovery-live", body);
@@ -95,9 +113,10 @@
           var self = this, run = ++this.run, started = performance.now(), city = this.city.trim();
           var seconds = function () { return ((performance.now() - started) / 1000).toFixed(1); };
           this.busy = true; this.error = this.summary = this.source = this.note = this.timing = ""; this.companies = []; this.result = null; this.shown = 25;
+          this.stopResearch(); this.found = {}; this.picked = {}; this.asked = []; this.persona = {};
           this.noPhoton = false; this.note = tr("Asking the map service…");
           clearInterval(this.clock);
-          this.clock = setInterval(function () { if (run === self.run) self.timing = tr("Searching for {s} seconds…", { s: Math.round((performance.now() - started) / 1000) }); }, 1000);
+          this.clock = setInterval(function () { if (run === self.run) self.timing = counted(Math.round((performance.now() - started) / 1000), "Searching for 1 second…", "Searching for {n} seconds…"); }, 1000);
           this.ask(city, "near").then(function (data) {
             if (run !== self.run) return null;
             var first = seconds();
@@ -126,13 +145,15 @@
         },
         show: function (data) {
           var at = new Date(data.fetched_at), lang = document.documentElement.lang;
-          var values = { n: data.companies.length, city: data.city, time: at.toLocaleTimeString(lang), date: at.toLocaleString(lang), provider: data.provider, x: data.excluded || 0, a: data.abroad || 0 };
+          var found = data.companies.length, abroad = data.abroad || 0;
+          var values = { city: data.city, time: at.toLocaleTimeString(lang), date: at.toLocaleString(lang), provider: data.provider,
+            companies: counted(found, "1 company", "{n} companies"), places: counted(found, "1 place", "{n} places"), entries: counted(data.excluded || 0, "1 entry", "{n} entries") };
           this.result = data; this.companies = data.companies;
           values.how = tr(data.mode === "saved" ? "saved copy" : data.cached ? "held from a request of the last ten minutes" : "live");
-          this.source = tr("Source: {provider} · {how} · {date} · {n} companies", values);
-          if (data.mode === "saved") this.summary = tr("SAVED COPY, NOT LIVE: no map service answered just now. {n} places in {city}, saved on {date} from {provider}.", values);
-          else this.summary = tr(data.cached ? "LIVE, held answer from {time}: {n} companies in {city}; {x} entries left out by the exclusion rules." : "LIVE, asked at {time}: {n} companies in {city}; {x} entries left out by the exclusion rules.", values);
-          if (values.a) this.summary += " " + tr("{a} entries across the border left out.", values);
+          this.source = tr("Source: {provider} · {how} · {date} · {companies}", values);
+          if (data.mode === "saved") this.summary = tr("SAVED COPY, NOT LIVE: no map service answered just now. {places} in {city}, saved on {date} from {provider}.", values);
+          else this.summary = tr(data.cached ? "LIVE, held answer from {time}: {companies} in {city}; {entries} left out by the exclusion rules." : "LIVE, asked at {time}: {companies} in {city}; {entries} left out by the exclusion rules.", values);
+          if (abroad) this.summary += " " + counted(abroad, "1 entry across the border left out.", "{n} entries across the border left out.");
           if (data.capped) this.summary += " " + tr("The map service cut its answer off: there are more entries than shown.");
         },
         merge: function (wide) {
@@ -167,17 +188,93 @@
             return send("/api/v1/research/city", { city: found.key, count: 10, search: true });
           }).then(function () { location.assign("/research"); }).catch(function (e) { self.error = e.message; }).finally(function () { self.starting = false; });
         },
+        selected: function () { var self = this; return this.companies.filter(function (c) { return self.picked[c.source] && c.website; }); },
+        pick: function (n) {
+          var self = this;
+          this.picked = {};
+          this.companies.filter(function (c) { return c.website; }).slice(0, n).forEach(function (c) { self.picked[c.source] = true; });
+          this.shown = Math.max(this.shown, 25);
+        },
+        stopResearch: function () { this.queue = 0; this.researching = ""; clearTimeout(this.waiting); },
+        // One company after the other, so each result appears as soon as it is there and the server reads one at a time.
+        researchSelected: function (list) {
+          var self = this, todo = (list || this.selected()).slice(0, MOST), queue = this.queue = Date.now();
+          var city = this.result.city, retries = 0;
+          this.total = todo.length; this.done = 0;
+          var next = function () {
+            if (queue !== self.queue) return;
+            var c = todo[self.done];
+            if (!c) { self.stopResearch(); return; }
+            var key = c.source, started = performance.now();
+            self.researching = key; delete self.found[key];
+            if (self.asked.indexOf(key) < 0) self.asked.push(key);
+            self.send("/city-research-live", { city: city, name: c.name, website: c.website, industry: c.industry || "unknown" })
+              .then(function (data) {
+                if (queue !== self.queue) return;
+                data.seconds = ((performance.now() - started) / 1000).toFixed(1); data.at = new Date().toISOString();
+                self.found[key] = data; self.left = data.left; self.persona[key] = data.drafts ? data.drafts.suggested : "";
+              })
+              .catch(function (e) {
+                if (queue !== self.queue) return;
+                // Another visitor's company is being read: wait and ask again.
+                if (e.message === tr(BUSY) && retries < 12) { retries += 1; self.waiting = setTimeout(next, 5000); return "again"; }
+                self.found[key] = { error: e.message };
+              })
+              .then(function (state) { if (queue !== self.queue || state === "again") return; retries = 0; self.done += 1; next(); });
+          };
+          next();
+        },
+        company: function (key) { return this.companies.filter(function (c) { return c.source === key; })[0] || { source: key, name: "" }; },
+        // The companies of this list that were read, most points first. A company without a readable page has no place.
+        ranked: function () {
+          var self = this;
+          return this.asked.filter(function (k) { return self.found[k] && self.found[k].facts && self.found[k].pages.length; })
+            .map(function (k) { return { company: self.company(k), r: self.found[k] }; })
+            .sort(function (a, b) { return b.r.score.total - a.r.score.total || b.r.score.possible - a.r.score.possible || a.company.name.localeCompare(b.company.name); });
+        },
+        unread: function () {
+          var self = this;
+          return this.asked.filter(function (k) { return self.found[k] && self.found[k].facts && !self.found[k].pages.length; }).map(function (k) { return self.company(k).name; });
+        },
+        readBy: function (mode) { return tr({ ai: "Rules and AI model", ai_partial: "Rules and AI model, in part", rules: "Rules only" }[HOW[mode]]); },
+        factBy: function (by) { return tr({ ai: "Read by the AI model", both: "Read by rules and the AI model", rules: "Read by fixed rules" }[by]); },
+        drafts: function (key) {
+          var d = this.found[key] && this.found[key].drafts, chosen = this.persona[key];
+          return d ? d.personas.filter(function (p) { return p.key === chosen; })[0] || d.personas[0] : null;
+        },
+        downloadResearch: function () {
+          var city = this.result.city;
+          var rows = [["rank", "company", "city", "website", "points", "points_possible", "read_mode", "pages_read", "fact", "value", "fact_read_by", "confidence", "state", "quotation", "source_url", "researched_at", "confirmed_by_person"]];
+          this.ranked().forEach(function (row, i) {
+            var r = row.r, head = [i + 1, row.company.name, city, row.company.website, r.score.total, r.score.possible, r.mode, r.pages.length];
+            (r.facts.length ? r.facts : [null]).forEach(function (f) {
+              var e = f && f.evidence[0];
+              rows.push(head.concat(f ? [f.field, f.value, f.by, f.confidence, f.state, e && e.quotation, e && e.url] : ["", "", "", "", "", "", ""], [r.at, "no"]));
+            });
+          });
+          saveCsv("city-research-" + city + ".csv", rows);
+        },
+        downloadDrafts: function () {
+          var self = this, city = this.result.city;
+          var rows = [["company", "city", "persona", "channel", "step", "day", "subject", "text", "status"]];
+          this.ranked().forEach(function (row) {
+            var p = self.drafts(row.company.source);
+            if (p) p.messages.forEach(function (m) { rows.push([row.company.name, city, p.label, m.channel, m.step, m.day, m.subject, m.body, "draft, not sent, facts not confirmed"]); });
+          });
+          saveCsv("outreach-drafts-" + city + ".csv", rows);
+        },
+        fieldName: function (field) { return tr(FIELDS[field] || field.replace(/_/g, " ")); },
+        named: function (text) { return String(text).split("[name hidden]").join(tr("[name hidden]")); },
+        howRead: function (r) {
+          if (!r.pages.length) return tr("The website could not be read. Nothing was found or invented.");
+          var how = { ai: "Read by rules and an AI model, every statement checked against the page.", ai_partial: "Read by rules and an AI model. The model did not answer every question.", rules: "AI capacity is not available: read by fixed rules only, so less may be found." };
+          return tr(how[r.mode]) + " " + tr("Pages read: {n}.", { n: r.pages.length });
+        },
         download: function () {
           var r = this.result, mode = r.mode === "saved" ? "saved copy, not live" : "live";
-          // A cell that starts with = + - @ would run as a formula in a spreadsheet.
-          function cell(v) { var s = String(v == null ? "" : v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }
           var rows = [["rank", "name", "preliminary_score", "reasons", "address", "website", "distance_km", "source", "city", "data_mode", "provider", "fetched_at", "headcount", "canteen", "verified"]];
           this.companies.forEach(function (c, i) { rows.push([i + 1, c.name, c.score, c.reasons.join("; "), c.address, c.website, c.distance_km, c.source, r.city, mode, r.provider, r.fetched_at, "unknown", "unknown", "no"]); });
-          var link = document.createElement("a");
-          link.href = URL.createObjectURL(new Blob(["\ufeff" + rows.map(function (row) { return row.map(cell).join(","); }).join("\r\n")], { type: "text/csv;charset=utf-8" }));
-          link.download = "quick-discovery-" + r.city + "-" + (r.mode === "saved" ? "saved" : "live") + ".csv";
-          document.body.appendChild(link); link.click(); link.remove();
-          setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
+          saveCsv("quick-discovery-" + r.city + "-" + (r.mode === "saved" ? "saved" : "live") + ".csv", rows);
         }
       };
     });

@@ -212,7 +212,7 @@ def rank(candidates: list[RawCandidate], place: Place, cfg: DiscoveryConfig, *, 
             reasons.append(f"border:{border}")
             score -= 20
         row = {
-            "key": key, "name": found.name, "kind": office or found.tags.get("man_made", ""), "address": address,
+            "key": key, "name": found.name, "kind": office or found.tags.get("man_made", ""), "industry": result.industry, "address": address,
             "website": found.website, "source": found.source_url, "distance_km": distance,
             "score": max(0, min(100, score)), "reasons": reasons,
         }

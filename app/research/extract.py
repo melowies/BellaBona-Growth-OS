@@ -175,7 +175,7 @@ def _cue_passages(document: SourceDocument, cues: re.Pattern[str]) -> str:
     return "\n".join(out)[:CUE_CHARS]
 
 
-def excerpts(request: RequestType, documents: dict[str, SourceDocument]) -> list[list[SourceExcerpt]]:
+def excerpts(request: RequestType, documents: dict[str, SourceDocument], max_batches: int = MAX_BATCHES) -> list[list[SourceExcerpt]]:
     """What the model reads for one request, in batches that fit its context. The same passage is shown once."""
     order = {kind: n for n, kind in enumerate(request.kinds)}
     chosen: list[SourceExcerpt] = []
@@ -191,7 +191,7 @@ def excerpts(request: RequestType, documents: dict[str, SourceDocument]) -> list
     used = BATCH_CHARS
     for excerpt in chosen:
         if used + len(excerpt.text) > BATCH_CHARS:
-            if len(batches) == MAX_BATCHES:
+            if len(batches) == max_batches:
                 break
             batches.append([])
             used = 0
@@ -246,8 +246,8 @@ def _own_words(claim: ProposedClaim, config: Intelligence) -> str:
 
 
 def _ask(request: RequestType, company: CompanyContext, documents: dict[str, SourceDocument], provider: AIProvider, result: Extraction,
-         config: Intelligence, recall: Recall, remember: Remember) -> Iterable[tuple[ProposedClaim, dict[str, SourceDocument]]]:
-    queue = [(batch, 0) for batch in excerpts(request, documents)]
+         config: Intelligence, recall: Recall, remember: Remember, max_batches: int) -> Iterable[tuple[ProposedClaim, dict[str, SourceDocument]]]:
+    queue = [(batch, 0) for batch in excerpts(request, documents, max_batches)]
     while queue:
         batch, depth = queue.pop(0)
         question = build(request, company, batch)
@@ -280,6 +280,7 @@ def _ask(request: RequestType, company: CompanyContext, documents: dict[str, Sou
 def extract(
     company: CompanyContext, documents: Sequence[SourceDocument], config: Intelligence, provider: AIProvider | None = None, *,
     recall: Recall = lambda _: None, remember: Remember = lambda _, __: None,
+    max_batches: int = MAX_BATCHES, for_model: Callable[[SourceDocument], bool] = lambda _: True,
 ) -> Extraction:
     """Every single finding, accepted or rejected. Nothing is merged across pages: that is the task of the next step."""
     result = Extraction()
@@ -300,8 +301,9 @@ def extract(
         for finding in machine_readable(document, company):
             add(finding)
     if provider is not None:
+        read = {key: document for key, document in keyed.items() if for_model(document)}
         for request in REQUESTS:
-            for claim, shown in _ask(request, company, keyed, provider, result, config, recall, remember):
+            for claim, shown in _ask(request, company, read, provider, result, config, recall, remember, max_batches):
                 add(judge(claim, shown, company, config, method=AI, rules=rules))
     result.findings = list(found.values())
     elsewhere = workplace.field_staff(keyed.values()) if any(f.detail == "single_site" and f.supported for f in result.findings) else None

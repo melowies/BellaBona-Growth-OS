@@ -356,7 +356,7 @@ def discovery_page(
         "labels": {"status": STATUS_LABELS, "verification": VERIFICATION_LABELS, "completeness": COMPLETENESS_LABELS},
     }
     return render(request, settings, "discovery.html", "discovery", "Discover", boot=boot, page_sizes=PAGE_SIZES, live_cities=config.cities.cities,
-                  browser_map=live.browser_map_on(settings),
+                  browser_map=live.browser_map_on(settings), city_research=live.city_research_on(settings),
                   saved_towns=sum(1 for _ in (settings.resolved_config_dir / "map_snapshots").glob("*.json")))
 
 

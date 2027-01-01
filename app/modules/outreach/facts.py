@@ -144,8 +144,16 @@ def proposed_facts(
 ) -> list[CompanyFact]:
     """Facts of the research that nobody decided about yet. A fact a person accepted or rejected never returns here, and a
     statement that may be about another company or site is left out."""
+    return proposable(company, config, found, decided={d.key for d in decisions_of(session, company)}, doubtful=doubtful, today=today)
+
+
+def proposable(
+    company: Company, config: OutreachConfig, found: Iterable[Mapping], *, decided: set[str] = frozenset(), doubtful: Iterable[int] = (),
+    today: date | None = None,
+) -> list[CompanyFact]:
+    """The same without a database: of `company` only city and website are read."""
     today = today or date.today()
-    decided, doubtful, out = {d.key for d in decisions_of(session, company)}, set(doubtful), []
+    doubtful, out = set(doubtful), []
     for fact in found:
         d = fact["details"]
         if fact["field"] not in _PROPOSABLE or say.is_unknown(fact) or fact["state"] not in _USABLE_STATES or d.get("label") == UNCERTAIN or fact_key(fact) in decided:

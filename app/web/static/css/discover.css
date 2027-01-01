@@ -262,3 +262,12 @@
 .d-live .live-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 .d-live ol.live-found { list-style: decimal; padding-left: 28px; }
 .d-live ol.live-found li { overflow-wrap: anywhere; }
+.live-research blockquote { margin: 2px 0 6px; padding-left: 10px; border-left: 2px solid var(--border); }
+.live-facts { list-style: disc; padding-left: 20px; margin: 6px 0; }
+.live-check { margin-right: 8px; width: 16px; height: 16px; vertical-align: -3px; }
+.d-live > div { min-width: 0; max-width: 100%; }
+.live-table { overflow-x: auto; max-width: 100%; }
+.live-ranks { border-collapse: collapse; font-size: 14px; } .live-ranks th, .live-ranks td { border-bottom: 1px solid var(--border); padding: 6px 10px; text-align: left; vertical-align: top; }
+.live-drafts { margin: 6px 0; } .live-drafts summary { cursor: pointer; font-weight: 600; }
+.live-message { border-top: 1px solid var(--border); padding-top: 4px; }
+.live-body { white-space: pre-wrap; max-width: 68ch; }

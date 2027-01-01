@@ -1,7 +1,8 @@
-<section class="card detail-card d-live" aria-labelledby="sec-live" x-data="liveSearch()"{% if browser_map %} data-browser-map{% endif %}>
+<section class="card detail-card d-live" aria-labelledby="sec-live" x-data="liveSearch()"{% if browser_map %} data-browser-map{% endif %}{% if city_research %} data-city-research{% endif %}>
   <h2 id="sec-live">Quick discovery: any city</h2>
   {% if browser_map %}<p class="muted small">Your browser asks the OpenStreetMap services itself, with the coordinates of the town only.</p>{% endif %}
-  <p class="muted">Type a city or town in Germany, Austria or Switzerland. Companies come from OpenStreetMap, or from Wikidata when no map service answers: first those near the centre, then in a wider circle. No website is read and no AI is used.</p>
+  {% if city_research %}<p class="muted">Type a city or town in Germany, Austria or Switzerland. Companies come from OpenStreetMap, or from Wikidata when no map service answers: first those near the centre, then in a wider circle. The search itself reads no website and uses no AI; research, further down, does both for the companies you choose.</p>
+  {% else %}<p class="muted">Type a city or town in Germany, Austria or Switzerland. Companies come from OpenStreetMap, or from Wikidata when no map service answers: first those near the centre, then in a wider circle. No website is read and no AI is used.</p>{% endif %}
   <form class="crm-search" @submit.prevent="search()">
     <label class="field" for="live-city">City<input class="input" id="live-city" type="text" x-model="city" list="live-cities" required minlength="2" maxlength="60" autocomplete="off"></label>
     <datalist id="live-cities">{% for c in live_cities %}<option value="{{ c.name }}"></option>{% endfor %}</datalist>
@@ -23,15 +24,54 @@
       {% else %}<button type="button" class="btn" :disabled="starting || (result && result.country !== 'DE')" @click="deepResearch()">Start deep research for this city</button>
       <span class="muted small" x-show="result && result.country !== 'DE'">Deep research covers towns in Germany only.</span>{% endif %}
     </div>
+    {% if city_research %}<div class="live-actions" role="group" aria-label="Research several companies">
+      <template x-for="n in [1, 3, 5]" :key="n"><button type="button" class="btn btn-small" :disabled="queue !== 0" @click="pick(n)" x-text="tr('Select top {n}', { n: n })"></button></template>
+      <button type="button" class="btn btn-primary" :disabled="!selected().length || queue !== 0" @click="researchSelected()" x-text="tr('Research selected ({n})', { n: selected().length })"></button>
+      <button type="button" class="btn" x-show="queue !== 0" @click="stopResearch()">Stop</button>
+    </div>
+    <p class="small" role="status" x-show="queue !== 0" x-text="tr('Researching company {a} of {b}…', { a: Math.min(done + 1, total), b: total })" x-cloak></p>
+    <p class="small muted" x-show="left !== null" x-text="tr('Research requests left for you in this hour: {n}.', { n: left })" x-cloak></p>
+    <div class="live-ranking" x-show="ranked().length || unread().length" x-cloak>
+      <h3>Ranking of the researched companies</h3>
+      <p class="muted small">Ordered by the points reached so far. This is not a final ICP rank: open points stay open until a person checks them.</p>
+      <div class="live-table"><table class="live-ranks">
+        <thead><tr><th scope="col">Rank</th><th scope="col">Company</th><th scope="col">Points</th><th scope="col">Up to</th><th scope="col">Facts</th><th scope="col">Read by</th><th scope="col">Seconds</th></tr></thead>
+        <tbody><template x-for="(row, i) in ranked()" :key="row.company.source"><tr><td x-text="i + 1"></td><td x-text="row.company.name"></td><td x-text="row.r.score.total"></td><td x-text="row.r.score.possible"></td><td x-text="row.r.facts.length"></td><td x-text="readBy(row.r.mode)"></td><td x-text="row.r.seconds"></td></tr></template></tbody>
+      </table></div>
+      <p class="small" x-show="unread().length" x-text="tr('Not ranked, because the website could not be read: {names}', { names: unread().join(', ') })"></p>
+      <div class="live-actions">
+        <button type="button" class="btn" :disabled="!ranked().length" @click="downloadResearch()">Download research results (CSV)</button>
+        <button type="button" class="btn" :disabled="!ranked().length" @click="downloadDrafts()">Download outreach drafts (CSV)</button>
+      </div>
+    </div>{% endif %}
     <ol class="live-found">
-      <template x-for="c in companies.slice(0, shown)" :key="c.source"><li><strong x-text="c.name"></strong>
+      <template x-for="c in companies.slice(0, shown)" :key="c.source"><li>{% if city_research %}<input type="checkbox" class="live-check" x-show="c.website" :checked="picked[c.source]" :disabled="queue !== 0 || (!picked[c.source] && selected().length >= 5)" @change="picked[c.source] = $event.target.checked" :aria-label="tr('Select {name} for research', { name: c.name })">{% endif %}<strong x-text="c.name"></strong>
         <span class="badge" x-text="tr('Preliminary {n}/100', { n: c.score })"></span>
         <span class="muted small" x-text="[c.reasons.join(', '), c.address, c.distance_km == null ? '' : c.distance_km + ' km'].filter(Boolean).join(' · ')"></span>
-        <a class="small" :href="c.source" target="_blank" rel="noopener noreferrer" x-text="c.source.indexOf('wikidata.org') > -1 ? 'Wikidata' : 'OpenStreetMap'"></a></li></template>
+        <a class="small" :href="c.source" target="_blank" rel="noopener noreferrer" x-text="c.source.indexOf('wikidata.org') > -1 ? 'Wikidata' : 'OpenStreetMap'"></a>{% if city_research %}
+        <button type="button" class="btn btn-small" x-show="c.website" :disabled="queue !== 0" @click="researchSelected([c])" x-text="researching === c.source ? tr('Reading the website…') : tr('Research')"></button>
+        <div class="live-research">
+          <template x-if="found[c.source] && found[c.source].error"><p class="research-error" role="alert" x-text="found[c.source].error"></p></template>
+          <template x-if="found[c.source] && found[c.source].facts"><div>
+            <p class="small" role="status" x-text="howRead(found[c.source])"></p>
+            <p class="small" x-show="found[c.source].pages.length"><strong x-text="tr('{t} of 100 points so far, up to {p} possible.', { t: found[c.source].score.total, p: found[c.source].score.possible })"></strong> <span class="muted">No level and no rank while something is open.</span></p>
+            <ul class="live-facts"><template x-for="(f, i) in found[c.source].facts" :key="i"><li><span class="small" x-text="fieldName(f.field) + ': ' + named(f.value)"></span> <span class="badge" x-text="factBy(f.by)"></span>
+              <template x-for="(e, n) in f.evidence" :key="n"><blockquote class="small muted"><span x-text="named(e.quotation)"></span> <a :href="e.url" target="_blank" rel="noopener noreferrer">Source page</a></blockquote></template></li></template></ul>
+            <template x-if="drafts(c.source)"><details class="live-drafts"><summary class="small">Outreach drafts</summary>
+              <p class="muted small">Written from fixed templates, without AI. Nothing is sent, and no fact is confirmed by a person: check each source before you use a draft.</p>
+              <label class="field"><span class="small">Reader</span><select class="input" x-model="persona[c.source]"><template x-for="p in found[c.source].drafts.personas" :key="p.key"><option :value="p.key" :selected="p.key === persona[c.source]" x-text="p.label"></option></template></select></label>
+              <template x-for="(m, k) in drafts(c.source).messages" :key="k"><div class="live-message">
+                <p class="small"><strong x-text="tr(m.channel) + ' · ' + tr(m.step)"></strong> <span class="muted" x-text="tr('day {n}', { n: m.day })"></span></p>
+                <p class="small" x-show="m.subject" x-text="tr('Subject') + ': ' + m.subject"></p>
+                <p class="small live-body" x-text="m.body"></p></div></template>
+            </details></template>
+          </div></template>
+        </div>{% endif %}</li></template>
     </ol>
     <button type="button" class="btn" x-show="companies.length > shown" @click="shown += 25">Show more</button>
   </div>
-  <p class="muted small">{% if demo %}Deep research reads company websites with a local AI model. It runs in the full application, not on this free demo server.{% else %}Deep research reads company websites with the local AI model and can be paused, resumed or cancelled under Research.{% endif %}</p>
+  {% if city_research %}<p class="muted small">Research reads a few pages of one company website on this server and holds the result for ten minutes. An AI model at Cloudflare may read the passages; without free AI capacity fixed rules read them. Names of people are not shown.</p>
+  {% else %}<p class="muted small">{% if demo %}Deep research reads company websites with a local AI model. It runs in the full application, not on this free demo server.{% else %}Deep research reads company websites with the local AI model and can be paused, resumed or cancelled under Research.{% endif %}</p>{% endif %}
   <p class="muted small"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">Data © OpenStreetMap contributors, ODbL.</a></p>
   <p class="muted small" x-show="result && result.provider.indexOf('Wikidata') > -1" x-cloak>The map services did not answer every request. Entries from Wikidata (CC0) are fewer and mostly larger companies with their headquarters recorded there; some may have been renamed or closed since.</p>
 </section>

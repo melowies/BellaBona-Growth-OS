@@ -13,3 +13,8 @@ services:
         value: https://lunchbenefit-demo-store.pages.dev
       - key: DEMO_STORE_KEY
         sync: false # typed in once in the dashboard, never in git
+      # City research with AI (docs/CLOUD_AI.md). It stays off until DEMO_CITY_RESEARCH=1 is set in the dashboard.
+      - key: AI_GATEWAY_URL
+        value: https://lunchbenefit-ai.pages.dev
+      - key: AI_GATEWAY_KEY
+        sync: false
