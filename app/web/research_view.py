@@ -8,6 +8,7 @@ from datetime import datetime
 from math import ceil
 from typing import Any
 
+from app import i18n
 from app.ai import HealthStatus, ProviderHealth
 from app.db.base import utc_now
 from app.research import queue as q
@@ -36,7 +37,7 @@ def _count(n: int, one: str, many: str | None = None) -> str:
     return f"{n} {one if n == 1 else many or one + 's'}"
 
 
-def span(low: float, high: float) -> str:
+def _span(low: float, high: float) -> str:
     """ "about 30 to 50 minutes". Always a range, unless both ends read the same."""
     if high < 60:
         return "less than a minute"
@@ -48,11 +49,15 @@ def span(low: float, high: float) -> str:
     return f"about {a} {unit}{'' if a == '1' else 's'}" if a == b else f"about {a} to {b} {unit}s"
 
 
+def span(low: float, high: float) -> str:
+    return i18n._(_span(low, high))
+
+
 def reason(error: str | None) -> tuple[str, str | None]:
     """The reason of a failure in plain words, and the technical text if it does not explain itself."""
     text = (error or "").strip()
     if not text:
-        return "No reason was recorded.", None
+        return "Research could not finish for this company. No further detail is stored.", None
     if text.startswith(_PLAIN):
         return text if text.endswith((".", "yaml")) else f"{text}.", None
     if m := _SOURCE_FAILED.fullmatch(text):
@@ -192,9 +197,9 @@ def job_view(
     label = STATE_LABELS[state]
     return {
         "id": job["id"], "state": state, "label": label, "active": active, "city": job["options"].get("city"), "city_name": job["options"].get("city_name"),
-        "finished": finished if total else None, "percent": round(100 * ended / total) if total else 0, "message": _message(job),
+        "finished": finished if total else None, "percent": round(100 * ended / total) if total else 0, "message": _message(job), "search_step": job.get("search_step"),
         "controls": CONTROLS.get(state, ()), "ask_again": ASK_AGAIN.get(state, 0), "rows": [company_row(c, active, now, prospects or {}) for c in job["companies"]],
-        "notice": notice, "time_left": f"{span(left['low'], left['high'])} left".capitalize() if show_time else None,
+        "notice": notice, "time_left": i18n._(f"{_span(left['low'], left['high'])} left".capitalize()) if show_time else None,
         "time_is_projected": bool(show_time and not left["measured"]), "created_at": datetime.fromisoformat(job["created_at"]), "elapsed": job.get("elapsed"),
         "announce": f"Research {label.lower()}. {finished if total else ''}".strip(),
     }

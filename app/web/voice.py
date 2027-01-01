@@ -25,7 +25,7 @@ from app.web.routes import render
 router = APIRouter(include_in_schema=False, dependencies=[Depends(require_own_origin)])
 RESULTS = {
     "booked": "Appointment booked", "callback": "Callback agreed", "refused": "Not interested", "no_consent": "No consent, ended at once",
-    "unqualified": "Not a fit, not qualified", "unclear": "Ended, not understood", "hung_up": "Call ended early",
+    "unqualified": "Not a fit, not qualified", "unclear": "Ended, not understood", "voicemail": "Mailbox reached", "hung_up": "Call ended early",
 }
 
 

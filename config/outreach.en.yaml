@@ -32,6 +32,7 @@ offer_texts:
   packaging: "Meals are delivered fresh to the office, in reusable packaging."
   reach: "We already supply more than 300 companies in Munich, Berlin and North Rhine-Westphalia."
   launch: "We are about to start in Nuremberg as well."
+  launch_short: "Soon in Nuremberg too."
 
 personas:
   office_workplace:
@@ -176,18 +177,27 @@ fact_texts:
     introduction: "You are currently looking for new colleagues, as we read in your job advert."
     value: "If you are looking for new colleagues, a good lunch can also show people outside how you work together."
     short: "You are currently looking for new colleagues, as we read in your job advert."
+  "hiring:role":
+    introduction: "We saw {source} that you are currently advertising the position “{value}”."
+    value: "You are currently hiring, among others for the position “{value}”. New colleagues notice a good lunch from their first day."
+    short: "We saw that you are currently advertising the position “{value}”."
+  "work_type:production":
+    introduction: "At your company, people also work in production, directly on site."
+    value: "People who work in production are on site at lunchtime. A delivery to the site can save these teams the trip outside."
+    short: "At your company, people also work in production, on site."
   "work_type:office_first":
     introduction: "At your company, people mostly work in the office."
     value: "At your company, people mostly work in the office, so lunch is part of the working day."
     short: "At your company, people mostly work in the office."
   "work_type:shifts":
     introduction: "At your company, people work in shifts."
+    value: "People at your company work in shifts. We are happy to clarify with you when a delivery would fit your breaks."
     invitation: "At your company, people work in shifts, so we are happy to fit an appointment around you."
     short: "At your company, people work in shifts."
   location:
     introduction: "Your company has a site in {town}."
     value: "For your site in {town}, a delivery to the office could be a simple solution."
-    invitation: "Your site in {town} would be a good place for it."
+    invitation: "We are happy to agree date and format for your {town} site with you."
     short: "We noticed your site in {town}."
 
 benefit_words:
@@ -200,8 +210,6 @@ benefit_words:
   training: professional training
   flexible_hours: flexible working hours
   pension: a company pension
-  discounts: employee discounts
-  home_office: remote work
 
 ai:
   # Every word of three or more letters must be here, in the template or in a cited fact.

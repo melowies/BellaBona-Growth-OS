@@ -28,7 +28,7 @@ _DEGREE = (r"(?:(?:Prof|Priv|Doz|Dr|Dipl|Ing|Ingenieur|Ingenieurin|Kfm|Kffr|med|
 _NAME_PART = r"(?:[A-ZÄÖÜÁÉÇŠŽ][\w'’]+(?:-[A-ZÄÖÜ]?[\w'’]+)*|[A-ZÄÖÜ]\.)"
 _PERSON = re.compile(rf"{_DEGREE}*{_NAME_PART}(?:[ \t]+(?:von|van|de|der|zu|den|el|al|di|da|{_NAME_PART})){{1,4}}")
 _NOT_PERSON = re.compile(
-    r"gmbh|\bAG\b|\bKG\b|\bSE\b|(?:ung|ungen|schaft|schaften|ion|ment|abteilung|service|vertrieb|leiter|leiterin|leitung|prokurist|prokuristin|vorstand|vorsitzender|vorsitzende|inhaber|inhaberin|CEO|CFO|COO|führer|führerin|team|kontakt|telefon"
+    r"gmbh|\bAG\b|\bKG\b|\bSE\b|(?:ung|ungen|schaft|schaften|ion|ment|abteilung|service|vertrieb|leiter|leiterin|leitung|prokurist|prokuristin|vorstand|direktor|direktorin|banking|vorsitzender|vorsitzende|inhaber|inhaberin|CEO|CFO|COO|führer|führerin|team|kontakt|telefon"
     r"|gericht|register|angaben|kammer|standorte?|locations?|legal|basis|global|contact|gutachter\w*|gesellschafter\w*|büro|ingenieurbüro|download|profile?|impressum|imprint|anschrift|gasse|platz|allee|straße|management|manager|director|officer|sales|solutions|technik|produktion|einkauf|verkauf|marketing)\b", re.IGNORECASE)
 # Lines of an imprint that look like a name: "VAT ID NUMBER", "Inhaltlich Verantwortlicher".
 _IMPRINT_WORDS = re.compile(r"\b(?:VAT|ID|USt|UStG|TAX|TMG|DDG|RStV|MStV|number|nummer|inhaltlich\w*|verantwortlich\w*|vertretungsberechtigt\w*|umsatzsteuer\w*|steuer(?:nummer|nr|id\w*)|redaktion\w*|haftung\w*|urheberrecht\w*|bildnachweis\w*)\b", re.IGNORECASE)

@@ -1,4 +1,4 @@
-{% import "_art.html" as a %}{% from "_brand.html" import head, fit with context %}
+{% import "_art.html" as a %}{% from "_brand.html" import head, fit, icon with context %}
 <!doctype html><html lang="{{ config.language }}" class="theme-{{ theme }}"><head>{{ head(width, height) }}
 {# Nine seconds: headline and scene, three facts, then brand and call to action. The renderer sets the time of every animation. #}
 {% set intro = seconds * 0.31 %}{% set step = seconds * 0.155 %}{% set end = intro + 3 * step %}
@@ -12,6 +12,7 @@ h1 { position: absolute; left: 72px; top: 200px; width: 936px; height: 440px; fo
 .fact { color: var(--burgundy); } .fact .panel { position: absolute; inset: 0; background: var(--ivory); animation: wipe .45s both; animation-delay: inherit; }
 .fact:nth-of-type(3) { color: var(--ivory); } .fact:nth-of-type(3) .panel { background: var(--raspberry); } .fact:nth-of-type(4) .panel { background: var(--pink); }
 .number { position: absolute; left: 72px; top: 250px; font-size: 380px; line-height: .8; font-style: italic; color: var(--raspberry); } .fact:nth-of-type(3) .number { color: var(--pink); }
+.mark { position: absolute; right: 72px; top: 270px; width: 300px; height: 300px; border-radius: 50%; background: var(--burgundy); color: var(--ivory); display: grid; place-items: center; } .mark .icon { width: 186px; height: 186px; }
 h2 { position: absolute; left: 72px; top: 660px; width: 936px; height: 250px; font-size: 118px; line-height: 1.04; }
 .text { position: absolute; left: 72px; top: 940px; width: 900px; height: 210px; font-size: 56px; line-height: 1.32; }
 .fact > :not(.panel) { animation: up .5s both; animation-delay: inherit; }
@@ -24,7 +25,7 @@ h2 { position: absolute; left: 72px; top: 660px; width: 936px; height: 250px; fo
 @keyframes wipe { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
 </style></head><body><main class="sheet">
 <section class="layer intro"><h1 class="serif" data-fit="headline">{{ copy.headline }}</h1><div class="scene">{{ a.art(art) }}</div></section>
-{% for fact in copy.facts %}<section class="layer fact" style="animation-delay: {{ intro + (loop.index0 * step) }}s"><div class="panel"></div><span class="serif number">{{ loop.index }}</span>
+{% for fact in copy.facts %}<section class="layer fact" style="animation-delay: {{ intro + (loop.index0 * step) }}s"><div class="panel"></div><span class="serif number">{{ loop.index }}</span><span class="mark">{{ icon(fact.key) }}</span>
   <h2 class="serif" data-fit="fact title {{ loop.index }}">{{ fact.title }}</h2><p class="text" data-fit="fact text {{ loop.index }}">{{ fact.text }}</p></section>
 {% endfor %}<section class="layer end"><div class="panel"></div><span class="logo" data-brand>Bella&amp;Bona</span><p data-fit="subline">{{ copy.subline }}</p><span class="cta on-sheet">{{ config.cta }}</span></section>
 {% if fictional %}<div class="top"><span></span><span class="fiction">{{ config.fiction_label }}</span></div>{% endif %}

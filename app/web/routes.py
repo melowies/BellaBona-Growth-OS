@@ -29,8 +29,11 @@ from app.modules.acceptance.service import accepted_evidence
 from app.modules.capabilities.service import MODULES, _dialect
 from app.modules.companies.service import get_company
 from app.modules.dashboard.view import STAGE_LABELS, build_dashboard
+from app.modules.economics.config import load_economics
+from app.modules.economics.model import calculate
 from app.modules.qualification.service import evaluate_company
 from app.research.config import load_research_config
+from app.web import live
 from app.settings import Settings
 from app.web.context import (
     CAMPAIGN_COOKIE,
@@ -47,6 +50,7 @@ from app.web.company_list import (
 )
 from app.web.decisions_view import words
 from app.web.evidence import TEMPLATE_FILTERS, TEMPLATE_GLOBALS, evidence_groups, evidence_rows, state_counts
+from app.web.results_view import ranking_view
 
 WEB_DIR = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=str(WEB_DIR / "templates"))
@@ -180,6 +184,34 @@ def _research_fits(request: Request, city: str | None) -> dict[str, object] | No
         return None
 
 
+def _research_top(request: Request, city: str | None) -> dict[str, Any] | None:
+    """The same ranking as the Research page, so that Overview never shows a second, different order."""
+    try:
+        view = ranking_view(request.app.state.research.ranking(city=city))
+    except Exception:
+        logger.warning("The research Top 10 is not shown on Overview", exc_info=True)
+        return None
+    return view if view["top"] else None
+
+
+def _planned_cost_per_lead(settings: Settings) -> float | None:
+    """The forecast of the Analytics page at its planned assumptions, shown beside the still empty actual figure."""
+    try:
+        economics = load_economics(settings)
+        return calculate(economics, economics.values()).cost
+    except ConfigurationError:
+        logger.warning("The forecast is not shown on Overview", exc_info=True)
+        return None
+
+
+def _overview_context(request: Request, session: Session, config: AppConfig, settings: Settings) -> dict[str, Any]:
+    campaign = resolve_campaign(request, session)
+    city = campaign.city if campaign else None
+    data = build_dashboard(session, config, campaign.id if campaign else None, research=_research_fits(request, city))
+    return {"d": data, "summary": data["summary"], "verification_labels": VERIFICATION_LABELS,
+            "ranking": _research_top(request, city), "money": i18n.euro, "planned_cpl": _planned_cost_per_lead(settings)}
+
+
 @router.get("/", response_class=HTMLResponse)
 def overview(
     request: Request,
@@ -187,10 +219,7 @@ def overview(
     settings: Settings = Depends(get_settings_dep),
     config: AppConfig = Depends(get_config_dep),
 ) -> HTMLResponse:
-    campaign = resolve_campaign(request, session)
-    data = build_dashboard(session, config, campaign.id if campaign else None, research=_research_fits(request, campaign.city if campaign else None))
-    return render(request, settings, "overview.html", "overview", "Overview", d=data, summary=data["summary"],
-                  verification_labels=VERIFICATION_LABELS)
+    return render(request, settings, "overview.html", "overview", "Overview", **_overview_context(request, session, config, settings))
 
 
 @router.get("/partials/overview", response_class=HTMLResponse)
@@ -200,12 +229,8 @@ def overview_partial(
     settings: Settings = Depends(get_settings_dep),
     config: AppConfig = Depends(get_config_dep),
 ) -> HTMLResponse:
-    campaign = resolve_campaign(request, session)
-    data = build_dashboard(session, config, campaign.id if campaign else None, research=_research_fits(request, campaign.city if campaign else None))
-    return render(
-        request, settings, "partials/overview_content.html", "overview", "Overview", d=data, summary=data["summary"],
-        verification_labels=VERIFICATION_LABELS,
-    )
+    return render(request, settings, "partials/overview_content.html", "overview", "Overview",
+                  **_overview_context(request, session, config, settings))
 
 
 def _research_limit(settings: Settings) -> int | None:
@@ -224,12 +249,17 @@ def companies(
     config: AppConfig = Depends(get_config_dep),
 ) -> HTMLResponse:
     campaign = resolve_campaign(request, session)
-    data = list_companies(session, config, campaign, ListState.parse(request.query_params))
+    try:
+        proposed = request.app.state.research.list_view()
+    except Exception:  # the company list must open when the research database cannot be read
+        logger.warning("Research results are not available for the company list", exc_info=True)
+        proposed = {}
+    data = list_companies(session, config, campaign, ListState.parse(request.query_params), proposed)
     response = render(
         request, settings, "companies.html", "companies", "Companies", campaign=campaign, **data,
         stages=[(s.value, STAGE_LABELS[s.value]) for s in PipelineStage],
         verification_labels=VERIFICATION_LABELS, completeness_labels=COMPLETENESS_LABELS, page_sizes=PAGE_SIZES,
-        research_limit=_research_limit(settings),
+        research_limit=None if getattr(request.app.state, "demo", False) else _research_limit(settings),
     )
     if request.headers.get("HX-Request"):
         # The address bar always holds the exact state, without empty or invalid parameters.
@@ -325,7 +355,9 @@ def discovery_page(
         "industry_groups": [g.model_dump() for g in manager.cfg.industry_groups],
         "labels": {"status": STATUS_LABELS, "verification": VERIFICATION_LABELS, "completeness": COMPLETENESS_LABELS},
     }
-    return render(request, settings, "discovery.html", "discovery", "Discover", boot=boot, page_sizes=PAGE_SIZES, live_cities=config.cities.cities)
+    return render(request, settings, "discovery.html", "discovery", "Discover", boot=boot, page_sizes=PAGE_SIZES, live_cities=config.cities.cities,
+                  browser_map=live.browser_map_on(settings),
+                  saved_towns=sum(1 for _ in (settings.resolved_config_dir / "map_snapshots").glob("*.json")))
 
 
 def _industry_options(request: Request, config: AppConfig) -> list[tuple[str, str]]:

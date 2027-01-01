@@ -15,10 +15,11 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_db, get_settings_dep
 from app.api.origin import require_own_origin
+from app import i18n
 from app.core.errors import InvalidRequestError
 from app.modules.economics.actuals import read_actuals
 from app.modules.economics.config import KIND_LABELS, load_economics, read_values
-from app.modules.economics.model import TARGET, calculate, count, double_cost_texts, euro, scenarios
+from app.modules.economics.model import TARGET, calculate, cost_basis, count, double_cost_texts, drivers, euro, scenarios
 from app.modules.economics.pdf import print_one_page
 from app.settings import Settings
 from app.web.context import resolve_campaign
@@ -28,6 +29,7 @@ logger = logging.getLogger("app.analytics")
 router = APIRouter(include_in_schema=False, dependencies=[Depends(require_own_origin)])
 templates.env.filters["euro"] = euro
 templates.env.filters["count"] = count
+templates.env.filters["ondate"] = i18n.day
 Db = Annotated[Session, Depends(get_db)]
 Config = Annotated[Settings, Depends(get_settings_dep)]
 
@@ -45,7 +47,7 @@ def _view(request: Request, session: Session, settings: Settings) -> dict[str, A
         matches = found["confirmed"] + found["estimated"] if found["researched"] else None
     except Exception:  # the forecast must show without the research database
         logger.warning("The forecast is shown without the research matches", exc_info=True)
-    return {"scenarios": scenarios(config, values, matches), "matches": matches, "eco": config, "values": values, "problems": problems, "f": forecast, "double": double_cost_texts(config, forecast), "target": TARGET, "query": f"?{query}" if query else "",
+    return {"scenarios": scenarios(config, values, matches), "drivers": drivers(config, values), "basis": cost_basis(config, values), "matches": matches, "eco": config, "values": values, "problems": problems, "f": forecast, "double": double_cost_texts(config, forecast), "target": TARGET, "query": f"?{query}" if query else "",
             "records": read_actuals(session, campaign.id if campaign else None), "kind_labels": KIND_LABELS, "inputs": {i.key: i for i in config.inputs}}
 
 

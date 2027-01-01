@@ -25,7 +25,9 @@ from app.core.errors import NotFoundError
 from app import i18n
 from app.demo import voices
 from app.discovery import quick
+from app.discovery.geo import distance_from_center
 from app.discovery.config import load_discovery_config
+from app.discovery.providers import wikidata_quick
 from app.discovery.providers.overpass import parse_elements, parse_photon
 from app.discovery.types import RawCandidate
 from app.modules.creative.claims import claim_problems
@@ -87,8 +89,25 @@ def creative_draft(body: DraftRequest, settings: AppSettings, app_config: Config
 # Deliberately small: two bounded map queries per city, one request to the public service at a time. No website is read
 # and no model is asked. Answers are held in memory for ten minutes and never stored, as the privacy notice says.
 ENDPOINTS = ("https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter")
+# The usage policy of the main instance rules out websites like the public demo. Private.coffee allows any project:
+# the demo, on the server and in the visitor's browser, asks that one only.
+# https://wiki.openstreetmap.org/wiki/Overpass_API (table "Instances with global data coverage")
+DEMO_ENDPOINT = "https://overpass.private.coffee/api/interpreter"
+# Wikimedia asks for a way to reach whoever runs the client: the address of the public site, never a person.
+# https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy
+AGENT = "LunchBenefitDemo/1.0 (https://lunchbenefit.pages.dev) httpx"
 PHOTON_URL = "https://photon.komoot.io/reverse"
 CACHE_SECONDS, PAUSE_SECONDS, ANSWER_BYTES = 600, 5, 900_000
+# Photon answers with at most 50 places a request, so the wide search asks for a few kinds of business one by one.
+PHOTON_QUERIES = {
+    "near": (("office",),),
+    "wide": (("office:company", "man_made:works"), ("office:it",),
+             ("office:engineer", "office:consulting", "office:research", "office:lawyer", "office:tax_advisor", "office:accountant", "office:architect"),
+             ("office:financial", "office:advertising_agency", "office:newspaper", "office:telecommunication", "office:logistics")),
+}
+OVERPASS_SECONDS, OVERPASS_SECONDS_WITH_SECOND, OVERPASS_REST_SECONDS = 14, 8, 600
+_overpass_rests_until = 0.0
+_wikidata_held: dict[str, tuple[float, list[RawCandidate]]] = {}
 _found: dict[tuple[str, str], tuple[float, dict[str, Any]]] = {}
 _asking = threading.Lock()
 _last_request = 0.0
@@ -105,10 +124,10 @@ class SearchRequest(BaseModel):
     stage: Literal["near", "wide"] = "near"
 
 
-def _ask_service(method: str, url: str, settings: Settings, **kwargs: Any) -> dict[str, Any]:
+def _ask_service(method: str, url: str, settings: Settings, *, timeout: float = OVERPASS_SECONDS, **kwargs: Any) -> dict[str, Any]:
     """The JSON a public map service answers with, at most ANSWER_BYTES of it."""
-    headers = {"User-Agent": load_discovery_config(settings).http.user_agent, "Accept": "application/json"}
-    with httpx.stream(method, url, timeout=14, headers=headers, **kwargs) as answer:
+    headers = {"User-Agent": AGENT, "Accept": "application/json"}
+    with httpx.stream(method, url, timeout=timeout, headers=headers, **kwargs) as answer:
         answer.raise_for_status()
         body = bytearray()
         for chunk in answer.iter_bytes():
@@ -118,11 +137,11 @@ def _ask_service(method: str, url: str, settings: Settings, **kwargs: Any) -> di
     return json.loads(bytes(body))
 
 
-def _overpass(text: str, settings: Settings) -> list[dict[str, Any]]:
+def _overpass(text: str, settings: Settings, timeout: float = OVERPASS_SECONDS) -> list[dict[str, Any]]:
     """The elements the public service answers with. Raises ValueError if no endpoint gives a usable answer."""
-    for endpoint in ENDPOINTS:
+    for endpoint in ((DEMO_ENDPOINT,) if settings.app_env == "demo" else ENDPOINTS):
         try:
-            answer = _ask_service("POST", endpoint, settings, data={"data": text})
+            answer = _ask_service("POST", endpoint, settings, timeout=timeout, data={"data": text})
             if not answer["elements"] and answer.get("remark"):
                 raise ValueError(answer["remark"])  # a server that gave up answers with nothing and a remark
             return answer["elements"]
@@ -132,27 +151,73 @@ def _overpass(text: str, settings: Settings) -> list[dict[str, Any]]:
 
 
 def _photon(place: quick.Place, stage: str, settings: Settings) -> list[RawCandidate]:
-    """A second, independent search service over the same map data."""
-    radius, limit = quick.STAGES[stage]
-    params = {"lat": f"{place.latitude:.5f}", "lon": f"{place.longitude:.5f}", "osm_tag": "office", "radius": f"{radius:g}", "limit": str(limit)}
+    """A second, independent search service over the same map data. Only coordinates, radius and kinds of entry are sent."""
+    radius = quick.STAGES[stage][0]
+    found: dict[tuple[str, int], dict[str, Any]] = {}
+    for tags in PHOTON_QUERIES[stage]:
+        params = [("lat", f"{place.latitude:.5f}"), ("lon", f"{place.longitude:.5f}"), ("radius", f"{radius:g}"), ("limit", "50"),
+                  *[("osm_tag", tag) for tag in tags]]
+        try:
+            features = _ask_service("GET", PHOTON_URL, settings, timeout=8, params=params)["features"]
+        except (httpx.HTTPError, ValueError, KeyError) as exc:
+            if not found:
+                raise ValueError(str(exc)) from exc
+            logger.warning("Photon stopped answering, the list is shorter: %s", exc)
+            break
+        for feature in features:
+            properties = feature.get("properties") or {}
+            found[(properties.get("osm_type"), properties.get("osm_id"))] = feature
+    return parse_photon(list(found.values()))
+
+
+def _wikidata(place: quick.Place, stage: str, settings: Settings) -> list[RawCandidate]:
+    """The third source: fewer and mostly larger companies, always within the wider circle."""
+    text = wikidata_quick.query(place.latitude, place.longitude, quick.STAGES["wide"][0])
+    if (held := _wikidata_held.get(text)) and time.monotonic() - held[0] < CACHE_SECONDS:
+        return held[1]  # both stages ask the same, and the service allows few requests
     try:
-        return parse_photon(_ask_service("GET", PHOTON_URL, settings, params=params)["features"])
+        answer = _ask_service("GET", wikidata_quick.ENDPOINT, settings, timeout=20, params={"query": text, "format": "json"})
+        found = wikidata_quick.parse(answer["results"]["bindings"])
     except (httpx.HTTPError, KeyError) as exc:
         raise ValueError(str(exc)) from exc
+    if len(_wikidata_held) > 50:
+        _wikidata_held.clear()
+    _wikidata_held[text] = (time.monotonic(), found)
+    return found
+
+
+# Further sources in the order they are tried: name shown, function, and the switch the public demo needs for it.
+FALLBACKS = (("Photon (OpenStreetMap data)", "_photon", "DEMO_PHOTON_FALLBACK"), ("Wikidata", "_wikidata", "DEMO_WIKIDATA"))
+
+
+def _further_sources(settings: Settings) -> list[tuple[str, str]]:
+    """On this computer all of them. In the public demo only those its privacy notice names."""
+    return [(name, function) for name, function, switch in FALLBACKS if settings.app_env != "demo" or os.environ.get(switch) == "1"]
 
 
 def ask_now(place: quick.Place, stage: str, settings: Settings) -> dict[str, Any]:
     """One live answer, ranked. Raises ValueError when no service answers."""
-    provider = "OpenStreetMap Overpass"
-    try:
-        candidates = parse_elements(_overpass(quick.query(place, stage), settings))
-    except ValueError:
-        # Off in the public demo until its privacy notice names this second service.
-        if os.environ.get("DEMO_PHOTON_FALLBACK") != "1":
-            raise
-        provider, candidates = "Photon (OpenStreetMap data)", _photon(place, stage, settings)
+    global _overpass_rests_until
+    provider, candidates, further = "OpenStreetMap Overpass", None, _further_sources(settings)
+    # A service that just failed is not waited for again by every visitor, as long as there is another source.
+    if not further or time.monotonic() >= _overpass_rests_until:
+        try:
+            candidates = parse_elements(_overpass(quick.query(place, stage), settings, OVERPASS_SECONDS_WITH_SECOND if further else OVERPASS_SECONDS))
+        except ValueError:
+            if not further:
+                raise
+            _overpass_rests_until = time.monotonic() + OVERPASS_REST_SECONDS
+    for name, function in further:
+        if candidates is not None:
+            break
+        try:
+            provider, candidates = name, globals()[function](place, stage, settings)
+        except ValueError as exc:
+            logger.warning("Live search failed at %s: %s", name, exc)
+    if candidates is None:
+        raise ValueError("no source answered")
     companies, excluded = quick.rank(candidates, place, load_discovery_config(settings))
-    return {"provider": provider, "fetched_at": datetime.now(UTC).isoformat(timespec="seconds"), "radius_km": quick.STAGES[stage][0],
+    return {"provider": provider, "fetched_at": datetime.now(UTC).isoformat(timespec="seconds"), "radius_km": quick.STAGES["wide" if provider == "Wikidata" else stage][0],
             "companies": companies, "excluded": excluded}
 
 
@@ -160,24 +225,20 @@ def _places(settings: Settings) -> Path:
     return settings.resolved_config_dir / "places.json"
 
 
-def saved_copy(place: quick.Place, app_config: AppConfig, settings: Settings) -> dict[str, Any] | None:
+def saved_copy(place: quick.Place, settings: Settings) -> dict[str, Any] | None:
     """The dated copy of one search that ships with the configuration (scripts/refresh_map_snapshots.py)."""
-    names = {quick.fold(n) for n in (place.name, *place.aliases)}
-    for city in app_config.cities.cities:
-        if quick.fold(city.name) not in names:
-            continue
-        try:
-            return json.loads((settings.resolved_config_dir / "map_snapshots" / f"{city.key}.json").read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return None
-    return None
+    try:
+        return json.loads((settings.resolved_config_dir / "map_snapshots" / f"{quick.slug(place.name)}.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
 
 
 def _shown(result: dict[str, Any], app_config: AppConfig) -> dict[str, Any]:
     """Reasons in words, in the language of the page. The held answer keeps codes."""
     german = i18n.language() == "de"
     industries = {x.key: x.label_de if german else x.label_en for x in app_config.industries.industries}
-    words = {"legal_form": i18n._("Legal form in the name"), "website": i18n._("Website listed"), "works": i18n._("Production site on the map")}
+    words = {"legal_form": i18n._("Legal form in the name"), "website": i18n._("Website listed"), "works": i18n._("Production site on the map"),
+             "branch": i18n._("Local agency or one of several branches")}
 
     def reason(code: str) -> str:
         if code.startswith("industry:"):
@@ -217,7 +278,7 @@ def discovery_live(body: SearchRequest, settings: AppSettings, app_config: Confi
         try:
             result = ask_now(place, body.stage, settings)
         except ValueError:
-            copy = saved_copy(place, app_config, settings) if body.stage == "near" else None
+            copy = saved_copy(place, settings) if body.stage == "near" else None
             if copy is None:
                 return JSONResponse({"detail": NO_ANSWER}, status_code=503)
             return head | _shown(copy, app_config) | {"mode": "saved", "cached": True}
@@ -225,6 +286,74 @@ def discovery_live(body: SearchRequest, settings: AppSettings, app_config: Confi
         return head | _shown(result, app_config) | {"mode": "live", "cached": False}
     finally:
         _asking.release()
+
+
+# ------------------------------------------------------------------ the same search, asked by the visitor's browser
+# The map services refuse the host of the public demo, not its visitors. Off until the privacy notice says so.
+def browser_map_on(settings: Settings) -> bool:
+    return settings.app_env == "demo" and os.environ.get("DEMO_BROWSER_MAP") == "1"
+
+
+class BrowserPlace(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    type: Literal["node", "way", "relation"]
+    id: int = Field(ge=1, le=10**13)
+    name: str = Field(min_length=1, max_length=120)
+    key: Literal["office", "man_made"] = "office"
+    value: str = Field(default="yes", max_length=40, pattern=r"^[a-z0-9_;:-]*$")
+    lat: float = Field(ge=45, le=56)
+    lon: float = Field(ge=5, le=18)
+    street: str = Field(default="", max_length=80)
+    housenumber: str = Field(default="", max_length=12)
+    postcode: str = Field(default="", max_length=10)
+    website: str = Field(default="", max_length=200)
+
+
+class BrowserResults(SearchRequest):
+    source: Literal["overpass", "photon"]
+    places: list[BrowserPlace] = Field(max_length=300)
+
+
+def _browser_only(settings: Settings) -> None:
+    if not browser_map_on(settings):
+        raise NotFoundError("This function is switched off")
+
+
+@search_router.post("/discovery-live-plan")
+def discovery_live_plan(body: SearchRequest, settings: AppSettings) -> Any:
+    """What the browser has to ask the map service for a typed town: coordinates, radius and kinds of entry."""
+    _browser_only(settings)
+    place, suggestions = quick.find_place(body.city, _places(settings))
+    if place is None:
+        return JSONResponse({"detail": "No city or town of this name in Germany, Austria or Switzerland.", "suggestions": suggestions}, status_code=404)
+    radius = quick.STAGES[body.stage][0]
+    return {"city": place.name, "overpass": {"url": DEMO_ENDPOINT, "query": quick.query(place, body.stage)},
+            "photon": {"url": PHOTON_URL, "queries": [[["lat", f"{place.latitude:.5f}"], ["lon", f"{place.longitude:.5f}"], ["radius", f"{radius:g}"],
+                                                       ["limit", "50"], *[["osm_tag", tag] for tag in tags]] for tags in PHOTON_QUERIES[body.stage]]}}
+
+
+@search_router.post("/discovery-live-rank")
+def discovery_live_rank(body: BrowserResults, settings: AppSettings, app_config: Config) -> Any:
+    """Ranks what the browser got. It is the visitor's own input: checked, shown to them only, never kept."""
+    _browser_only(settings)
+    place, _suggestions = quick.find_place(body.city, _places(settings))
+    if place is None:
+        raise NotFoundError("No city or town of this name")
+    radius = quick.STAGES[body.stage][0]
+    elements = []
+    for entry in body.places:
+        km = distance_from_center(entry.lat, entry.lon, place.latitude, place.longitude)
+        if km is not None and km > radius * 1.3:
+            continue
+        tags = {"name": entry.name, entry.key: entry.value or "yes", "addr:street": entry.street, "addr:housenumber": entry.housenumber,
+                "addr:postcode": entry.postcode, "website": entry.website}
+        elements.append({"type": entry.type, "id": entry.id, "lat": entry.lat, "lon": entry.lon, "center": {"lat": entry.lat, "lon": entry.lon},
+                         "tags": {k: v for k, v in tags.items() if v}})
+    companies, excluded = quick.rank(parse_elements(elements), place, load_discovery_config(settings))
+    service = "Overpass (Private.coffee)" if body.source == "overpass" else "Photon (komoot)"
+    result = {"provider": f"OpenStreetMap {service}, {i18n._('asked by your browser')}", "fetched_at": datetime.now(UTC).isoformat(timespec="seconds"),
+              "radius_km": radius, "companies": companies, "excluded": excluded}
+    return {"city": place.name, "country": place.country, "stage": body.stage} | _shown(result, app_config) | {"mode": "live", "cached": False}
 
 
 class SentenceRequest(BaseModel):

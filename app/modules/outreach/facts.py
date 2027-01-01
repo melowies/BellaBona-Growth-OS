@@ -17,6 +17,7 @@ from app.db.models import Company
 from app.db.models.enums import VerificationStatus
 from app.modules.acceptance.service import accepted_facts
 from app.modules.outreach.config import OutreachConfig, Words
+from app.research.scoring import other_region
 from app.research import fact_words as say
 from app.research.decisions import Decision, decisions_of, fact_key
 from app.research.display import plain_text, web_link
@@ -68,6 +69,18 @@ def short_name(name: str) -> str:
     return _LEGAL.sub("", name.strip()).rstrip(" ,&") or name.strip()
 
 
+_GENDER = re.compile(r"(?i)\s*[(\[]\s*(?:[mwfdxu](?:\s*[|/,]\s*[mwfdxu*])+|all genders|gn|human)\s*[)\]]|(?<=\w)[:*]in(?:nen)?\b|/-?in\b|\s+[mwf]/[wmf]/d\b|\(senior-?\)")
+# Not a title that reads well in a letter: a training place, a student job, a whole sentence of an advertisement, or a
+# vacancy in HR itself, which is awkward to raise with the person who fills it.
+_NOT_A_ROLE = re.compile(r"(?i)ausbildung|azubi|auszubildend|praktik|werkstudent|student|aushilfe|minijob|initiativ|quereinsteiger|\b(?:dann|wir|dich|deine?|beginne|bewirb|gesucht|oder)\b|personal|recruit|\bhr\b|[0-9!?:]|[|]")
+
+
+def role_title(value: str) -> str:
+    """The title of an open position as it can be named in a message, or nothing."""
+    title = " ".join(_GENDER.sub(" ", plain_text(value)).split()).strip(" -–,*")
+    return title if 5 <= len(title) <= 45 and not _NOT_A_ROLE.search(title) else ""
+
+
 def _people(note: Mapping[str, object], words: Words) -> str | None:
     """The number as the source states it. An estimate or a range is never written to anybody."""
     number = str(note.get("value") or "").strip()
@@ -96,7 +109,10 @@ def _accepted(d: Decision, company: Company, config: OutreachConfig, today: date
             return None
     if field == "hiring" and str(note.get("text") or "").startswith("No vacancies"):
         return None
+    if field == "hiring" and (title := role_title(raw)):
+        kind = "hiring:role"
     words = {
+        "hiring": lambda: role_title(raw) or "-",
         "benefit": lambda: config.benefit_words.get(raw), SITE_HEADCOUNT: lambda: _people(note, config.words), "employee_count": lambda: _people(note, config.words),
         CONTACT: lambda: plain_text(raw), "location": lambda: town,
     }.get(field, lambda: "-")()
@@ -134,6 +150,9 @@ def proposed_facts(
         d = fact["details"]
         if fact["field"] not in _PROPOSABLE or say.is_unknown(fact) or fact["state"] not in _USABLE_STATES or d.get("label") == UNCERTAIN or fact_key(fact) in decided:
             continue
+        vacancy = fact["field"] == "hiring" or (fact["field"] == "buying_signal" and fact["value"] == "relevant_vacancy")
+        if vacancy and other_region([str(i.get("quotation") or "") for i in d.get("evidence") or () if i["role"] == "supports"]):
+            continue  # a job for another region says nothing about this site
         item = next((i for i in d.get("evidence") or () if i["role"] == "supports" and i.get("quotation") and web_link(i.get("url"))
                      and (i.get("live") or int(i["id"]) not in doubtful)), None)
         if item is None:
@@ -155,4 +174,6 @@ def contact_for(facts: Iterable[CompanyFact], persona: str) -> CompanyFact | Non
 
 
 def suggested_persona(facts: Iterable[CompanyFact], config: OutreachConfig) -> str:
-    return next((f.persona for f in facts if f.kind == CONTACT and f.persona in config.personas), config.default_persona)
+    """Of the people who are known, the one whose role is closest to lunch: the order of the personas in the configuration."""
+    found = {f.persona for f in facts if f.kind == CONTACT}
+    return next((p for p in config.personas if p in found), config.default_persona)

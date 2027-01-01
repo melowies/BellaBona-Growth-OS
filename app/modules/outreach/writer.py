@@ -18,6 +18,8 @@ _WORD = re.compile(r"[^\W\d_]+(?:-[^\W\d_]+)*")
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
 _TASK = re.compile(r"(?:email|linkedin)-\d+")
 _FACT = re.compile(r"\bF\d+\b")
+_TEMPLATE_ONLY = ("location", "work_type", "meals")
+_OFFICE_ROLE = re.compile(r"(?i)engineer|entwickl|developer|ingenieur|manager|consultant|berater|sales|vertrieb|marketing|controll|projekt|informatik|sachbearbeit|kauf(?:mann|frau|leute)")
 
 
 @dataclass(frozen=True)
@@ -75,6 +77,11 @@ def plan_slots(facts: Sequence[CompanyFact], persona: Persona, config: OutreachC
         return f.kind in config.fact_texts or f.kind.split(":")[0] in config.fact_texts
 
     usable = [f for f in facts if f.kind != CONTACT and text(f)]
+    # Several open positions are one thing to say: the most telling title, and never a second sentence about hiring.
+    roles = [f for f in usable if f.is_a(["hiring", "buying_signal:relevant_vacancy"])]
+    if roles:
+        best = min(roles, key=lambda f: (f.kind != "hiring:role", not _OFFICE_ROLE.search(f.words), len(f.words)))
+        usable = [f for f in usable if f not in roles or f is best]
     benefits = sorted((f for f in usable if f.is_a(["benefit"])), key=lambda f: list(config.benefit_words.values()).index(f.words))
     slots = []
     for channel, settings in config.channels.items():
@@ -241,7 +248,7 @@ def compose(
                 return {"text": text, "kind": "company", "facts": cited, "by": "ai"}
             return {"text": template_sentence(slot, config), "kind": "company", "facts": [f.id for f in slot.facts], "by": "template"}
         if kind == "offer":
-            return plain(config.offer_texts[key], "offer") if key != "launch" or launch else None
+            return plain(config.offer_texts[key], "offer") if launch or not key.startswith("launch") else None
         if kind == "persona_offer":
             return plain(config.offer_texts[persona.offer[int(key)]], "offer")
         if kind == "text":
@@ -294,9 +301,11 @@ def write(
     good: dict[str, tuple[str, list[str]]] = {}
     refused: dict[str, str] = {}
     problem = None
-    if provider is not None and slots:
+    # A town, a way of working or a way of eating leaves the model nothing to add, and quoting the page about it reads badly.
+    asked = [s for s in slots if s.facts[0].kind.split(":")[0] not in _TEMPLATE_ONLY]
+    if provider is not None and asked:
         try:
-            good, refused = ask_model(slots, persona_words, config.personas[persona_key].cares_about, provider(), config, seed=7 + variant)
+            good, refused = ask_model(asked, persona_words, config.personas[persona_key].cares_about, provider(), config, seed=7 + variant)
         except AIError as exc:
             problem = exc.message
     drafts = compose(facts, company=company, city=city, persona_key=persona_key, config=config, offer=offer, slots=slots, sentences=good, only=only)

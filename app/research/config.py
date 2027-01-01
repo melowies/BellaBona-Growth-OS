@@ -164,7 +164,7 @@ def _load(path: str) -> ResearchConfig:
     if not file.is_file():
         raise ConfigurationError(f"Configuration file not found: {file}")
     try:
-        config = ResearchConfig.model_validate(yaml.safe_load(file.read_text(encoding="utf-8")))
+        config = ResearchConfig.model_validate(yaml.load(file.read_text(encoding="utf-8"), Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)))
     except Exception as exc:  # pydantic ValidationError or broken YAML
         raise ConfigurationError(f"Invalid configuration in {file.name}: {exc}") from exc
     for key in config.outdated_terms(date.today()):

@@ -6,6 +6,7 @@ Comparison keys fold German characters (ä→ae, ö→oe, ü→ue, ß→ss) so "
 
 from __future__ import annotations
 
+from functools import lru_cache
 import re
 import unicodedata
 from urllib.parse import urlsplit
@@ -31,6 +32,7 @@ _NON_ALNUM = re.compile(r"[^0-9a-z]+")
 _POSTCODE = re.compile(r"(?<!\d)(\d{5})(?!\d)")
 
 
+@lru_cache(maxsize=16_384)
 def fold_german(value: str | None) -> str:
     """Lower-case, expand German umlauts/ß and strip any other diacritics."""
     if not value:

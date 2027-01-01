@@ -35,6 +35,12 @@ STATUS = {
 NEXT_STEP = {"unclear": "Call again: the agent did not understand the prospect", HUNG_UP: "Decide whether to call again: the call ended early"}
 _OBJECTIONS = {"canteen": "They already have a canteen.", "price": "They find the price too high."}
 _KINDS = {"tasting": "tasting", "demo": "online demo"}
+MAILBOX_ACTIVITY = "voice_call_mailbox"  # nobody was reached: noted, without a status or a task
+# Why a follow-up was agreed, and what to do next.
+_FOLLOW_UP = {
+    "wrong_contact": ("The person said somebody else is responsible for lunch.", "Find out who is responsible for lunch and contact them"),
+    "send_info": ("They asked for information in writing.", "Prepare the information by email as a draft for approval"),
+}
 
 
 def outcome_words(result: Mapping[str, Any]) -> str:
@@ -46,6 +52,7 @@ def outcome_words(result: Mapping[str, Any]) -> str:
         why = "they said there is no company or office" if result.get("reason") == "no_company" else "too few people on site"
         return f"Not a fit: {why}. Not qualified."
     return {
+        "voicemail": "Only a mailbox answered. Nobody was spoken to.",
         "callback": "They agreed to be contacted again later.", "refused": "They are not interested.", "no_consent": "They did not agree to the call, so it ended.",
         "unclear": "The agent did not understand them and ended the call.",
     }.get(str(result.get("result")), "The call ended early, without a result.")
@@ -55,6 +62,8 @@ def template_summary(result: Mapping[str, Any]) -> str:
     parts = [_OBJECTIONS[o] for o in result.get("objections") or []]
     if result.get("recording") is False:
         parts.append("They declined the recording.")
+    if follow := _FOLLOW_UP.get(str(result.get("reason"))):
+        parts.append(follow[0])
     if people := result.get("people"):
         parts.append(f"About {people} people are on site on a normal day.")
     return " ".join([*parts, outcome_words(result)])
@@ -104,9 +113,10 @@ def summary(turns: Sequence[Mapping[str, Any]], result: Mapping[str, Any], provi
 def write_crm(session: Session, call_id: int, company_id: int, result: Mapping[str, Any], note: str) -> CrmActivity:
     """Always simulated. The same call is never written twice. A call that was not consented to changes no sales step."""
     outcome, at = str(result["result"]), result.get("appointment_at")
-    if outcome in ("no_consent", "unqualified"):
+    if outcome in ("no_consent", "unqualified", "voicemail"):
         company = get_company(session, company_id)
-        kind, title = (DECLINED_ACTIVITY, "Practice call declined") if outcome == "no_consent" else (NOT_A_FIT_ACTIVITY, "Practice call: not a fit")
+        kind, title = {"no_consent": (DECLINED_ACTIVITY, "Practice call declined"), "unqualified": (NOT_A_FIT_ACTIVITY, "Practice call: not a fit"),
+                       "voicemail": (MAILBOX_ACTIVITY, "Practice call: mailbox")}[outcome]
         entry = CrmActivity(
             company_id=company.id, campaign_id=company.campaign_id, activity_type=kind, title=title,
             description=note, is_simulated=True, external_id=f"voice:{call_id}")
@@ -114,7 +124,8 @@ def write_crm(session: Session, call_id: int, company_id: int, result: Mapping[s
         session.flush()
         return entry
     return record_status(
-        session, company_id, STATUS[outcome], is_simulated=True, note=note, next_step=NEXT_STEP.get(outcome),
+        session, company_id, STATUS[outcome], is_simulated=True, note=note,
+        next_step=_FOLLOW_UP[str(result.get("reason"))][1] if outcome == "callback" and str(result.get("reason")) in _FOLLOW_UP else NEXT_STEP.get(outcome),
         appointment_type=result.get("appointment_type"), appointment_at=datetime.fromisoformat(at) if at else None, external_id=f"voice:{call_id}").activity
 
 

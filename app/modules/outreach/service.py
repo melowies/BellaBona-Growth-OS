@@ -126,9 +126,15 @@ class OutreachService:
         words = next(getattr(p, f"title_{config.language}", p.title_en) for p in self.app_config.personas.personas if p.key == persona)
         provider, reason = self._provider() if use_ai else (None, None)
         drafts, problem = write(
-            facts, company=short_name((company.legal_name or company.name).removesuffix(" (Simulation)")), city=company.city, persona_key=persona, persona_words=words, config=config,
+            facts, company=short_name(company.name.removesuffix(" (Simulation)")), city=self._campaign_city(company), persona_key=persona, persona_words=words, config=config,
             offer=offer_values(self.app_config.offer, config.words), provider=provider, variant=variant, only=only)
         return drafts, problem or reason
+
+    def _campaign_city(self, company: Company) -> str:
+        """The town the campaign is for. A company next door is told about the start there as well."""
+        with self.sessions("simulation" if company.is_simulated else "real")() as session:
+            campaign = session.get(Campaign, company.campaign_id)
+            return campaign.city if campaign else company.city
 
     def _persona(self, persona: str | None, facts: Sequence[CompanyFact]) -> str:
         if persona is not None and persona not in self.config.personas:
@@ -151,7 +157,8 @@ class OutreachService:
                 kept = [m for m in messages if m.status == OutreachMessageStatus.APPROVED or _note(_version(m)).get("edited")]
                 if kept and not replace:
                     raise ConflictError("These drafts were approved or edited. Confirm that they may be replaced")
-                variant = max((_note(_version(m)).get("variant", 0) + 1 for m in messages), default=0)
+                # New texts start with the strongest fact again; writing the same texts again leads with another one.
+                variant = max((_note(_version(m)).get("variant", 0) + 1 for m in messages if _note(_version(m)).get("texts_version") == config.version), default=0)
                 session.expunge_all()
             drafts, problem = self._drafts(facts, company, persona, config, use_ai=use_ai, variant=variant)
             with sessions() as session:

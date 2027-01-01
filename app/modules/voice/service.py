@@ -36,7 +36,7 @@ from app.settings import Settings
 log = logging.getLogger(__name__)
 OUTCOMES = {
     "booked": VoiceCallOutcome.INTERESTED, "callback": VoiceCallOutcome.CALLBACK_REQUESTED, "refused": VoiceCallOutcome.NOT_INTERESTED,
-    "no_consent": VoiceCallOutcome.PENDING, "unqualified": VoiceCallOutcome.PENDING, "unclear": VoiceCallOutcome.FAILED,
+    "no_consent": VoiceCallOutcome.PENDING, "voicemail": VoiceCallOutcome.PENDING, "unqualified": VoiceCallOutcome.PENDING, "unclear": VoiceCallOutcome.FAILED,
 }
 RESULT = "result"  # the last entry of a transcript: what the steps of the call recorded, not what a model concluded
 
@@ -221,7 +221,7 @@ class VoiceService:
             call.finished.set()
 
     def _record(self, call: _Call) -> None:
-        if not call.state.recording or call.state.result == "no_consent" or self.speech.missing(call.config.language):
+        if not call.state.recording or call.state.result in ("no_consent", "voicemail") or self.speech.missing(call.config.language):
             return  # nobody agreed to a recording
         clips = []
         for turn in call.turns:
@@ -237,7 +237,7 @@ class VoiceService:
             session.commit()
 
     def _summarise(self, call: _Call) -> None:
-        if call.state.result == "no_consent" or (make := self._model()) is None:
+        if call.state.result in ("no_consent", "voicemail") or (make := self._model()) is None:
             return
         provider = make()
         try:

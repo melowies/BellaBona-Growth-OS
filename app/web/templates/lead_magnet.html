@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 {% import "_ui.html" as ui %}
 {% import "partials/crm_parts.html" as parts %}
-{% block head_extra %}<link rel="stylesheet" href="{{ asset('css/crm.css') }}"><style>.calc-frame { display: block; width: 100%; height: 860px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--ivory); } @media (max-width: 760px) { .calc-frame { display: none; } }</style>{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="{{ asset('css/crm.css') }}"><style>.calc-frame { display: block; width: 100%; height: 1500px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--ivory); } @media (max-width: 760px) { .calc-frame { display: none; } }</style><script src="{{ asset('js/calc-frame.js') }}" defer></script>{% endblock %}
 {% block content %}
 <div class="stack company-page crm-page">
   <div class="page-head">
     <div><h2>Lead Magnet</h2><p>A German calculator for office managers, HR and finance: what a meal subsidy costs per month, and when wage tax applies.</p></div>
     <a class="btn btn-primary" href="/lead-magnet/calculator" target="_blank" rel="noopener">{{ ui.icon("external", 16) }}<span>Open the calculator</span></a>
   </div>
-  <div class="honest">{{ ui.icon("info", 16) }}<span>{% if demo %}<strong>Demo.</strong>{% else %}<strong>Preview on this computer.</strong> The page is not public.{% endif %} An enquiry sent here is saved as simulated, creates a CRM entry and a task at once, and never counts as a lead. Tax values for {{ cfg.years|join(" and ") }} were checked on {{ cfg.checked_on.strftime("%d %b %Y") }}.</span></div>
+  <div class="honest">{{ ui.icon("info", 16) }}<span>{% if demo %}<strong>Demo.</strong>{% else %}<strong>Preview on this computer.</strong> The page is not public.{% endif %} An enquiry sent here is saved as simulated, creates a CRM entry and a task at once, and never counts as a lead. Tax values for {{ cfg.years|join(" / ") }} were checked on {{ cfg.checked_on|ondate }}.</span></div>
   {% if sync %}<div class="honest">{{ ui.icon("info", 16) }}<span><strong>Public page:</strong> <a href="{{ public_url }}" target="_blank" rel="noopener">{{ public_url }}</a> {% if sync.last %}<span>Last fetch:</span> {{ sync.last.at|berlin }}{% if sync.last.error %} <strong>{{ sync.last.error }}</strong>{% endif %}{% else %}<span>Not fetched yet.</span>{% endif %}</span></div>{% endif %}
   <iframe class="calc-frame" src="/lead-magnet/calculator" title="Preview of the calculator"></iframe>
 

@@ -13,6 +13,7 @@ from typing import Any
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
+from app.i18n import _
 from app.core.config_loader import AppConfig
 from app.db.models import (
     AutomationRun,
@@ -33,6 +34,7 @@ from app.db.models import (
 from app.db.models.enums import (
     ApprovalStatus,
     ConfidenceLevel,
+    CreativeAssetStatus,
     FollowUpTaskStatus,
     PipelineStage,
     VerificationStatus,
@@ -270,6 +272,15 @@ def _action_center(session: Session, campaign_id: int | None) -> dict[str, Any]:
     }
 
 
+# Only evidence a person would care about; verdicts, raw map records and rejected values stay out of the feed.
+ACTIVITY_FIELDS = {
+    "address": "Address", "website": "Website", "legal_name": "Registered name", "industry": "Industry",
+    "sourced:canteen": "Canteen statement", "sourced:decision_maker": "Decision-maker",
+    "sourced:site_employees": "Headcount on site", "sourced:company_employees": "Company headcount",
+    "sourced:headquarters": "Headquarters",
+}
+
+
 def _recent_activity(session: Session, campaign_id: int | None, limit: int) -> list[dict[str, Any]]:
     in_campaign_ids = select(Company.id).where(Company.campaign_id == campaign_id)
     events: list[dict[str, Any]] = []
@@ -287,7 +298,7 @@ def _recent_activity(session: Session, campaign_id: int | None, limit: int) -> l
     ):
         kind = "discovery" if "discover" in run.job_name.lower() else "automation"
         add(kind, "Discovery run" if kind == "discovery" else "Automation run",
-            f"{run.job_name.replace('_', ' ')} ({run.status.value})", run.started_at, run.is_simulated)
+            f"{_(run.job_name.replace('_', ' ').capitalize())} ({_(run.status.value)})", run.started_at, run.is_simulated)
     for company in session.scalars(
         select(Company).where(Company.campaign_id == campaign_id, NOT_EXCLUDED).order_by(Company.created_at.desc()).limit(limit)
     ):
@@ -295,11 +306,11 @@ def _recent_activity(session: Session, campaign_id: int | None, limit: int) -> l
     for ev, name, sim in session.execute(
         select(ResearchEvidence, Company.name, Company.is_simulated)
         .join(Company, Company.id == ResearchEvidence.company_id)
-        .where(Company.campaign_id == campaign_id, NOT_EXCLUDED, REAL_EVIDENCE)
+        .where(Company.campaign_id == campaign_id, NOT_EXCLUDED, REAL_EVIDENCE, ResearchEvidence.field_name.in_(ACTIVITY_FIELDS))
         .order_by(ResearchEvidence.retrieved_at.desc())
         .limit(limit)
     ):
-        add("enrichment", "Company enrichment", f"{name}: {ev.field_name.replace('_', ' ')}", ev.retrieved_at,
+        add("enrichment", "Company enrichment", f"{name}: {_(ACTIVITY_FIELDS[ev.field_name])}", ev.retrieved_at,
             sim or ev.verification_status == VerificationStatus.SIMULATED, f"/companies/{ev.company_id}")
     for sig, name, sim in session.execute(
         select(BuyingSignal, Company.name, Company.is_simulated)
@@ -319,15 +330,17 @@ def _recent_activity(session: Session, campaign_id: int | None, limit: int) -> l
     ):
         add("scoring", "Lead scoring", f"{name}: {round(score.score)} / 100", score.updated_at, score.is_simulated,
             f"/companies/{score.company_id}")
-    for msg, name in session.execute(
-        select(OutreachMessage, Company.name)
-        .join(OutreachSequence, OutreachSequence.id == OutreachMessage.sequence_id)
-        .join(Company, Company.id == OutreachSequence.company_id)
+    # One line per company: a sequence is many messages, and listing each would push everything else out of the feed.
+    for company_id, name, written, simulated in session.execute(
+        select(Company.id, Company.name, func.max(OutreachMessage.created_at), func.max(OutreachMessage.is_simulated))
+        .join(OutreachSequence, OutreachSequence.company_id == Company.id)
+        .join(OutreachMessage, OutreachMessage.sequence_id == OutreachSequence.id)
         .where(OutreachSequence.campaign_id == campaign_id)
-        .order_by(OutreachMessage.created_at.desc())
+        .group_by(Company.id, Company.name)
+        .order_by(func.max(OutreachMessage.created_at).desc())
         .limit(limit)
     ):
-        add("outreach", "Outreach draft created", f"{name}: {msg.subject or msg.channel}", msg.created_at, msg.is_simulated)
+        add("outreach", "Outreach drafts written", name, written, bool(simulated), f"/companies/{company_id}")
     for approval in session.scalars(
         select(HumanApproval)
         .where(HumanApproval.decided_at.is_not(None))
@@ -380,6 +393,29 @@ def _awaiting_review(session: Session, campaign_id: int | None, matched: Sequenc
     return int(session.scalar(select(func.count()).select_from(Company).where(
         Company.id.in_(matched), Company.campaign_id == campaign_id, NOT_EXCLUDED,
         Company.is_simulated.is_(False), Company.pipeline_stage.in_(before_match))) or 0)
+
+
+def _engine(session: Session, campaign_id: int | None) -> dict[str, int]:
+    """What each build has produced so far for one campaign. Simulated companies are left out of the outreach count;
+    practice calls are simulations by nature and are counted as such."""
+    drafts, draft_companies = session.execute(
+        select(func.count(), func.count(OutreachSequence.company_id.distinct()))
+        .select_from(OutreachMessage)
+        .join(OutreachSequence, OutreachSequence.id == OutreachMessage.sequence_id)
+        .where(OutreachSequence.campaign_id == campaign_id, OutreachMessage.is_simulated.is_(False))
+    ).one()
+    creatives, angles = session.execute(
+        select(func.count(), func.count(CreativeBrief.angle_key.distinct()))
+        .select_from(CreativeAsset)
+        .join(CreativeBrief, CreativeBrief.id == CreativeAsset.brief_id)
+        .where(CreativeBrief.campaign_id == campaign_id,
+               CreativeAsset.status.not_in([CreativeAssetStatus.REJECTED, CreativeAssetStatus.ARCHIVED]))
+    ).one()
+    calls = session.scalar(select(func.count()).select_from(VoiceCallSession)
+                           .where(VoiceCallSession.campaign_id == campaign_id))
+    enquiries = session.scalar(select(func.count()).select_from(InboundLead))
+    return {"drafts": int(drafts or 0), "draft_companies": int(draft_companies or 0), "creatives": int(creatives or 0),
+            "angles": int(angles or 0), "calls": int(calls or 0), "enquiries": int(enquiries or 0)}
 
 
 def build_dashboard(
@@ -441,5 +477,6 @@ def build_dashboard(
         ),
         "activity": _recent_activity(session, scope_id, activity_limit),
         "actions": actions,
+        "engine": _engine(session, scope_id),
         "has_companies": summary["companies"]["total"] > 0,
     }

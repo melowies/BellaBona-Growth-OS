@@ -38,6 +38,22 @@ phrases:
   no_answer_known: "Das kann ich Ihnen nicht verlässlich sagen. Eine Kollegin klärt das gern mit Ihnen."
   slots: "Ich kann {slot_1} oder {slot_2} anbieten."
   not_recorded: "Kein Problem, ich zeichne nicht auf."
+  ack_provider: "Verstehe, Sie haben also schon einen Anbieter. Bei uns bestellt jede Person einzeln, aus rund {dishes} Gerichten pro Woche."
+  no_answer_again: "Auch das gebe ich gern an die Kollegin weiter."
+  which_slot: "Gern. Welcher Termin ist Ihnen lieber: {slot_1} oder {slot_2}?"
+  hold: "Gern, ich warte."
+  back: "Schön, dass Sie wieder da sind."
+  sorry: "Entschuldigen Sie bitte."
+  sceptic: "Das verstehe ich, Angebote gibt es genug. Ich halte es kurz."
+  hesitant: "Kein Problem, das muss nicht sofort sein. Ein Termin lässt sich auch wieder ändern."
+  offer_help: "Kein Problem. Bei der Verkostung probieren Sie das Essen, in der Online-Demo sehen Sie, wie bestellt wird. Was interessiert Sie mehr?"
+  wrong_contact: "Danke für den Hinweis. Darf sich eine Kollegin melden, um die zuständige Person zu erfahren?"
+  send_info: "Gern. Darf sich eine Kollegin dazu bei Ihnen melden und Ihnen die Unterlagen schicken?"
+  sceptic_again: "Verstanden. Wenn es für Sie nicht passt, sagen Sie es einfach."
+  approval: "Verständlich, das entscheidet man oft nicht allein. Ein Termin verpflichtet zu nichts, und Sie können die Entscheidenden gern dazuholen."
+  noted_contact: "Danke, diese Ansprechperson notiere ich."
+  noted_canteen_no: "Verstehe, dann wäre es eine Ergänzung für alle, die etwas anderes essen möchten."
+  consent_easy: "Kein Druck: Es ist nur eine Übung, und Sie können jederzeit aufhören."
 close:
   unqualified: "Dann passt unser Angebot im Moment leider nicht. Danke für Ihre Offenheit und auf Wiederhören."
   booked: "Wunderbar, {appointment} ist vorgemerkt. Vielen Dank für das Gespräch und auf Wiederhören."
@@ -45,16 +61,38 @@ close:
   refused: "Das respektiere ich. Vielen Dank für Ihre Zeit und auf Wiederhören."
   no_consent: "Kein Problem, dann beende ich das Gespräch hier. Auf Wiederhören."
   unclear: "Ich verstehe Sie leider nicht gut genug. Ich beende das Gespräch hier. Vielen Dank und auf Wiederhören."
+  voicemail: "Ich habe eine Mailbox erreicht und beende den Anruf, ohne eine Nachricht zu hinterlassen. Auf Wiederhören."
 # Prepared answers. Each one answers an objection or a question by itself, without the model.
 answers:
   canteen: "Wir könnten die Tage abdecken, an denen die Kantine geschlossen ist. Kommt das bei Ihnen vor?"
   price: "Gerichte gibt es ab {price_min}. Ob Sie sie bezuschussen, entscheiden Sie. Welches Budget würde für Sie passen?"
+  canteen_again: "Auch mit Kantine kann eine Verkostung zeigen, ob sich eine Ergänzung für Ihr Team lohnt."
+  price_again: "Das verstehe ich. Sie müssen nichts bezuschussen: Ob und wie viel, entscheidet Ihr Unternehmen selbst."
   price_range: "Ein Gericht kostet zwischen {price_min} und {price_max}. Ob Ihr Unternehmen bezuschusst, entscheidet es selbst."
   menu: "Es gibt rund {dishes} Gerichte zur Auswahl, und die Karte wechselt jede Woche."
   delivery: "Das Essen wird frisch ins Büro geliefert, in Mehrwegverpackungen."
   customers: "Bella und Bona beliefert mehr als 300 Unternehmen in München, Berlin und Nordrhein-Westfalen. Nürnberg kommt jetzt dazu."
   ordering: "Ihre Mitarbeitenden bestellen einzeln über eine Plattform."
   identity: "Ich bin ein digitaler Assistent, also kein Mensch. Dieses Gespräch ist eine Simulation."
+  purpose: "Ich bin der KI-Assistent von Bella und Bona. Wir liefern Mittagessen ins Büro, und ich frage, ob das für Sie interessant sein könnte."
+  how: "Ihre Mitarbeitenden bestellen einzeln über eine Plattform, und das Essen wird frisch ins Büro geliefert."
+  allergies: "Zu Allergenen und Ernährungsformen kann ich nichts zusagen. Eine Kollegin klärt das gern verbindlich mit Ihnen."
+  area: "Nürnberg kommt gerade neu dazu. Ob Ihre Adresse beliefert werden kann, klärt eine Kollegin."
+  number: "Es wurde keine Nummer gewählt: Das ist ein Übungsgespräch in der Anwendung."
+  contract: "Zu Vertrag, Kündigung und Mindestmengen kann ich nichts zusagen. Eine Kollegin klärt das gern verbindlich mit Ihnen."
+  smalltalk: "Da kann ich leider nicht mitreden."
+topics:
+  number: 'nummer'
+  smalltalk: 'wetter|fußball|spiel gestern|wie geht(?:''s| es)'
+  allergies: 'allerg|glutenfrei|laktose|vegan|vegetari|halal|koscher'
+  contract: 'vertrag|kündig|mindest(?:menge|bestell|abnahme|laufzeit)'
+  area: 'liefern sie (?:auch )?(?:nach|in)\b|liefergebiet|nach fürth|nach erlangen'
+  customers: 'referenz|wer sind (?:ihre|eure) kunden|welche (?:firmen|unternehmen|kunden)|schon kunden'
+  menu: 'gericht|speisekarte|menü|was gibt es|welches essen|auswahl'
+  delivery: 'liefer|verpackung'
+  ordering: 'bestell'
+  how: 'wie (?:funktioniert|läuft) (?:das|es)|erklär|erzählen sie'
+  purpose: 'worum geht|um was geht|wer (?:sind|ist) (?:sie|da|das)\b|was wollen sie|^\W*hallo\b|warum rufen'
 appointment_names: {tasting: Verkostung, demo: Online-Demo}
 booking:
   first_hour: 9
@@ -67,30 +105,46 @@ booking:
   closed_days: ["01-01", "01-06", "05-01", "10-03", "11-01", "12-24", "12-25", "12-26", "12-31"]
 # What the prospect says, read by rules first. The first match wins. The model is only asked if no rule fits.
 rules:
-  refusal: '\bkein(?:erlei)? interesse\b|nicht interessiert|nicht mehr anrufen|nie wieder|rufen sie (?:uns|mich|hier)? ?(?:bitte )?nicht|lassen sie (?:uns|mich) in ruhe|leg\w* (?:jetzt )?auf\b|beenden sie (?:bitte )?(?:den anruf|das gespräch)|bitte auflegen|(?:möchte|will) (?:das|dieses) gespräch (?:jetzt )?beenden|brauchen wir nicht'
+  refusal: '\bkein(?:erlei)? interesse\b|nicht interessiert|nicht mehr anrufen|nie wieder|rufen sie (?:uns|mich|hier)? ?(?:bitte )?nicht|lassen sie (?:uns|mich) in ruhe|leg\w* (?:jetzt )?auf\b|beenden sie (?:bitte )?(?:den anruf|das gespräch)|bitte auflegen|(?:möchte|will) (?:das|dieses) gespräch (?:jetzt )?beenden|brauchen wir nicht|(?:von|aus) (?:der|ihrer|eurer) liste|\bdas nervt\b'
   callback: 'später noch ?(?:ein)?mal|ruf\w* (?:sie )?(?:\w+ ){0,6}zurück\b|zurückrufen|rückruf|ruf\w* sie (?:\w+ ){0,6}(?:wieder )?an\b|(?:gerade|jetzt) (?:keine|wenig) zeit|(?:gerade|jetzt) (?:schlecht|ungünstig)|melden sie sich'
   repeat: 'wiederhol|wie bitte|noch ?mal,? bitte|nicht verstanden|was haben sie gesagt'
   identity: '(?:sind|bist) (?:sie|du) (?:\w+ ){0,3}(?:mensch|roboter|maschine|computer|echt|ki)\b|spreche ich mit (?:einem|einer) (?:mensch|maschine|roboter|computer|ki)'
   price: 'zu teuer|teuer|zu viel geld|kein (?:budget|geld)|budget|was kostet|wie teuer|kosten\b|\bpreis|kostet'
   canteen: '(?<!keine )(?<!keine eigene )kantine|betriebsrestaurant|casino|eigene küche|eigenen koch'
 answer_words:
-  lunch: 'mitbring|bring\w*\b.*\bmit\b|kantine|casino|restaurant|bestell|liefer|koch|küche|essen\b|bäcker|imbiss|supermarkt|außer haus|\braus\b|draußen|gar nicht|nichts|selbst|selber|jeder|jede[rn]? für sich|unterschiedlich|gemischt|kühlschrank|cater|snack|brot|brotzeit|döner|pizza|salat|obst|automat|essensmarken|zuschuss|mittag(?!essen bei)|weiß (?:ich )?nicht'
+  lunch: 'italiener|\bholt\b|sandwich|auf uns|organisiert|lieferando|wolt|uber ?eats|schreibtisch|kümmert sich jeder|versorg|mitbring|bring\w*\b.*\bmit\b|kantine|casino|restaurant|bestell|liefer|koch|küche|essen\b|bäcker|imbiss|supermarkt|außer haus|\braus\b|draußen|gar nicht|nichts|selbst|selber|jeder|jede[rn]? für sich|unterschiedlich|gemischt|kühlschrank|cater|snack|brot|brotzeit|döner|pizza|salat|obst|automat|essensmarken|zuschuss|mittag(?!essen bei)|anbieter|lieferant|weiß (?:ich )?nicht'
   ack_own: 'mitbring|bring\w*\b.*\bmit\b|selbst|selber'
-  ack_order: 'bestell|liefer|cater'
+  ack_order: 'bestell|\bliefern\b'
+  ack_provider: 'anbieter|lieferant|cater'
+  morning: 'vormittag|morgens|in der früh'
+  afternoon: 'nachmittag'
+  any_time: 'nächste woche|irgendwann|egal|jederzeit|heute|schlagen sie (?:etwas |was )?vor|wann (?:sie|es ihnen) (?:wollen|möchten|passt)'
+  voicemail: 'mailbox|anrufbeantworter|nach dem (?:signal)?ton|hinterlassen sie (?:bitte )?(?:eine )?nachricht|nicht (?:persönlich )?erreichbar'
+  hold: 'muss (?:mal )?kurz|^\W*(?:einen )?(?:moment|augenblick)\b|\bwarten sie\b|sekunde|\bbleiben sie dran\b'
+  back: 'da bin ich wieder|bin wieder da|wo waren wir'
+  told: '(?:habe|hab) ich (?:doch|ihnen)? ?(?:schon|gerade|bereits) gesagt|(?:wie|schon) gesagt\b'
+  sceptic: 'eigentlich (?:eher )?nicht|na toll|noch (?:ein|so ein) (?:lieferdienst|anbieter)|was uns (?:noch )?gefehlt|sonst verhungern|schon wieder so'
+  hesitant: 'vielleicht|mal sehen|mal schauen|überleg|kommt (?:darauf|drauf) an|weiß (?:ich )?(?:noch |gerade |es )?nicht|nicht sicher|keine ahnung|muss (?:ich|das) .{0,40}?(?:klären|fragen|besprechen|abstimmen)'
+  decline: '\btschüss\b|auf wiederhören|nein,? danke|kein(?:en)? bedarf|lassen sie mal|wir sind (?:gut )?(?:versorgt|zufrieden)'
+  wrong_contact: 'nicht (?:dafür )?zuständig|falsche[rn]? (?:ansprech|person)|kümmert sich|zuständig ist|bin (?:da |dafür )?(?:die|der) falsche'
+  referral: '\b(?:frau|herrn?) [a-zäöüß]+|office.?manager|facility|personalabteilung|assistenz|empfang|geschäftsleitung|\bhr\b'
+  approval: '(?:muss|müsste) (?:ich|man|das|wir)\b.{0,50}?(?:besprechen|klären|abstimmen|fragen|absegnen)|(?:chef|chefin|geschäftsführ\w+|vorstand) (?:entscheidet|fragen)|nicht allein entscheiden'
+  send_info: '(?:schick|send|mail)\w* (?:sie )?(?:mir|uns)|per (?:e-?mail|mail)|schriftlich|unterlagen'
   ack_out: '\braus\b|draußen|bäcker|imbiss|supermarkt|restaurant|außer haus'
   dont_know: 'weiß (?:ich |es |das )?(?:gerade |leider )?nicht|keine ahnung|schwer zu sagen|nicht sicher|unsicher'
   no_company: '\b(?:ich|wir) (?:habe|haben|hab) (?:gar )?(?:kein|keine|keinen) (?:unternehmen|firma|büro|betrieb|mitarbeiter|angestellten)|\bes gibt (?:gar )?(?:kein|keine|keins|keines)\b(?: (?:unternehmen|firma|büro))?|\b(?:ich bin|bin) (?:eine )?privatperson\b|\bkein (?:unternehmen|büro|firma)\b|\b(?:ich )?arbeite (?:allein|alleine|von zu ?hause)|\bich bin (?:arbeitslos|student\w*|schüler\w*|rentner\w*)\b'
   more: '\bmehr\b|\büber \d|\bdrüber\b|\bdarüber\b'
   fewer: '\bweniger\b|\bunter \d|\bdrunter\b|\bdarunter\b|\bnur\b'
-  "yes": '\b(?:ja|jawohl|gern\w*|okay|ok|einverstanden|in ordnung|passt|genau|richtig|stimmt|klar|natürlich|sicher|klingt gut|perfekt|korrekt|kein problem)\b'
+  agree: '^\W*(?:ja,? )?(?:warum (?:eigentlich )?nicht|von mir aus|meinetwegen|können (?:wir|sie) (?:gern )?machen|kann sie (?:gern )?(?:machen|tun)|das geht|so machen wir)'
+  "yes": '\b(?:jo|jup|jep|mhm|super|wunderbar|gut|top|absolut|prima|bitte sehr|ja|jawohl|gern\w*|okay|ok|einverstanden|in ordnung|passt|genau|richtig|stimmt|klar|natürlich|sicher|klingt gut|perfekt|korrekt|kein problem|los geht\W?s|legen sie los|schie(?:ß|ss)\w* (?:sie )?los|na gut)\b'
   "no": '\b(?:nein|nee|nicht|falsch|lieber nicht|kein\w*\b(?! problem))\b'
-  tasting: 'verkost|probier|probe|kosten lassen|tasting'
-  demo: '\bdemo\b|online|vorführ|videocall|präsentation'
+  tasting: 'essen.{0,20}test|(?:essen|gerichten?).{0,10}vorbei|kommen sie vorbei|verkost|probier|probe|kosten lassen|tasting'
+  demo: 'video|digital|\bdemo\b|online|vorführ|videocall|präsentation'
   availability: '\bwelche (?:termine?|zeiten|uhrzeit\w*|tage)\b|\bwann (?:hätten|haben|hast) (?:sie|du) (?:zeit|termine?|etwas frei|was frei)\b|\bwas (?:haben|hätten) sie (?:noch )?frei\b|\bwann (?:ginge|geht) es\b|\bwann wäre (?:ein termin|das möglich)\b'
-  no_recording: 'nicht (?:aufgenommen|aufgezeichnet|aufnehmen|aufzeichnen)|keine (?:aufnahme|aufzeichnung)|(?:aufnahme|aufzeichnung) (?:stoppen|beenden|abbrechen|aus\b)'
-  no_contact: '\bkein(?:erlei)? interesse\b|nicht interessiert|nicht mehr anrufen|nie wieder|rufen sie (?:uns|mich|hier)? ?(?:bitte )?nicht|in ruhe|brauchen wir nicht'
+  no_recording: 'nicht (?:aufgenommen|aufgezeichnet|aufnehmen|aufzeichnen)|keine (?:aufnahme|aufzeichnung)|(?:aufnahme|aufzeichnung) (?:stoppen|beenden|abbrechen|aus\b)|stopp\w* (?:sie )?(?:bitte )?(?:die )?(?:aufnahme|aufzeichnung)'
+  no_contact: '\bkein(?:erlei)? interesse\b|nicht interessiert|nicht mehr anrufen|nie wieder|rufen sie (?:uns|mich|hier)? ?(?:bitte )?nicht|in ruhe|brauchen wir nicht|(?:von|aus) (?:der|ihrer|eurer) liste|\bdas nervt\b'
   price_range: '\b(?:höchstens|maximal|teuerste\w*|preisspanne|bis zu)\b'
-  question: '\?\s*$|^(?:was|wie|wer|wo|wann|warum|welche\w*|gibt es|haben sie|liefern sie|können sie|kann man|bieten sie|ist das|sind (?:sie|die))\b'
+  question: '\?\s*$|^(?:ja,? )?(?:erzählen sie|erklär|worum|was|wie|wer|wo|wann|warum|woher|welche\w*|gibt es|haben sie|liefern sie|können sie|kann man|bieten sie|ist das|sind (?:sie|die))\b'
 ai:
   enabled: true
   timeout_seconds: 12

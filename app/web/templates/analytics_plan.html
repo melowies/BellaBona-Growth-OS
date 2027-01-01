@@ -1,7 +1,7 @@
 {# One A4 page for print and PDF. It loads nothing: fonts and styles are inside. -#}
 {% macro why(key) %}{% set i = inputs[key] %}<tr><td>{% if i.group.endswith("ads") %}{{ i.group }}: {{ i.label|lower }}{% else %}{{ i.label }}{% endif %}</td><td class="n">{% if i.unit == "€" %}€{{ "%g" % values[key] }}{% else %}{{ "%g" % values[key] }}%{% endif %}</td><td>{% if values[key] != i.value %}Changed by hand; the plan says {{ "%g" % i.value }}.{% else %}{{ i.reason }}{% if i.source and i.source.url %} <a href="{{ i.source.url }}">{{ i.source.label }}</a>{% endif %}{% endif %}</td></tr>{% endmacro -%}
 <!doctype html>
-<html lang="en">
+<html lang="{{ ui_language() }}">
 <head>
 <meta charset="utf-8">
 <title>Nuremberg: 20 qualified leads in 30 days</title>
@@ -11,7 +11,7 @@
 @font-face { font-family: PlanSans; font-weight: 700; src: url(data:font/woff2;base64,{{ fonts.bold }}); }
 @page { size: A4; margin: 8mm 9mm; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { font: 7.3pt/1.26 PlanSans, sans-serif; color: #3A0A1E; max-width: 192mm; margin: 0 auto; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font: {{ '6.7pt/1.22' if ui_language() == 'de' else '7.15pt/1.25' }} PlanSans, sans-serif; color: #3A0A1E; max-width: 192mm; margin: 0 auto; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 h1 { font: 17pt/1.1 PlanSerif, serif; color: #500D28; } h2 { font: 10pt/1.15 PlanSerif, serif; color: #A01049; margin: 5pt 0 2pt; }
 header { display: flex; justify-content: space-between; align-items: end; border-bottom: 1pt solid #500D28; padding-bottom: 4pt; }
 header dl { display: flex; gap: 14pt; } header dt { font-size: 7pt; } header dd { font: 14pt/1 PlanSerif, serif; color: #500D28; }
@@ -37,10 +37,11 @@ ol { padding-left: 10pt; } li { margin-bottom: 1pt; } p + p, table + p, ol + p {
       <tr class="total"><td>All</td><td class="n">{{ f.found|count }}</td><td class="n">{{ f.contacted|count }}</td><td class="n">{{ f.replied|count }}</td><td class="n">{{ f.qualified|count }}</td><td></td></tr>
     </table>
     <p>Sensitivity: {% for s in scenarios[1:] %}{{ s.label|lower }}: {{ s.qualified|count }} leads at {{ s.cost|euro }} (budget {{ s.total|euro }}){% if not loop.last %}; {% endif %}{% endfor %}.</p>
+    {% if basis %}<p>Ad price doubled: {{ basis.fixed|euro }} fixed + {{ basis.leads|count }} × {{ basis.per_lead|euro(2) }} tastings and reserve = {{ basis.total|euro }}, ÷ {{ basis.leads|count }} leads = {{ basis.cost|euro }} (not {{ basis.twice|euro }}).</p>{% endif %}
   </div>
   <div>
     <h2>Budget</h2>
-    <table>{% for row in f.budget %}<tr><td>{{ row.group }}</td><td>{{ row.label }}</td><td class="n">€{{ "{:,}".format(row.shown) }}</td></tr>{% endfor %}
+    <table>{% for row in f.budget %}<tr><td>{{ row.group }}</td><td>{{ row.label }}</td><td class="n">{{ row.shown|euro }}</td></tr>{% endfor %}
       <tr class="total"><td colspan="2">Total, without {{ f.hours|count }} hours of work (with them {{ f.cost_with_time|euro }} per lead)</td><td class="n">{{ f.total|euro }}</td></tr></table>
   </div>
 </div>

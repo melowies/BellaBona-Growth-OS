@@ -7,13 +7,14 @@ from collections.abc import Iterable
 from fractions import Fraction
 from pathlib import Path
 
-import av
 
 
 def write_mp4(target: Path, frames: Iterable[bytes], width: int, height: int, fps: int) -> int:
     """`frames` are JPEG pictures of the given size. Returns how many were written."""
     count = 0
     # `faststart` puts the index first, so the preview plays before the file is loaded completely.
+    import av  # loaded when a video is written, not at start
+
     with av.open(str(target), "w", format="mp4", options={"movflags": "+faststart"}) as output:
         stream = output.add_stream("libx264", rate=fps, options={"crf": "17", "preset": "medium"})
         stream.width, stream.height, stream.pix_fmt = width, height, "yuv420p"

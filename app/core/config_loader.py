@@ -375,7 +375,7 @@ def _read_yaml_file(path: Path) -> dict[str, Any]:
         raise ConfigurationError(f"Configuration file not found: {path}")
     try:
         with path.open("r", encoding="utf-8") as handle:
-            data = yaml.safe_load(handle)
+            data = yaml.load(handle, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
     except yaml.YAMLError as exc:
         raise ConfigurationError(f"Invalid YAML in {path.name}: {exc}") from exc
     except OSError as exc:

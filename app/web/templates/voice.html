@@ -111,7 +111,7 @@
     <div class="section-head"><h2 id="sec-past">Practice calls{% if calls %} <span class="section-count">{{ calls|length }}</span>{% endif %}</h2><span class="badge badge-simulated">{{ ui.icon("sparkles", 13) }}Simulated</span></div>
     {% for c in calls %}
     <details class="voice-past" id="call-{{ c.id }}"><summary><strong>{{ c.company }}</strong> <span>{{ c.result }}{% if c.appointment %}: {{ c.appointment }}{% endif %}</span> <span class="muted">{{ languages[c.language] }}, {{ c.started_at|berlin }}{% if c.seconds is not none %}, {{ c.seconds // 60 }} min {{ c.seconds % 60 }} s{% endif %}</span></summary>
-      {% if c.summary %}<p class="crm-text">{{ c.summary }}</p>{% endif %}
+      {% if c.summary %}<p class="crm-text">{{ c.summary|note_words }}</p>{% endif %}
       {% if c.recording %}<audio controls preload="none" src="/api/v1/voice/calls/{{ c.id }}/recording.wav" aria-label="Recording of the call with {{ c.company }}"></audio>{% endif %}
       <p><a href="/crm/companies/{{ c.company_id }}">Open the company in the CRM</a></p>
       <ol class="voice-turns" lang="{{ c.language }}">{% for t in c.turns %}<li class="voice-{{ 'agent' if t.who == 'agent' else 'prospect' }}"><span class="voice-who" lang="en">{{ "AI agent" if t.who == "agent" else "Prospect, typed" if t.input == "typed" else "Prospect" }}</span><span>{{ t.text }}</span></li>{% endfor %}</ol>

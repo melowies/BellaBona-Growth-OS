@@ -9,6 +9,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from app import i18n
 from app.db.models import Company
 from app.research import fact_words as say
 from app.research.display import plain_tree, web_link
@@ -227,15 +228,14 @@ def ranking_view(ranking: Mapping[str, Any]) -> dict[str, Any]:
     ranking = plain_tree(ranking)
     states = {k: s["count"] for k, s in ranking["states"].items()}
     researched, suitable = ranking["researched"], ranking["suitable"]
-    waiting = [w for w in (
-        f"{states[NEEDS_RESEARCH]} {'is' if states[NEEDS_RESEARCH] == 1 else 'are'} still open" if states[NEEDS_RESEARCH] else "", f"{states[EXCLUDED]} {'is' if states[EXCLUDED] == 1 else 'are'} excluded" if states[EXCLUDED] else "") if w]
+    waiting = [i18n._(f"{states[k]} {'is' if states[k] == 1 else 'are'} {word}") for k, word in ((NEEDS_RESEARCH, "still open"), (EXCLUDED, "excluded")) if states[k]]
     limit_reached = len(ranking["top"]) < suitable
     return {
         "top": [_entry(e) for e in ranking["top"]], "next": [_entry(e) for e in ranking["next"]], "researched": researched, "note": ranking["note"], "day": say.day(ranking["calculated_for"]),
         "rules_version": ranking["rules_version"], "open": states[NEEDS_RESEARCH],
-        "heading": f"{suitable} of {_count(researched, 'researched company', 'researched companies')} {'is' if suitable == 1 else 'are'} eligible.",
-        "kinds": f"{ranking['in_top'].get('icp_match', 0)} confirmed by sources, {ranking['in_top'].get('estimated_fit', 0)} with an estimated headcount." if ranking["top"] else "",
-        "short": "" if limit_reached or not researched else f"The list is never filled up{': ' + ' and '.join(waiting) if waiting else ''}."}
+        "heading": i18n._(f"{suitable} of {_count(researched, 'researched company', 'researched companies')} {'is' if suitable == 1 else 'are'} eligible."),
+        "kinds": i18n._(f"{ranking['in_top'].get('icp_match', 0)} confirmed by sources, {ranking['in_top'].get('estimated_fit', 0)} with an estimated headcount.") if ranking["top"] else "",
+        "short": "" if limit_reached or not researched else " ".join([i18n._("The list is never filled up."), *(f"{w}." for w in waiting)])}
 
 
 def _entry(e: Mapping[str, Any]) -> dict[str, Any]:

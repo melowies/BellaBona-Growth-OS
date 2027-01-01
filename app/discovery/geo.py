@@ -21,8 +21,8 @@ from app.discovery.http import FetchError, PoliteHttp
 from app.discovery.normalize import fold_german, normalize_city, slugify_city
 
 EARTH_RADIUS_KM = 6371.0088
-# Rough bounding box of Germany; coordinates outside it are not treated as reliable for German searches.
-GERMANY_BBOX = (47.2, 55.1, 5.8, 15.1)
+# Rough bounding box of Germany, Austria and Switzerland; coordinates outside it are not treated as reliable.
+DACH_BBOX = (45.8, 55.1, 5.8, 17.2)
 NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
 
 
@@ -65,7 +65,7 @@ def is_reliable_coordinate(lat: float | None, lon: float | None) -> bool:
         return False
     if math.isnan(lat_f) or math.isnan(lon_f) or (lat_f == 0 and lon_f == 0):
         return False
-    s, n, w, e = GERMANY_BBOX
+    s, n, w, e = DACH_BBOX
     return s <= lat_f <= n and w <= lon_f <= e
 
 

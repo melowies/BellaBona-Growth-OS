@@ -2,6 +2,7 @@
 language: en
 cta: Learn more
 fiction_label: Fictional scene
+chat_title: Office team
 ad_headline: Lunch at the office
 
 facts:
@@ -38,6 +39,11 @@ angles:
       number: "{dishes} dishes instead of one long debate"
       contrast: Discuss it first? Or simply eat?
     primary_text: Lunch right at the office, and everyone makes their own choice. Around {dishes} dishes on a menu that changes every week.
+    chat:
+      - {who: Lea, text: "Meeting is done. Lunch?"}
+      - {who: Tom, text: "Yes. Where?"}
+      - {who: Lea, text: "No idea. You?"}
+      - {who: Tom, text: "Ask me in ten minutes."}
   - key: the_order_list
     character: Jana, a fictional office manager with a note full of lunch requests
     scenario: Every noon Jana collects lunch requests on sticky notes, until everyone orders for themselves.
@@ -47,6 +53,11 @@ angles:
       number: "{dishes} dishes, zero sticky notes"
       contrast: Then sticky notes. Now everyone picks their own.
     primary_text: No more lunch list. Each person orders their own dish on the platform, and it is delivered to the office.
+    chat:
+      - {who: Jana, text: "Who wants what for lunch? By eleven."}
+      - {who: Tom, text: "Same as yesterday."}
+      - {who: Lea, text: "What was yesterday?"}
+      - {who: Jana, text: "I am done collecting."}
   - key: the_office_day
     character: Colleagues who meet at the long table on office day
     scenario: The shared office day. At noon every seat at the long table is taken, and every plate looks different.
@@ -56,60 +67,95 @@ angles:
       number: "{dishes} dishes, one table"
       contrast: All at the same table. All with their own dish.
     primary_text: Eat together, choose differently. Fresh dishes come straight to the office in reusable packaging.
+    chat:
+      - {who: Mira, text: "Everyone is in tomorrow!"}
+      - {who: Tom, text: "So we eat together?"}
+      - {who: Lea, text: "Not just pizza again."}
+      - {who: Mira, text: "Everyone wants something different."}
   - key: the_open_price
     character: The person responsible for the budget in a company
     scenario: A receipt you understand at a glance. The price per dish is known in advance.
     headlines:
       question: What does lunch at the office cost?
-      scene: Budget meeting, item four. Lunch.
+      scene: "Budget meeting, 16:00. Topic: lunch."
       number: "€{price_min} to €{price_max} per dish"
-      contrast: Not a riddle. One price per dish.
+      contrast: "No more guessing. A price per dish."
     primary_text: Dishes from €{price_min} to €{price_max}. Whether there is a subsidy, and how much, is up to the company.
+    chat:
+      - {who: Sam, text: "What does one lunch cost per person?"}
+      - {who: Alex, text: "Depends on the place."}
+      - {who: Sam, text: "And for the budget?"}
+      - {who: Alex, text: "I will guess."}
   - key: the_same_sandwich
     character: Kemal, a fictional colleague from sales, with his fourth cheese sandwich this week
     scenario: Thursday. Kemal unwraps the same cheese sandwich again and looks at the plates on the next table.
     headlines:
       question: Thursday. The same sandwich again?
       scene: "12:15. Kemal unwraps cheese sandwich number four."
-      number: "{dishes} dishes. And Kemal has a cheese sandwich."
+      number: "{dishes} dishes instead of cheese sandwich number four"
       contrast: Yesterday a sandwich. Today, spoilt for choice.
     primary_text: Around {dishes} dishes on a menu that changes every week. Everyone chooses, and lunch is delivered to the office.
+    chat:
+      - {who: Kemal, text: "Cheese sandwich. Day four."}
+      - {who: Lea, text: "Poor you."}
+      - {who: Kemal, text: "What are you having?"}
+      - {who: Lea, text: "No idea yet."}
   - key: the_first_day
     character: Mara, a fictional new colleague on her first day
     scenario: Mara's first day. In the morning she knows nobody, at noon she sits at the big table with everyone.
     headlines:
       question: First day. Who do I have lunch with?
       scene: Mara's first day. By noon she is one of the team.
-      number: "{dishes} dishes, one good first day"
+      number: "{dishes} dishes, and something to talk about"
       contrast: New in the morning. At the big table by noon.
     primary_text: Lunch is where people get to know each other. Fresh dishes come straight to the office, and everyone chooses.
+    chat:
+      - {who: Mara, text: "Hi, I am new. How does lunch work?"}
+      - {who: Tom, text: "Everyone disappears somewhere."}
+      - {who: Mara, text: "Oh."}
+      - {who: Tom, text: "We can change that."}
   - key: the_lift
     character: A whole floor waiting for the same lift at twelve
     scenario: Twelve o'clock sharp. Everyone wants to go down for lunch, and the lift stops on every floor.
     headlines:
       question: Do you queue for the lift at twelve, too?
       scene: "12:00. Everyone wants the same lift."
-      number: "{dishes} dishes, zero floors"
+      number: "{dishes} dishes, without taking the lift"
       contrast: Everyone down for lunch? Or lunch comes up.
     primary_text: Lunch comes to the office. Each person orders their own dish on the platform.
+    chat:
+      - {who: Tom, text: "12:00. Lift is full."}
+      - {who: Lea, text: "Stairs?"}
+      - {who: Tom, text: "We are on the fifth floor."}
+      - {who: Lea, text: "Then we eat later."}
   - key: the_rainy_noon
     character: A team looking at the rain through the window
     scenario: It is noon and the rain is coming in sideways. Nobody wants to be the first to go outside.
     headlines:
       question: Rain at twelve. Any volunteers to go out?
       scene: "12:20. Rain outside, lunch inside."
-      number: "{dishes} dishes, zero wet shoes"
+      number: "{dishes} dishes, and nobody needs an umbrella"
       contrast: Outside it pours. Inside it is lunchtime.
     primary_text: Nobody has to go outside for lunch. Fresh dishes are delivered straight to the office, and everyone chooses.
+    chat:
+      - {who: Mira, text: "It is pouring."}
+      - {who: Sam, text: "Who is getting lunch?"}
+      - {who: Mira, text: "Not me."}
+      - {who: Sam, text: "Me neither."}
   - key: the_office_fridge
     character: The office fridge, full of boxes that belong to nobody
     scenario: The office fridge is full. One box has been there since last week, and nobody admits to it.
     headlines:
       question: Whose lunch box is that from last week?
       scene: "Monday, 8:50. No room left in the fridge."
-      number: "{dishes} dishes, zero forgotten boxes"
+      number: "{dishes} dishes instead of last week's box"
       contrast: Then stacks of boxes. Now a fresh dish.
     primary_text: Nobody has to cook ahead on Sunday. Each person picks a dish on the platform, and it is delivered to the office.
+    chat:
+      - {who: Lea, text: "Whose box is in the fridge?"}
+      - {who: Tom, text: "Not mine."}
+      - {who: Sam, text: "It has been there since Tuesday."}
+      - {who: Lea, text: "I am not opening it."}
   - key: the_returning_bowl
     character: A bowl that is used again after lunch
     scenario: Lunch is finished. The bowl does not end up in the bin, it is used again.
@@ -119,6 +165,10 @@ angles:
       number: "{dishes} dishes, delivered in reusables"
       contrast: The lunch is gone. The bowl comes back.
     primary_text: Fresh dishes for the office, delivered in reusable packaging. Everyone makes their own choice.
+    chat:
+      - {who: Sam, text: "The bin is full again."}
+      - {who: Mira, text: "All packaging from lunch."}
+      - {who: Sam, text: "Is there another way?"}
   - key: the_taste_question
     character: Two fictional colleagues who have never agreed on lunch
     scenario: One likes it hot, the other mild. Today they share a table, each with their own dish.
@@ -128,6 +178,11 @@ angles:
       number: "{dishes} dishes for very different tastes"
       contrast: Never agree on lunch. Still share a table.
     primary_text: Nobody has to agree. There are around {dishes} dishes on the menu, and each person orders their own.
+    chat:
+      - {who: Tom, text: "Something really spicy today?"}
+      - {who: Lea, text: "Please no."}
+      - {who: Tom, text: "A salad then?"}
+      - {who: Lea, text: "You hate salad."}
   - key: hello_nuremberg
     character: Nuremberg, with the castle above the roofs
     scenario: Noon above the roofs of Nuremberg. Bella&Bona is launching here soon.
@@ -137,3 +192,8 @@ angles:
       number: Over 300 companies. Soon in Nuremberg, too.
       contrast: Munich knows us. Nuremberg is about to.
     primary_text: Bella&Bona is launching in Nuremberg soon. Fresh dishes straight to the office, and everyone chooses.
+    chat:
+      - {who: Mira, text: "Lunchtime in Nuremberg. Ideas?"}
+      - {who: Tom, text: "Bakery."}
+      - {who: Mira, text: "Again?"}
+      - {who: Tom, text: "I could use something new."}

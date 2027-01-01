@@ -36,6 +36,22 @@ phrases:
   no_answer_known: "I cannot tell you that reliably. A colleague will be happy to clarify it with you."
   slots: "I can offer {slot_1}, or {slot_2}."
   not_recorded: "No problem, I will not record it."
+  ack_provider: "I see, so you already have a provider. With us, everyone orders individually, from about {dishes} dishes each week."
+  no_answer_again: "I will pass that one on to my colleague as well."
+  which_slot: "Great. Which of the two suits you better: {slot_1}, or {slot_2}?"
+  hold: "Sure, I will wait."
+  back: "Good to have you back."
+  sorry: "I am sorry about that."
+  sceptic: "I understand, there are plenty of offers. I will keep it short."
+  hesitant: "No problem, it does not have to be decided right away. An appointment can still be changed."
+  offer_help: "No problem. At a tasting you try the food, and in the online demo you see how ordering works. Which is more interesting to you?"
+  wrong_contact: "Thank you for telling me. May a colleague get in touch to find out who is responsible?"
+  send_info: "Of course. May a colleague get in touch and send you the information?"
+  sceptic_again: "Understood. If it is not for you, just say so."
+  approval: "That makes sense, it is rarely one person's decision. An appointment commits you to nothing, and you are welcome to bring the others who decide."
+  noted_contact: "Thank you, I will note that contact."
+  noted_canteen_no: "I see, then it would be an addition for anyone who wants something different."
+  consent_easy: "No pressure: it is only a practice call, and you can stop at any time."
 close:
   unqualified: "Then our offer is not the right fit at the moment. Thank you for being open with me, and goodbye."
   booked: "Wonderful, {appointment} is noted. Thank you for the conversation, and goodbye."
@@ -43,20 +59,42 @@ close:
   refused: "I respect that. Thank you for your time, and goodbye."
   no_consent: "No problem, then I will end the conversation here. Goodbye."
   unclear: "I am sorry, I cannot understand you well enough. I will end the conversation here. Thank you, and goodbye."
+  voicemail: "I have reached a mailbox, so I will end the call without leaving a message. Goodbye."
 answers:
   canteen: "We could cover days when the canteen is closed. Does that ever happen at your office?"
   price: "Meals start at {price_min}. You choose whether to subsidise them. What budget would work for you?"
+  canteen_again: "Even with a canteen, a tasting can show whether an addition is worth it for your team."
+  price_again: "I understand. You do not have to subsidise anything: whether and how much is your company's decision."
   price_range: "A dish costs between {price_min} and {price_max}. Your company decides whether to subsidise it."
   menu: "There are about {dishes} dishes to choose from, and the menu changes every week."
   delivery: "The meals are delivered fresh to the office, in reusable packaging."
   customers: "Bella and Bona supplies more than 300 companies in Munich, Berlin and North Rhine-Westphalia. Nuremberg is about to open."
   ordering: "Your employees order individually on a platform."
   identity: "I am a digital assistant, so I am not a human. This conversation is a simulation."
+  purpose: "I am Bella and Bona's AI assistant. We bring lunches to offices, and I am asking whether that could be of interest to you."
+  how: "Your employees order individually on a platform, and the meals are delivered fresh to the office."
+  allergies: "I cannot promise anything about allergens or diets. A colleague will be happy to clarify that with you."
+  area: "Nuremberg is just opening. A colleague will check whether your address can be supplied."
+  number: "No number was dialled: this is a practice call inside the application."
+  contract: "I cannot promise anything about contracts, cancellation or minimum orders. A colleague will be happy to clarify that with you."
+  smalltalk: "I am afraid I cannot join in on that one."
+topics:
+  number: 'my number|this number'
+  smalltalk: 'weather|the match|the game|football|how are you'
+  allergies: 'allerg|gluten|lactose|vegan|vegetarian|halal|kosher'
+  contract: 'contract|cancel|minimum (?:order|term)'
+  area: 'deliver to\b|delivery area'
+  customers: 'references|who(?: else)? (?:are your customers|do you (?:work with|supply))|which companies'
+  menu: 'dish|menu|what (?:food|do you (?:serve|offer))|choice'
+  delivery: 'deliver|packaging'
+  ordering: '\border'
+  how: 'how (?:does (?:it|this|that) work|it works)|tell me more|explain'
+  purpose: 'what(?:''s| is) this (?:about|regarding)|who (?:is this|are you|''s calling)|what do you want|^\W*hello\b|why are you calling'
 appointment_names: {tasting: a tasting, demo: an online demo}
 # What the prospect says, read by rules first. The first match wins. The model is only asked if no rule fits.
 rules:
   refusal: >-
-    (?:\bnot|n't) (?:really |at all )?interested\b|\bno interest\b|(?:\bnot|n't|\bnever) (?:ever )?(?:call|contact|ring) (?:us|me|again|here)\b|stop calling|leave (?:us|me) alone|\bhang(?:ing)? up\b|\bend (?:this|the) (?:call|conversation)|(?:not|n't) need (?:this|that|it)\b
+    (?:\bnot|n't) (?:really |at all )?interested\b|\bno interest\b|(?:\bnot|n't|\bnever) (?:ever )?(?:call|contact|ring) (?:us|me|again|here)\b|stop calling|leave (?:us|me) alone|\bhang(?:ing)? up\b|\bend (?:this|the) (?:call|conversation)|(?:not|n't) need (?:this|that|it)\b|off (?:your|the|that) list|remove (?:us|me|our)|really annoying
   callback: >-
     \b(?:call|ring|phone) (?:me |us )?(?:back|again|later)\b|\b(?:call|ring|phone|contact) (?:me|us) (?:\w+ ){0,6}(?:next|tomorrow|in an?)\b|(?:\bno|\bnot much|(?:\bnot|n't) have(?: much| any| the)?) time (?:right )?(?:now|today|at the moment)|\bbad time\b|not a good (?:time|moment)|\b(?:i'm|i am) (?:just |very |a bit |quite |rather )?busy\b|get back to me
   repeat: >-
@@ -64,29 +102,45 @@ rules:
   identity: >-
     \bare you (?:\w+ ){0,3}(?:human|person|robot|machine|computer|bot|real|ai)\b|(?:speaking|talking) (?:to|with) an? (?:\w+ ){0,2}(?:human|person|robot|machine|computer|bot|ai)\b
   price: >-
-    expensive|\bpric(?:e|es|ey|y|ing)\b|\bcosts?\b|\bbudget\b|too much money|(?:n't|not) afford
+    expensive|\bpric(?:e|es|ey|y|ing)\b|\bcosts?\b|\bbudget\b|how much(?! time)|too much money|(?:n't|not) afford
   canteen: >-
     (?<!\bno )(?<!n't have a )(?<!not have a )(?<!n't have our own )(?<!without a )(?:canteen|cafeteria)|(?:staff|company) restaurant|(?:own|in-house) (?:kitchen|cook|chef)
 answer_words:
-  lunch: '\bbring|canteen|cafeteria|restaurant|\border|deliver|cook|kitchen|go(?:es)? out|going out|eat(?:s|ing)? out|\bshop|bakery|supermarket|takeaway|take-away|sandwich|salad|pizza|snack|nothing|own\b|everyone|everybody|cater|food|fridge|vending|voucher|meal|depends|varies|mixed|different|don''t know|not sure'
+  lunch: 'uber ?eats|lieferando|wolt|italian|desk|sort (?:it|that) ?out|sort it|fend|up to each|not at all|organised|organized|\bbring|canteen|cafeteria|restaurant|\border|deliver|provider|supplier|vendor|cook|kitchen|go(?:es)? out|going out|eat(?:s|ing)? out|\bshop|bakery|supermarket|takeaway|take-away|sandwich|salad|pizza|snack|nothing|own\b|everyone|everybody|cater|food|fridge|vending|voucher|meal|depends|varies|mixed|different|don''t know|not sure'
   ack_own: '\bbring'
-  ack_order: '\border|deliver|cater'
+  ack_order: '\border|deliver'
+  ack_provider: 'provider|supplier|vendor|cater|delivery (?:service|company)'
+  morning: '\bmorning\b'
+  afternoon: '\bafternoon\b'
+  any_time: 'whatever suits|next week|some ?time|whenever|any ?time|you (?:choose|pick|suggest)|\btoday\b|this (?:morning|afternoon)|up to you'
+  voicemail: 'voice ?mail|mailbox|answering machine|after the (?:tone|beep)|leave (?:a|your) message|can(?:''t|not) (?:take|come to) (?:your call|the phone)'
+  hold: '^\W*(?:sorry,? )?(?:one |just a )?(?:moment|second|sec|minute)\b|hang on|hold on|bear with me|give me a'
+  back: '\bi(?:''m| am) back\b|where were we'
+  told: '(?:i )?(?:already|just) (?:told|said)|as i said'
+  sceptic: '^\W*not really|oh great|another (?:food )?(?:delivery|lunch)|just what we (?:need|were)|we''d starve|not this again'
+  hesitant: '\bmaybe\b|\bperhaps\b|let me think|(?:it )?depends|not sure|don''t know|no idea|(?:need|have) to (?:check|ask|discuss|think)'
+  decline: '\bgoodbye\b|\bbye\b|no,? thank(?:s| you)|we(?:''re| are) (?:good|all set|sorted|happy)|no need|we(?:''re| are) fine'
+  wrong_contact: 'not the (?:right )?person|(?:not|n''t) (?:my|in charge)|wrong person|(?:talk|speak) to (?:our|my|the)|(?:takes|taking) care of (?:that|it|this)|looks after (?:that|it|this)|(?:is )?responsible for (?:that|it|this)'
+  referral: '\b(?:mr|mrs|ms)\.? [a-z]+|office manager|facilit|\bhr\b|reception|assistant|management'
+  approval: '(?:need|have) to (?:check|ask|discuss|talk|run)\b.{0,40}?(?:with|by|past)|(?:boss|manager|management|director|board) (?:decides|has to)|not (?:just )?my (?:call|decision)'
+  send_info: '(?:send|email|mail) (?:me|us|it|over)|by (?:e-?mail)|in writing|brochure'
   ack_out: 'go(?:es)? out|going out|eat(?:s|ing)? out|bakery|supermarket|restaurant|takeaway|take-away'
   dont_know: 'don''t (?:really )?know|do not know|no idea|hard to say|not sure|couldn''t say'
   no_company: '\b(?:i|we) (?:don''t|do not) (?:actually )?have (?:a |any )?(?:company|business|office|employees|staff)|\b(?:i|we) have no (?:company|business|office|employees|staff)|\bthere (?:is|are) no(?:ne\b| company| office| business)|\bthere(?:''s| is) (?:no company|no office|none)|\bno company\b|\bprivate person\b|\bi (?:work|am) (?:alone|from home|unemployed|a student|retired)\b'
   more: '\bmore\b|\bover \d|\babove\b'
   fewer: '\bfewer\b|\bless\b|\bunder \d|\bbelow\b|\bonly\b'
+  agree: '^\W*(?:sure,? )?(?:why not|by all means|she can|he can|go for it)\b'
   "yes": >-
-    \b(?:yes|yeah|yep|yup|sure|okay|ok|fine|agree|agreed|alright|all right|of course|absolutely|certainly|definitely|correct|right|exactly|perfect|great|sounds good|works|go ahead|please do|no problem|no worries|not a problem|why not)\b|n't mind
+    \b(?:carry on|let'?s hear it|mm-?hmm|uh-?huh|wonderful|very good|lovely|brilliant|that'?s the one|that suits|done|looking forward|spot on|yes|yeah|yep|yup|sure|okay|ok|fine|agree|agreed|alright|all right|of course|absolutely|certainly|definitely|correct|right|exactly|perfect|great|sounds good|works|go ahead|go on|fire away|i guess(?: so)?|i suppose|please do|no problem|no worries|not a problem|why not)\b|n't mind
   "no": >-
     \bno\b(?! problem| worries| objection)|\bnope\b|(?<!why )\bnot\b(?! a problem)|n't\b(?! mind)|\b(?:never|wrong|incorrect|neither|none)\b
-  tasting: '\btast(?:e|ing|er)|\bsampl|\btry (?:it|the|some|your|out)\b'
-  demo: '\bdemo\b|\bonline\b|video ?call|presentation'
+  tasting: 'food over|bring (?:the |some )?(?:food|dishes)|\btast(?:e|ing|er)|\bsampl|\btry (?:it|the|some|your|out)\b'
+  demo: 'walk.?through|virtual|\bdemo\b|\bonline\b|video ?call|presentation'
   availability: '\b(?:what|which) (?:times?|days?|dates?|slots?|appointments?)\b(?! (?:do|does|will|can) (?:you|it|the \w+) deliver)|\bwhen (?:are you|would you be|can we meet|could we meet)\b|\bwhat (?:have|do) you (?:got|have) (?:free|available)\b|\bwhen do you have (?:time|a slot)\b|\bavailability\b'
   no_recording: '(?:\bnot|n''t|\bnever) (?:want to |wish to |like to )?(?:be(?:ing)? )?record|\bno recording\b|\bstop (?:the )?record'
-  no_contact: '(?:\bnot|n''t) (?:really |at all )?interested\b|\bno interest\b|(?:\bnot|n''t|\bnever) (?:ever )?(?:call|contact|ring) (?:us|me|again|here)\b|stop calling|leave (?:us|me) alone|(?:not|n''t) need (?:this|that|it)\b'
+  no_contact: '(?:\bnot|n''t) (?:really |at all )?interested\b|\bno interest\b|(?:\bnot|n''t|\bnever) (?:ever )?(?:call|contact|ring) (?:us|me|again|here)\b|stop calling|leave (?:us|me) alone|(?:not|n''t) need (?:this|that|it)\b|off (?:your|the|that) list|remove (?:us|me|our)|really annoying'
   price_range: '\b(?:maximum|max|most expensive|highest|price range|up to|upper)\b'
-  question: "\\?\\s*$|^(?:what|how|who|where|when|why|which|is there|are there|do you|does it|do we|can (?:you|we|i)|could you|is (?:it|the|that|this)|are (?:you|the))\\b"
+  question: "\\?\\s*$|^(?:yes,? )?(?:tell me|explain|what|how|who|where|when|why|which|is there|are there|do you|does it|do we|can (?:you|we|i)|could you|is (?:it|the|that|this)|are (?:you|the))\\b"
 ai:
   enabled: true
   timeout_seconds: 12

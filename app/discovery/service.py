@@ -5,7 +5,7 @@ from __future__ import annotations
 import csv
 import io
 from collections import defaultdict
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from datetime import timedelta
 from typing import Any
 
@@ -366,7 +366,7 @@ _STAGE_ORDER = {s.value: i for i, s in enumerate(PipelineStage)}
 def query_companies(
     rows: list[dict[str, Any]], *, q: str = "", industry: str = "", status: str = "", verification: str = "",
     completeness_filter: str = "", source: str = "", include_excluded: bool = False, sort: str = "distance",
-    direction: str = "asc", page: int = 1, page_size: int = 25,
+    direction: str = "asc", page: int = 1, page_size: int = 25, fit: Mapping[int, tuple] | None = None,
 ) -> dict[str, Any]:
     needle = q.strip().lower()
     items = rows
@@ -394,11 +394,14 @@ def query_companies(
         "industry": lambda r: None if r["industry"] in (None, "", "unknown") else r["industry_label"].lower(),
         "city": lambda r: r["city"].lower() if r["city"] else None,
         "stage": lambda r: _STAGE_ORDER[r["stage"]],
+        "fit": lambda r: (fit or {}).get(r["id"]),
     }
     keyfunc = keyfuncs.get(sort, keyfuncs["distance"])
     known = [r for r in items if keyfunc(r) is not None]
     unknown = [r for r in items if keyfunc(r) is None]  # unknown values always sort last
     known.sort(key=lambda r: (keyfunc(r), r["name"].lower()), reverse=(direction == "desc"))
+    if sort == "fit":
+        unknown.sort(key=lambda r: r["name"].lower())
     items = known + unknown
     total = len(items)
     page_size = max(1, min(page_size, 100000))

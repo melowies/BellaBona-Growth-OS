@@ -93,7 +93,12 @@ def names_weekday_only(text: str) -> bool:
     return any(re.search(rf"\b{d.lower()}", low) for d in DAYS) and not _DATE.search(low) and "woche" not in low
 
 
+_GROUP = ("zweit", "dritt", "viert", "fünft", "sechst", "siebt", "acht", "neunt", "zehnt", "elft", "zwölft")
+
+
 def read_people(text: str) -> int | None:
+    text = re.sub(rf"\bzu ({'|'.join(_GROUP)})\b", lambda m: str(_GROUP.index(m[1].lower()) + 2), text, flags=re.I)  # "wir sind nur zu zwölft"
+    text = re.sub(r"\b(?:ein )?paar hundert\b", "200", text, flags=re.I)  # as "a couple of hundred" in English
     text = re.sub(r"(?<=\d)[. ](?=\d{3}\b)", "", digits(text))
     # A date or a time of day is no headcount: "am 5. Januar um 11".
     text = _HOUR_SAID.sub(" ", _DATE.sub(" ", text))

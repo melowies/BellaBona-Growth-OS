@@ -13,6 +13,7 @@ import hashlib
 import json
 import logging
 import os
+import pickle
 import re
 import secrets
 import shutil
@@ -29,10 +30,11 @@ from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse, Response
 
 from app import i18n
-from app.demo import policy, probe, state, voices
+from app.demo import policy, state, voices
 from app.demo.store import D1Store, FileStore, Store, StoreError, StoreFull
 from app.main import create_app
 from app.settings import PROJECT_ROOT, Settings
+from app.web.context import CAMPAIGN_COOKIE
 
 log = logging.getLogger("app.demo")
 
@@ -41,6 +43,8 @@ PORT = int(os.environ.get("PORT") or 3001)
 INNER_HOST = "127.0.0.1"
 MAX_BODY = 64 * 1024
 MAX_APPS = int(os.environ.get("DEMO_MAX_APPS") or 4)
+MAX_KEPT_PAGES = 120
+KEPT_PAGES_FILE = "pages.pickle"  # written while the image is built (app.demo.warm), never by a visitor
 CHANGES_PER_MINUTE, REQUESTS_PER_MINUTE, CHANGES_PER_MINUTE_TOTAL = 40, 400, 300
 VOICE_FILES_PER_MINUTE = 60
 # Domains that can never belong to anybody, so no real address is collected.
@@ -84,15 +88,27 @@ class Demo:
         self.config_dir = self._prepare_config()
         self.spaces: OrderedDict[str, _Space] = OrderedDict()
         self._empty: set[str] = set()  # sessions known to have nothing stored
+        # Pages of the shared copy, which never changes: rendered once, because the free host has little processor.
+        self._pages: OrderedDict[tuple, tuple[bytes, list]] = OrderedDict()
+        if (ready := config.seed / KEPT_PAGES_FILE).is_file():
+            self._pages.update(pickle.loads(ready.read_bytes()))  # noqa: S301 - our own file from the image
         self._opening = asyncio.Lock()
         self._hits: defaultdict[str, deque[float]] = defaultdict(deque)
         self.base = self._space(self.base_folder, [])
 
     # ------------------------------------------------------------------ setup
+    def _copy_seed(self, name: str, folder: Path) -> None:
+        """The image holds the databases unpacked; a checkout holds them compressed only."""
+        unpacked = self.config.seed / name
+        if unpacked.is_file():
+            shutil.copyfile(unpacked, folder / name)
+        else:
+            (folder / name).write_bytes(gzip.decompress((self.config.seed / f"{name}.gz").read_bytes()))
+
     def _prepare_seed(self) -> None:
         self.base_folder.mkdir(parents=True)
         for name in state.DATABASES:
-            (self.base_folder / name).write_bytes(gzip.decompress((self.config.seed / f"{name}.gz").read_bytes()))
+            self._copy_seed(name, self.base_folder)
 
     def _prepare_config(self) -> Path:
         """The configuration of the application, with the AI model switched off and no local paths."""
@@ -114,7 +130,7 @@ class Demo:
             folder.mkdir(parents=True, exist_ok=True)
             for name in state.DATABASES:
                 # A plain copy of the unpacked seed, not of the shared copy that is in use.
-                (folder / name).write_bytes(gzip.decompress((self.config.seed / f"{name}.gz").read_bytes()))
+                self._copy_seed(name, folder)
             state.apply(folder, changes)
             state.watch(folder)
         app = create_app(self._settings(folder))
@@ -181,6 +197,8 @@ class Demo:
         if scope["type"] != "http":
             return
         response = await self.handle(Request(scope, receive))
+        # Tells the entry proxy that the demo itself answered, and not the host's page for a sleeping service.
+        response.headers["x-bb-demo"] = "1"
         await response(scope, receive, send)
 
     async def handle(self, request: Request) -> Response:
@@ -188,8 +206,6 @@ class Demo:
         i18n.set_language(request.cookies.get(i18n.COOKIE))
         if path == "/healthz":
             return JSONResponse({"status": "ok"})
-        if path == probe.PATH and method == "GET":
-            return JSONResponse(await run_in_threadpool(probe.run), headers={"Cache-Control": "no-store"})
         if path.startswith("/static/") and policy.is_read(method):
             return await _forward(self.base.app, request, b"")
         # The first is set by the entry proxy: the host has a proxy of its own, which overwrites the others.
@@ -251,7 +267,7 @@ class Demo:
             return _refuse(503, "The demo storage does not answer. Try again in a moment.")
         try:
             if space is self.base:
-                return await _forward(space.app, request, body)
+                return await self._shared(request, body)
             async with space.lock:
                 if not change:
                     return await _forward(space.app, request, body)
@@ -262,6 +278,26 @@ class Demo:
                 return await self._keep(sid, space) or response
         finally:
             space.users -= 1
+
+    async def _shared(self, request: Request, body: bytes) -> Response:
+        """A page of the shared copy, kept in memory after it was rendered once."""
+        if request.method != "GET":
+            return await _forward(self.base.app, request, body)
+        # Only the two cookies the application reads; others, for example of the hosting company, change nothing.
+        cookies = tuple((k, request.cookies.get(k)) for k in (i18n.COOKIE, CAMPAIGN_COOKIE) if request.cookies.get(k))
+        key = (request.url.path, request.url.query, cookies, request.headers.get("hx-request"))
+        if kept := self._pages.get(key):
+            self._pages.move_to_end(key)
+            response = Response(kept[0])
+            response.raw_headers = list(kept[1])
+            return response
+        response = await _forward(self.base.app, request, body)
+        plain = response.headers.get("content-type", "").startswith("text/html") and "set-cookie" not in response.headers
+        if response.status_code == 200 and plain:
+            self._pages[key] = (response.body, list(response.raw_headers))
+            while len(self._pages) > MAX_KEPT_PAGES:
+                self._pages.popitem(last=False)
+        return response
 
     async def _keep(self, sid: str, space: _Space) -> Response | None:
         """Saves what changed. None if that worked, otherwise what to tell the visitor."""

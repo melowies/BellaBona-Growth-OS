@@ -259,7 +259,7 @@ exclusion_categories:
     reason: "Individual retail store: customer-facing shop, not a corporate workplace"
     corporate_override: true
     osm: {amenity: [marketplace, pharmacy, vending_machine_shop, fuel, car_wash], shop: ["*"]}
-    names: [supermarkt*, kiosk*, baeckerei*, metzgerei*, apotheke*, boutique*, blumen*, getraenkemarkt*, tankstelle*, autowaschanlage*, schuhhaus*, modehaus*, buchhandlung*]
+    names: [supermarkt*, kiosk*, baeckerei*, metzgerei*, apotheke*, boutique*, blumen*, getraenkemarkt*, tankstelle*, autowaschanlage*, schuhhaus*, modehaus*, buchhandlung*, shop, store, reisebuero*]
   - key: personal_services
     label: Local consumer service
     reason: "Local consumer service (hairdresser, beauty, laundry or similar): small customer-facing business"
@@ -293,7 +293,7 @@ exclusion_categories:
     label: Public authority or court
     reason: "Public authority, statutory insurer or government body: not a commercial workplace"
     osm: {office: [government, diplomatic]}
-    names: [amt, amtsgericht*, arbeitsgericht*, landgericht*, gericht*, landratsamt*, stadtverwaltung*, polizei*, finanzamt*, behoerde*, autobahndirektion*, bundesagentur*, ministerium*, botschaft*, konsulat*, rathaus*, verwaltungsgemeinschaft*, jobcenter*, jugendberufsagentur*, "agentur fuer arbeit", familienkasse*, berufsgenossenschaft*, "*berufsgenossenschaft", unfallkasse*, "*unfallkasse", "*rentenversicherung", "gesetzliche unfallversicherung"]
+    names: [amt, amtsgericht*, arbeitsgericht*, landgericht*, gericht*, landratsamt*, stadtverwaltung*, polizei*, finanzamt*, behoerde*, autobahndirektion*, bundesagentur*, ministerium*, botschaft*, konsulat*, rathaus*, verwaltungsgemeinschaft*, jobcenter*, jugendberufsagentur*, "agentur fuer arbeit", familienkasse*, berufsgenossenschaft*, "*berufsgenossenschaft", unfallkasse*, "*unfallkasse", "*rentenversicherung", "gesetzliche unfallversicherung", landesamt*, "*landesamt", bundesamt*, "*finanzamt", "*sozialamt", "*gesundheitsamt", "*vermessungsamt", aok, barmer, "barmer gek*", dak, "techniker krankenkasse", "die techniker", "*krankenkasse", "*ersatzkasse", ikk, bkk, gesundheitskasse*, "*gesundheitskasse", bvaeb, "svs kundencenter", sozialversicherung*, "*sozialversicherung", arbeitsmarktservice, "arbeiterkammer*", "handwerkskammer*", "*handwerkskammer", "industrie und handelskammer", wirtschaftskammer*, landratsamt]
   - key: education
     label: School or educational institution
     reason: "School, university or educational institution: not a commercial workplace"

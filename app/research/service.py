@@ -283,9 +283,10 @@ class ResearchService:
         return self._change(job_id, lambda queue: queue.retry(job_id, company_id))
 
     # ----------------------------------------------------------------- progress
-    @staticmethod
-    def _view(opened: _Open, job_id: int) -> dict[str, object]:
+    def _view(self, opened: _Open, job_id: int) -> dict[str, object]:
         view = opened.queue.job(job_id)
+        if view["state"] == SEARCHING:
+            view["search_step"] = self.cities.search_progress(view["options"].get("search_id"))
         remaining = opened.queue.remaining_seconds(job_id, opened.runner.lanes) if view["state"] in ACTIVE else None
         left = None
         if view["state"] in ACTIVE and (open_now := sum(view["counts"][s] for s in ("waiting", "working", "blocked"))):
@@ -355,6 +356,25 @@ class ResearchService:
             return []
         # The stored scores, not recalculated here: Overview must stay quick. The Research page brings them to today.
         return [int(e["company_id"]) for e in opened.scorer.all_current() if e["state"] == ICP_MATCH]
+
+    def list_view(self) -> dict[int, dict[str, object]]:
+        """By company, what research proposes, for the company list: stored score, headcount at the site and food offer."""
+        opened = self._existing()
+        if opened is None:
+            return {}
+        tiers = {ICP_MATCH: 3, ESTIMATED_FIT: 2, "needs_research": 1}
+        labels = load_scoring_rules(self.settings).file.states
+        found: dict[int, dict[str, object]] = {}
+        for entry in opened.scorer.all_current():
+            state = str(entry["state"])
+            found[int(entry["company_id"])] = {
+                "fit": (tiers.get(state, 0), float(entry["total"] or 0)), "state": state,
+                "label": labels[state].label if state in labels else state, "total": f"{entry['total'] or 0:g}", "site": None, "meals": None}
+        for row in opened.store.query(
+                "SELECT company_id, field, value, state FROM facts WHERE field IN ('site_headcount', 'meals') AND value IS NOT NULL ORDER BY as_of, id"):
+            if row["company_id"] in found and row["state"] not in ("unknown", "expired", "contested"):
+                found[row["company_id"]]["site" if row["field"] == "site_headcount" else "meals"] = row["value"]
+        return found
 
     def fit_counts(self, city: str | None) -> dict[str, object]:
         """What research found for one campaign, from the stored scores: how many were researched and which of them fit,

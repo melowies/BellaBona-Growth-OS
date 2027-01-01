@@ -330,7 +330,7 @@
         over: async function (data) { // the CRM entry is there at once, recording and summary follow
           var self = this, id = data.id;
           this.result = data.result; this.crm = data.crm; this.active = false;
-          if (data.result && data.result.result === "no_consent") this.discard();
+          if (data.result && ["no_consent", "voicemail"].includes(data.result.result)) this.discard();
           this.refreshPast();
           for (var i = 0; i < 40; i++) {
             await new Promise(function (resolve) { setTimeout(resolve, 1500); });

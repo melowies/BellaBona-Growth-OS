@@ -7,6 +7,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23500D28'/%3E%3Ctext x='16' y='23' font-size='20' font-family='Georgia' text-anchor='middle' fill='%23FFFAF6'%3EB%3C/text%3E%3C/svg%3E">
 <meta name="referrer" content="no-referrer">
 <title>Was kostet ein Essenszuschuss? Rechner für Unternehmen</title>
 <meta name="description" content="Monatliche Kosten und Lohnsteuer eines Essenszuschusses, mit Rechenweg und amtlichen Quellen.">
@@ -88,7 +89,7 @@
       <li>{{ t("Solidaritätszuschlag", "Solidarity surcharge") }}: {{ ("%g"|format(v.soli_percent)).replace(".", ",") }} % {{ t("der pauschalen Lohnsteuer.", "of the flat-rate tax.") }} <a href="{{ cfg.solidarity_url }}" rel="noopener">{{ cfg.solidarity_source }}</a></li>
     </ul>
     {% endfor %}
-    <p>{{ t("Alle Werte geprüft am", "All values checked on") }} {{ cfg.checked_on|day }}. {{ t("Nicht enthalten sind mögliche pauschale Kirchensteuer, Umsatzsteuer und Lieferkosten. Der Rechner nimmt an, dass der Zuschuss zusätzlich zum Lohn gezahlt wird, nicht für Dienstreisen gilt und pauschal versteuert wird.", "Possible flat church tax, VAT and delivery costs are not included. The calculator assumes that the subsidy is paid on top of salary, does not apply to business trips and is taxed at the flat rate.") }}</p>
+    <p>{{ t("Alle Werte geprüft am", "All values checked on") }} {{ cfg.checked_on|day }}. {{ t("Nicht enthalten sind mögliche pauschale Kirchensteuer, Umsatzsteuer und Lieferkosten. Der Rechner nimmt an, dass der Zuschuss zusätzlich zum Lohn gezahlt wird, nicht für Dienstreisen gilt und pauschal versteuert wird. Wer Abwesenheitstage nicht erfasst, plant mit höchstens 15 Zuschüssen pro Person und Monat.", "Possible flat church tax, VAT and delivery costs are not included. The calculator assumes that the subsidy is paid on top of salary, does not apply to business trips and is taxed at the flat rate. If you do not record days of absence, plan with at most 15 subsidies per person and month.") }}</p>
     <p><strong>{{ t("Allgemeine Information, keine Steuerberatung.", "General information, not tax advice.") }}</strong> {{ t("Bitte klären Sie Ihren Fall mit Ihrer Steuerberatung.", "Please discuss your case with your tax adviser.") }}</p>
     {% if privacy_url %}<p><a href="{{ privacy_url }}">{{ t("Anbieter (Impressum) und Datenschutzhinweise", "Provider (legal notice) and privacy notice") }}</a></p>{% endif %}
   </section>

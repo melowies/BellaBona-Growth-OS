@@ -2,7 +2,7 @@
 # this one, such as outreach.en.yaml, holds the same texts in another language; steps, days and limits always come from here.
 # A sentence about a company is only built from facts a person accepted. {placeholders} are filled from config/offer.yaml
 # and from the company record; an unknown placeholder stops the application from using this file.
-version: "1.1"
+version: "1.5"
 language: de
 language_name: German
 sender: Ihr Team von Bella&Bona
@@ -58,6 +58,7 @@ offer_texts:
   packaging: "Geliefert wird frisch ins Büro, in Mehrwegverpackung."
   reach: "Wir beliefern bereits mehr als 300 Unternehmen in München, Berlin und Nordrhein-Westfalen."
   launch: "Demnächst starten wir auch in Nürnberg."
+  launch_short: "Bald auch in Nürnberg."
 # "launch" is only used for campaigns of these towns.
 launch_cities: [Nuremberg, Nürnberg]
 
@@ -85,7 +86,7 @@ personas:
     ask: "Welche Rolle spielt das Mittagessen heute unter den Benefits bei {company}?"
     invite: "zum Abschluss eine Einladung: Erleben Sie mit einigen Kolleginnen und Kollegen bei {company}, wie sich dieser Benefit anfühlt."
     offer: [price, packaging]
-    prefers: [benefit, buying_signal:benefits_initiative, hiring, buying_signal]
+    prefers: [meals, benefit, buying_signal:benefits_initiative, hiring, buying_signal]
   workplace_facility:
     cares_about: Operational efficiency, reliable service
     subject: ["Mittagsversorgung am Standort {company}", "Mittagessen im Büro, einfach organisiert", "Einladung zur Verkostung für {company}"]
@@ -97,7 +98,7 @@ personas:
     ask: "Wie ist die Mittagsversorgung am Standort von {company} heute gelöst?"
     invite: "zum Abschluss eine Einladung: Prüfen Sie bei {company}, wie eine Lieferung ins Büro im Alltag abläuft."
     offer: [price, reach]
-    prefers: [buying_signal:relocation, buying_signal:new_site, buying_signal:workplace_change, site_headcount, meals, work_type]
+    prefers: [meals, buying_signal:relocation, buying_signal:new_site, buying_signal:workplace_change, site_headcount, meals, work_type]
   finance_controlling:
     cares_about: Budget control, predictable cost
     subject: ["Mittagszuschuss mit klarem Preisrahmen", "Was ein Mittagessen pro Person kostet", "Einladung zur Demo für {company}"]
@@ -109,7 +110,7 @@ personas:
     ask: "Gibt es bei {company} bereits ein Budget oder einen Zuschuss für das Mittagessen?"
     invite: "zum Abschluss eine Einladung: In einer kurzen Demo klären wir, welcher Zuschuss für {company} passen könnte."
     offer: [ordering, packaging]
-    prefers: [site_headcount, employee_count, buying_signal:headcount_growth, benefit, buying_signal]
+    prefers: [meals, site_headcount, employee_count, buying_signal:headcount_growth, benefit, buying_signal]
   ceo_managing_director:
     cares_about: Culture, employee satisfaction
     subject: ["Gemeinsam Mittag essen bei {company}", "Mittagspause als Teil der Teamkultur", "Einladung zur Verkostung für {company}"]
@@ -121,7 +122,7 @@ personas:
     ask: "Wie verbringen die Teams bei {company} heute ihre Mittagspause?"
     invite: "zum Abschluss eine Einladung: Testen Sie mit Ihrem Team bei {company}, ob eine gemeinsame Pause so funktioniert."
     offer: [packaging, price]
-    prefers: [benefit, site_headcount, buying_signal, work_type]
+    prefers: [meals, benefit, site_headcount, buying_signal, work_type]
   procurement:
     cares_about: Price, supplier reliability, contract terms
     subject: ["Mittagsverpflegung: Preise und Eckdaten", "Bella&Bona im Anbietervergleich", "Einladung zur Demo für {company}"]
@@ -163,7 +164,7 @@ messages:
   linkedin:
     introduction:
       - [greeting]
-      - [personal, text:connect]
+      - [personal, text:connect, offer:launch_short]
       - [closing_short]
     value:
       - [greeting]
@@ -268,18 +269,27 @@ fact_texts:
     introduction: "Sie suchen gerade Verstärkung, das haben wir in Ihrer Stellenanzeige gelesen."
     value: "Wer gerade Verstärkung sucht, kann mit einem guten Mittagessen auch nach außen zeigen, wie im Haus gearbeitet wird."
     short: "Sie suchen gerade Verstärkung, das haben wir in Ihrer Stellenanzeige gelesen."
+  "hiring:role":
+    introduction: "{source} haben wir gesehen, dass Sie gerade die Stelle „{value}“ ausgeschrieben haben."
+    value: "Sie suchen gerade unter anderem für die Stelle „{value}“. Ein gutes Mittagessen erleben neue Kolleginnen und Kollegen vom ersten Tag an."
+    short: "Wir haben gesehen, dass Sie gerade die Stelle „{value}“ ausgeschrieben haben."
+  "work_type:production":
+    introduction: "bei Ihnen wird auch in der Produktion gearbeitet, also direkt vor Ort."
+    value: "Wer in der Produktion arbeitet, ist mittags vor Ort. Eine Lieferung an den Standort kann diesen Teams den Weg nach draußen sparen."
+    short: "Bei Ihnen wird auch in der Produktion gearbeitet, also vor Ort."
   "work_type:office_first":
     introduction: "bei Ihnen wird überwiegend im Büro gearbeitet."
     value: "Bei Ihnen wird überwiegend im Büro gearbeitet, da gehört das Mittagessen zum Alltag."
     short: "Bei Ihnen wird überwiegend im Büro gearbeitet."
   "work_type:shifts":
     introduction: "bei Ihnen wird im Schichtbetrieb gearbeitet."
+    value: "Bei Ihnen wird im Schichtbetrieb gearbeitet. Wann eine Lieferung zu Ihren Pausen passt, klären wir gern mit Ihnen."
     invitation: "Bei Ihnen wird im Schichtbetrieb gearbeitet, daher richten wir uns bei einem Termin gern nach Ihnen."
     short: "Bei Ihnen wird im Schichtbetrieb gearbeitet."
   location:
     introduction: "Ihr Unternehmen hat seinen Standort in {town}."
     value: "Für Ihren Standort in {town} könnte eine Lieferung ins Büro eine einfache Lösung sein."
-    invitation: "Ihr Standort in {town} wäre dafür ein guter Ort."
+    invitation: "Termin und Ablauf für Ihren Standort in {town} stimmen wir gern mit Ihnen ab."
     short: "Ihr Standort in {town} ist uns aufgefallen."
 
 # In the order in which they are mentioned. A message names at most three.
@@ -293,8 +303,6 @@ benefit_words:
   training: Weiterbildung
   flexible_hours: flexible Arbeitszeiten
   pension: betriebliche Altersvorsorge
-  discounts: Mitarbeiterrabatte
-  home_office: Homeoffice
 max_benefits: {email: 3, linkedin: 2}
 # Signals and vacancies are news. Older ones are not mentioned any more.
 max_news_age_days: 270
@@ -311,7 +319,7 @@ ai:
     Unternehmen, Unternehmens, Haus, Standort, Website, Angebot, Angebote, Benefits, Leistungen, Alltag, Arbeitsalltag, Arbeitstag, Büroalltag, Bürotag, Thema, Ergänzung, Blick, Wünsche, Auswahl, Baustein]
   # Never written, whatever the facts say: superlatives, promises, invented contact, customers and prices.
   forbidden: [erfüll, schnell, sofort, jederzeit, effizient, führend, erfolgreich, beeindruck, großartig, einzigartig, renommiert, innovativ, garant, zuverlässig, perfekt, optimal, kostenlos, gratis, rabatt, günstig, spar, prozent, "%", "€", euro, kunden, referenz, zufrieden, begeister,
-    besprochen, telefon, gespräch, getroffen, kennengelernt, empfohlen, "bella", bona, "http", "[", "{", "!"]
+    besprochen, telefon, gespräch, getroffen, kennengelernt, empfohlen, "bella", bona, genieß, profitier, darstell, "was uns", erfahren, ideal, rundet, "zusätzlich zu", "http", "[", "{", "!"]
   # Only if a cited fact is of this kind.
   claims:
     wachs: ["buying_signal:headcount_growth", "buying_signal:expansion"]

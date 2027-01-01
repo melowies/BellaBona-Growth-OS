@@ -18,6 +18,7 @@ from app.db.models import CrmActivity, CrmStatus, FollowUpTask
 from app.modules.companies.service import get_company
 from app.modules.crm import service as crm
 from app.modules.crm.clock import to_berlin
+from app.modules.crm.words import note_words
 from app.modules.qualification.service import count_real_qualified_leads, evaluate_company
 from app.settings import Settings
 from app.web.context import resolve_campaign
@@ -36,6 +37,7 @@ def _german_time(value: datetime | None) -> str:
 
 
 templates.env.filters["berlin"] = _german_time
+templates.env.filters["note_words"] = note_words
 
 
 @router.get("/crm", response_class=HTMLResponse)

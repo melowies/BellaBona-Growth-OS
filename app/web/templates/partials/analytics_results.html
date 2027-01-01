@@ -31,15 +31,31 @@
   <h3>How sensitive is the plan?</h3>
   <div class="table-wrap"><table class="eco-table">
     <thead><tr><th>Scenario</th><th class="n">Qualified leads</th><th class="n">Budget</th><th class="n">Per qualified lead</th></tr></thead>
-    <tbody>{% for s in scenarios %}<tr><td>{{ s.label }}</td><td class="n">{{ s.qualified|count }}</td><td class="n">{{ s.total|euro }}</td><td class="n">{{ s.cost|euro }}</td></tr>{% endfor %}</tbody>
+    <tbody>{% for s in scenarios %}<tr><td>{{ _(s.label) }}</td><td class="n">{{ s.qualified|count }}</td><td class="n">{{ s.total|euro }}</td><td class="n">{{ s.cost|euro }}</td></tr>{% endfor %}</tbody>
   </table></div>
   <p class="small muted"><span>Each row changes one thing and keeps the ad budget. Change budget, conversion rates or cost per lead on the left to try your own.</span> <span>The budget column falls when fewer leads qualify, because tastings and their reserve are paid per qualified lead.</span>{% if matches is not none %} <span>Research matches today:</span> <strong>{{ matches }}</strong>.{% endif %}</p>
+  {% if basis %}<div class="eco-basis-box">
+    <p><strong>Why an ad lead at twice the price does not double the cost per qualified lead</strong></p>
+    <dl class="eco-sum">
+      <div><dt>Spent whatever happens: ads, letters, tools</dt><dd>{{ basis.fixed|euro }}</dd></div>
+      <div><dt><span>Tastings and reserve, paid per qualified lead</span> <span class="muted">({{ basis.leads|count }} × {{ basis.per_lead|euro(2) }})</span></dt><dd>{{ (basis.leads * basis.per_lead)|euro }}</dd></div>
+      <div><dt>Budget at twice the ad price</dt><dd>{{ basis.total|euro }}</dd></div>
+      <div><dt><span>Divided by qualified leads</span> <span class="muted">({{ basis.leads|count }})</span></dt><dd><strong>{{ basis.cost|euro }}</strong></dd></div>
+    </dl>
+    <p class="small muted"><span>As planned:</span> {{ basis.planned|euro }}. <span>Simply doubled it would be</span> {{ basis.twice|euro }}. <span>It is less, because fewer qualified leads also mean fewer tastings to pay for.</span></p>
+  </div>{% endif %}
 </section>
+
+{% if drivers %}<section class="card">
+  <h3>Which assumption matters most?</h3>
+  <p class="small muted">Cost per qualified lead if one assumption is 30% better or 30% worse, largest effect first. Test the top ones in week 1.</p>
+  <ol class="eco-drivers">{% for d in drivers %}<li><span><span>{{ _(d.group) }}</span>: <span>{{ _(d.label) }}</span></span><span class="eco-bar" aria-hidden="true"><i style="left: {{ '%.1f' % d.low }}%; width: {{ '%.1f' % d.width }}%"></i></span><span class="num">{{ d.better|euro }} - {{ d.worse|euro }}</span></li>{% endfor %}</ol>
+</section>{% endif %}
 
 <section class="card">
   <h3>Budget for {{ eco.horizon_days }} days</h3>
   <table class="eco-table">
-    <tbody>{% for row in f.budget %}<tr><td><span class="muted">{{ row.group }}</span></td><td>{{ row.label }}</td><td class="n">€{{ "{:,}".format(row.shown) }}</td></tr>{% endfor %}</tbody>
+    <tbody>{% for row in f.budget %}<tr><td><span class="muted">{{ row.group }}</span></td><td>{{ row.label }}</td><td class="n">{{ row.shown|euro }}</td></tr>{% endfor %}</tbody>
     <tfoot><tr><td colspan="2">Total</td><td class="n">{{ f.total|euro }}</td></tr></tfoot>
   </table>
   <p class="small muted">Working time comes on top: {{ f.hours|count }} hours. With it, a qualified lead costs {{ f.cost_with_time|euro }}.</p>
@@ -75,5 +91,5 @@
 <section class="card">
   <h3>What the law allows</h3>
   <dl class="eco-law">{% for r in eco.compliance %}<div><dt>{{ r.channel }}</dt><dd>{{ r.rule }}<span class="eco-sub">{{ r.handling }}</span></dd></div>{% endfor %}</dl>
-  <p class="small muted">{{ eco.compliance_note }} Official texts: {% for l in eco.laws.values() %}{{ ui.source_link(l.url, l.label) }}{% if not loop.last %}, {% endif %}{% endfor %}, read on {{ eco.laws.uwg7.date.strftime("%d %b %Y") }}.</p>
+  <p class="small muted">{{ eco.compliance_note }} Official texts: {% for l in eco.laws.values() %}{{ ui.source_link(l.url, l.label) }}{% if not loop.last %}, {% endif %}{% endfor %}, read on {{ eco.laws.uwg7.date|ondate }}.</p>
 </section>

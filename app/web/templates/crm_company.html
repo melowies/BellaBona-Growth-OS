@@ -18,7 +18,7 @@
         <dt>Status</dt><dd><strong>{{ statuses.get(e.crm_status, e.crm_status) }}</strong> since {{ e.occurred_at|berlin }}</dd>
         <dt>Next step</dt><dd>{{ e.next_step }}, due {{ e.next_step_due_at|berlin }}</dd>
         {% if e.appointment_at %}<dt>Appointment</dt><dd>{{ appointments.get(e.appointment_type, e.appointment_type) }}, {{ e.appointment_at|berlin }}</dd>{% endif %}
-        {% if e.description %}<dt>Note</dt><dd class="crm-text">{{ e.description }}</dd>{% endif %}
+        {% if e.description %}<dt>Note</dt><dd class="crm-text">{{ e.description|note_words }}</dd>{% endif %}
       </dl>{% else %}<p class="muted">No {{ "simulated" if simulated else "genuine" }} entry yet.</p>{% endif %}
     </section>
     {% endfor %}
@@ -78,7 +78,7 @@
         <tr role="row">
           <td role="cell" data-label="When">{{ a.occurred_at|berlin }}</td>
           <td role="cell" class="cell-wide"><strong>{{ a.title if a.crm_status or a.activity_type == "crm_enquiry" else a.title|readable }}</strong>
-            {% if a.description and (a.crm_status or a.activity_type == "crm_enquiry") %}<span class="cell-sub crm-text">{{ a.description }}</span>{% endif %}
+            {% if a.description and (a.crm_status or a.activity_type == "crm_enquiry") %}<span class="cell-sub crm-text">{{ a.description|note_words }}</span>{% endif %}
             {% if a.appointment_at %}<span class="cell-sub">{{ appointments.get(a.appointment_type, a.appointment_type) }}: {{ a.appointment_at|berlin }}</span>{% endif %}
             {% if a.next_step %}<span class="cell-sub">Next: {{ a.next_step }}, due {{ a.next_step_due_at|berlin }}</span>{% endif %}
             {% if a.external_id and a.external_id.startswith("voice:") %}<span class="cell-sub"><a href="/voice#call-{{ a.external_id[6:] }}">Open the practice call</a></span>{% endif %}</td>

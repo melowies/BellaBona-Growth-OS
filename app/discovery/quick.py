@@ -11,18 +11,24 @@ import difflib
 import json
 import re
 import unicodedata
+from collections import Counter
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from app.discovery.classify import classify
+from app.discovery.classify import classify, published_legal_form
 from app.discovery.config import DiscoveryConfig
 from app.discovery.geo import distance_from_center
+from app.discovery.matching import NameIndex
 from app.discovery.types import RawCandidate
 
 # stage -> (radius in km, most map entries read)
 STAGES = {"near": (1.5, 60), "wide": (5.0, 300)}
+# A local agency or one branch of many is a few desks, not the employer: it stays listed, further down.
+BRANCH_PENALTY = 25
+_AGENCY_OFFICES = {"insurance", "financial", "financial_advisor"}
+_AGENCY_SITE = re.compile(r"^https?://(?:vertretung|vertretungen|agentur|agenturen|berater)\.|/(?:vertretung|vertretungen|agentur|berater|filiale|filialen|standorte?|geschaeftsstelle)/", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -79,9 +85,25 @@ def query(place: Place, stage: str) -> str:
     return f"[out:json][timeout:15];{body}out center tags {limit};"
 
 
+def _is_branch(found: RawCandidate, cfg: DiscoveryConfig, *, repeated: bool) -> bool:
+    if repeated:
+        return True
+    if found.website and _AGENCY_SITE.search(found.website):
+        return True
+    if found.tags.get("office") not in _AGENCY_OFFICES:
+        return False
+    return published_legal_form(found, cfg) is None or NameIndex(found.name).first_match(cfg.small_practice_hints) is not None
+
+
+def slug(name: str) -> str:
+    """File name of the saved copy of one town."""
+    return fold(name).replace(" ", "-")
+
+
 def rank(candidates: list[RawCandidate], place: Place, cfg: DiscoveryConfig) -> tuple[list[dict[str, Any]], int]:
     """(rows best first, number of entries the exclusion rules removed). Reasons are codes, worded by the caller."""
     rows, excluded, seen = [], 0, set()
+    names = Counter(fold(c.name) for c in {(fold(c.name), c.street or ""): c for c in candidates}.values())
     for found in candidates:
         key = (fold(found.name), found.street or "")
         if key in seen:
@@ -100,14 +122,20 @@ def rank(candidates: list[RawCandidate], place: Place, cfg: DiscoveryConfig) -> 
             reasons.append("website")
         if found.place_type in ("works", "industrial_site"):
             reasons.append("works")
+        score = result.relevance
+        if _is_branch(found, cfg, repeated=names[fold(found.name)] > 1):
+            reasons.append("branch")
+            score = max(0, score - BRANCH_PENALTY)
         distance = None
         if found.lat is not None and found.lon is not None:
-            distance = round(distance_from_center(found.lat, found.lon, place.latitude, place.longitude), 1)
+            # None outside the region the distance rule trusts; the entry stays, without a distance.
+            km = distance_from_center(found.lat, found.lon, place.latitude, place.longitude)
+            distance = None if km is None else round(km, 1)
         rows.append({
             "name": found.name, "kind": found.tags.get("office", "") or found.tags.get("man_made", ""),
             "address": ", ".join(p for p in (" ".join(filter(None, (found.street, found.housenumber))), found.postcode) if p),
             "website": found.website, "source": found.source_url, "distance_km": distance,
-            "score": result.relevance, "reasons": reasons,
+            "score": score, "reasons": reasons,
         })
     rows.sort(key=lambda r: (-r["score"], r["distance_km"] if r["distance_km"] is not None else 99.0, r["name"]))
     return rows, excluded

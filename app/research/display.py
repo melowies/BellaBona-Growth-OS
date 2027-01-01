@@ -6,6 +6,7 @@ hide text, contact data that was missed when the text was stored, and addresses 
 
 from __future__ import annotations
 
+from functools import lru_cache
 import unicodedata
 from collections.abc import Mapping
 from urllib.parse import urlsplit
@@ -23,6 +24,7 @@ def visible(text: str) -> str:
     return " ".join("".join(out).split())
 
 
+@lru_cache(maxsize=8192)
 def plain_text(text: str) -> str:
     return redact(visible(text))
 

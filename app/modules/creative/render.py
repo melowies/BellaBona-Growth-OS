@@ -4,15 +4,14 @@ from __future__ import annotations
 
 import base64
 import io
+import re
 import struct
 from collections.abc import Callable, Iterator
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-import av
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
-from pypdf import PdfReader
 
 from app.modules.creative.config import Angle, CreativeConfig, Format, Output
 from app.modules.creative.copy import Copy
@@ -27,7 +26,6 @@ _FONT_FILES = (
     ("Newsreader", 600, "normal", "newsreader-latin-600-normal"), ("Newsreader", 600, "italic", "newsreader-latin-600-italic"),
 )
 CARDS = 5
-COVER_AT = 0.2  # part of the video at which the headline and the scene are complete
 
 Progress = Callable[[int], None]
 # Sets the time of every animation and returns how far each one is. The same answer means the same picture.
@@ -47,8 +45,11 @@ def _environment() -> Environment:
 
 
 def page_html(copy: Copy, angle: Angle, format_: Format, output: Output, config: CreativeConfig, first: str = "text") -> str:
+    number = re.match(r"^((?:Über |Over )?)(€?\d+(?:[.,]\d+)?)(?![\d:])[\s.,]*(.+)$", copy.headline)
+    split = re.match(r"^(.+?[.?!])\s+(.+)$", copy.headline)
     return _environment().get_template(f"{format_.template}.html").render(
-        copy=copy, art=angle.art, theme=angle.theme, first=first, fictional=angle.fictional, config=config, fonts=_fonts(),
+        copy=copy, art=angle.art, theme=angle.theme, first=first, fictional=angle.fictional, chat=angle.chat, number=number.groups() if number else None,
+        split=split.groups() if split else None, config=config, fonts=_fonts(),
         width=output.width, height=output.height, seconds=config.video_seconds,
     )
 
@@ -71,7 +72,7 @@ def render(copy: Copy, angle: Angle, format_: Format, config: CreativeConfig, fo
                     overflow |= set(edge.evaluate("window.fitted"))
                     brands = brands and bool(edge.evaluate("[...document.querySelectorAll('.sheet')].every(s => s.querySelector('[data-brand]'))"))
                     opened = (output.width, output.height)
-                for name, data in _files(edge, output, config, folder, progress):
+                for name, data in _files(edge, output, config, folder, progress, format_.cover_at):
                     if data is not None:
                         (folder / name).write_bytes(data)
                     files.append(_describe(folder / name, output))
@@ -85,7 +86,7 @@ def render(copy: Copy, angle: Angle, format_: Format, config: CreativeConfig, fo
     return files, checks + [check for output in format_.outputs for check in _check(output, files, config)]
 
 
-def _files(edge: Edge, output: Output, config: CreativeConfig, folder: Path, progress: Progress) -> Iterator[tuple[str, bytes | None]]:
+def _files(edge: Edge, output: Output, config: CreativeConfig, folder: Path, progress: Progress, cover_at: float) -> Iterator[tuple[str, bytes | None]]:
     """File names with their content, or None for a file that is already written."""
     if output.kind == "image":
         yield f"{output.name}_{output.width}x{output.height}.png", edge.screenshot()
@@ -96,7 +97,7 @@ def _files(edge: Edge, output: Output, config: CreativeConfig, folder: Path, pro
     elif output.kind == "pdf":
         yield f"{output.name}.pdf", edge.pdf()
     elif output.kind == "cover":
-        edge.evaluate(_SEEK.format(ms=config.video_seconds * COVER_AT * 1000))
+        edge.evaluate(_SEEK.format(ms=config.video_seconds * cover_at * 1000))
         yield f"{output.name}_{output.width}x{output.height}.jpg", edge.screenshot("jpeg")
     else:
         total = round(config.video_seconds * config.fps)
@@ -122,6 +123,8 @@ def _describe(path: Path, output: Output) -> dict[str, Any]:
     entry: dict[str, Any] = {"name": path.name, "kind": output.kind, "output": output.name, "networks": output.networks,
                              "bytes": path.stat().st_size}
     if output.kind == "pdf":
+        from pypdf import PdfReader
+
         pages = PdfReader(io.BytesIO(path.read_bytes())).pages
         box = pages[0].mediabox
         # A PDF is measured in points: 72 to the inch, where the browser counts 96 pixels.
@@ -129,6 +132,8 @@ def _describe(path: Path, output: Output) -> dict[str, Any]:
     if path.suffix == ".png":
         width, height = struct.unpack(">II", path.read_bytes()[16:24])
         return entry | {"width": width, "height": height}
+    import av
+
     with av.open(str(path)) as media:
         stream = media.streams.video[0]
         entry |= {"width": stream.width, "height": stream.height}

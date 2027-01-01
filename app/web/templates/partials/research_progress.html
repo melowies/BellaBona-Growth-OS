@@ -9,6 +9,7 @@
     <div class="section-head"><h2 id="sec-job" tabindex="-1">Job {{ job.id }}{% if job.city_name %}: {{ job.city_name }}{% endif %}</h2><span class="badge{% if job.state == 'finished' %} badge-green{% elif job.state in ('paused', 'pausing') %} badge-amber{% endif %}">{{ job.label }}</span></div>
     <div class="research-top">
       {% if job.message %}<p>{{ job.message }}{% if job.state == "searching" and job.city %} <a href="/discovery?city={{ job.city|urlencode }}">Follow the search</a>{% endif %}</p>{% endif %}
+      {% if job.search_step %}<p class="muted small" role="status"><span>Current step:</span> {{ job.search_step }}</p>{% endif %}
       {% if job.finished %}{{ ui.progress(job.percent, "Companies finished") }}{% endif %}
       <div class="research-actions">
         <span>{% if job.finished %}<strong class="tabular">{{ job.finished }}</strong>{% endif %}{% if job.time_left %} <span class="muted">{{ job.time_left }}{% if job.time_is_projected %} (from a test run, not yet measured here){% endif %}</span>{% endif %}{% if job.elapsed %} <span class="muted"><span>Elapsed:</span> <span class="tabular">{{ job.elapsed }}</span></span>{% endif %}</span>
@@ -32,7 +33,7 @@
           <td role="cell" class="tabular" data-label="Time">{{ r.worked or "–" }}</td>
           <td role="cell" class="cell-wide" data-label="Result">{% for line in r.lines %}<div>{{ line }}</div>{% else %}<span class="muted">Nothing yet</span>{% endfor %}
             {% if r.code %}<details id="why-{{ r.id }}" class="small muted"><summary>Technical reason</summary>{{ r.code }}</details>{% endif %}
-            {% if r.retry %}<button type="button" class="text-link" id="retry-{{ r.id }}" :disabled="busy" @click="{% if r.retry_here %}control('/jobs/{{ job.id }}/companies/{{ r.id }}/retry'){% else %}bbResearch([{{ r.id }}], $el){% endif %}">Try again<span class="visually-hidden">: {{ r.name }}</span></button>{% endif %}</td>
+            {% if r.retry and not demo %}<button type="button" class="text-link" id="retry-{{ r.id }}" :disabled="busy" @click="{% if r.retry_here %}control('/jobs/{{ job.id }}/companies/{{ r.id }}/retry'){% else %}bbResearch([{{ r.id }}], $el){% endif %}">Try again<span class="visually-hidden">: {{ r.name }}</span></button>{% endif %}</td>
         </tr>
       {% endfor %}
       </tbody></table>

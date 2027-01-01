@@ -19,8 +19,8 @@ from app.discovery import service
 from app.modules.dashboard.view import STAGE_LABELS
 
 PAGE_SIZES = (25, 50, 100)
-SORT_KEYS = ("name", "industry", "city", "distance", "employees", "completeness", "stage")
-_DESC_FIRST = {"employees", "completeness"}
+SORT_KEYS = ("fit", "name", "industry", "city", "distance", "employees", "completeness", "stage")
+_DESC_FIRST = {"fit", "employees", "completeness"}
 VERIFICATION_LABELS = {"verified": "Identity verified", "inferred": "Single source", "unknown": "Unverified"}
 COMPLETENESS_LABELS = {
     "high": "Complete, 75% and up", "medium": "Partial, 50 to 74%", "low": "Sparse, under 50%",
@@ -48,8 +48,8 @@ class ListState:
     stage: str = ""
     filter: str = ""
     excluded: bool = False
-    sort: str = "name"
-    dir: str = "asc"
+    sort: str = "fit"
+    dir: str = "desc"
     size: int = PAGE_SIZES[0]
     page: int = 1
 
@@ -112,10 +112,12 @@ def _count(session: Session, *where: Any) -> int:
     return int(session.scalar(select(func.count()).select_from(Company).where(*where)) or 0)
 
 
-def list_companies(session: Session, config: AppConfig, campaign: Campaign | None, state: ListState) -> dict[str, Any]:
+def list_companies(
+    session: Session, config: AppConfig, campaign: Campaign | None, state: ListState, research: Mapping[int, Mapping[str, Any]] | None = None,
+) -> dict[str, Any]:
     """One page of companies for the state, plus the totals and options the toolbar needs."""
     if campaign is None:
-        return {"rows": [], "total": 0, "pages": 1, "all_total": 0, "excluded_total": 0, "active_total": 0,
+        return {"rows": [], "total": 0, "pages": 1, "all_total": 0, "excluded_total": 0, "active_total": 0, "simulated_total": 0,
                 "industries": [], "state": replace(state, page=1), "chips": []}
     in_campaign = Company.campaign_id == campaign.id
     is_excluded = Company.discovery_status == "excluded"
@@ -135,7 +137,7 @@ def list_companies(session: Session, config: AppConfig, campaign: Campaign | Non
     result = service.query_companies(
         rows, q=state.q, industry=state.industry, verification=state.verification,
         completeness_filter=state.completeness, include_excluded=True, sort=state.sort, direction=state.dir,
-        page=state.page, page_size=state.size,
+        page=state.page, page_size=state.size, fit={key: value["fit"] for key, value in (research or {}).items()},
     )
     state = replace(state, page=result["page"])
     keys = session.scalars(select(Company.industry).where(in_campaign, scope).distinct())
@@ -145,7 +147,9 @@ def list_companies(session: Session, config: AppConfig, campaign: Campaign | Non
         industries.setdefault(state.industry, service.industry_label(config, state.industry))
     active, excluded = _count(session, in_campaign, Company.discovery_status.is_(None) | ~is_excluded), _count(session, in_campaign, is_excluded)
     return {
-        "rows": result["items"], "total": result["total"], "pages": result["pages"],
+        # The rows are shared between requests: what research proposes is added to copies only.
+        "rows": [row | {"research": (research or {}).get(row["id"])} for row in result["items"]],
+        "simulated_total": _count(session, in_campaign, scope, Company.is_simulated.is_(True)), "total": result["total"], "pages": result["pages"],
         "all_total": excluded if state.excluded else active, "active_total": active, "excluded_total": excluded,
         "industries": sorted(industries.items(), key=lambda kv: (kv[0] == "unknown", kv[1])),
         "state": state, "chips": _chips(state, industries),

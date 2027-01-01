@@ -694,6 +694,10 @@ class _RunExecution:
         if not (self.m.website_enabled and settings and settings.enabled):
             return
         state = self.provider_state.setdefault("website", {"label": settings.label})
+        if not self.criteria.check_websites:
+            state.update({"status": "succeeded", "raw": 0, "notes": ["Not checked in this search: research reads the chosen companies' websites"]})
+            self.flush(force=True)
+            return
         if self.only is not None and "website" not in self.only and state.get("status") == "succeeded":
             return
         ids = sorted(self.ledger)

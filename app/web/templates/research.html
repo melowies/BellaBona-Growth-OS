@@ -28,7 +28,8 @@
       <div class="research-preview" id="city-preview" aria-live="polite">{{ ui.skeleton(2) }}</div>
       <p class="muted small" x-show="search" x-cloak>The search uses public directories, can take several minutes and saves new companies to the company list, like Discover.</p>
       <div class="research-actions" style="margin-top:12px">
-        <button type="submit" class="btn btn-primary" :disabled="busy || $store.job.active">Start city research</button>
+        <button type="submit" class="btn btn-primary" {% if demo %}disabled aria-describedby="demo-research"{% else %}:disabled="busy || $store.job.active"{% endif %}>Start city research</button>
+        {% if demo %}<span class="muted small" id="demo-research">Not available in the public demo: research needs the local AI model. The results below are saved.</span>{% endif %}
         <span class="muted small" id="count-limit" x-show="!$store.job.active">At most {{ limit }} companies per job until the first results are reviewed. Other cities can be added in <a href="/discovery">Discover</a>.</span>
         <span class="muted small" x-show="$store.job.active" x-cloak>Another job is active. Finish or cancel it first.</span>
       </div>

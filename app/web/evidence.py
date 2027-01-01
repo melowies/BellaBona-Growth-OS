@@ -13,6 +13,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
 
+from app import i18n
 from app.db.models import ResearchEvidence
 from app.db.models.enums import CanteenStatus, DecisionMakerRelevance, ExtractionMethod, VerificationStatus
 from app.discovery import headcount
@@ -288,7 +289,7 @@ class EvidenceGroup:
         if not values:
             return "No separate values"
         if len(values) == 1:
-            return f"All {len(self.rows)} say: {shorten(values[0])}"
+            return i18n._("All {n} say: {value}", n=len(self.rows), value=shorten(values[0]))
         more = len(values) - SHOWN_VALUES
         return "; ".join(shorten(v, 60) for v in values[:SHOWN_VALUES]) + (f" and {more} more" if more > 0 else "")
 

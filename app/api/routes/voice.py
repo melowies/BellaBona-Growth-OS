@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.api.origin import require_own_origin
 from app.core.errors import InvalidRequestError
+from app.modules.crm.words import note_words
 from app.modules.voice.service import VoiceService
 
 router = APIRouter(prefix="/voice", tags=["voice"], dependencies=[Depends(require_own_origin)])
@@ -69,7 +70,8 @@ def end_call(call_id: Id, voice: Voice) -> dict[str, Any]:
 
 @router.get("/calls/{call_id}")
 def call_status(call_id: Id, voice: Voice) -> dict[str, Any]:
-    return voice.status(call_id)
+    data = voice.status(call_id)
+    return data | {"summary": note_words(data["summary"])}  # stored in English, shown in the interface language
 
 
 @router.get("/calls/{call_id}/recording.wav")

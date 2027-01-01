@@ -2,6 +2,7 @@
 <!doctype html><html lang="{{ config.language }}" class="theme-{{ theme }}"><head>{{ head(width, height) }}
 <style>
 {% set u = width / 100 %}{% set tall = height > width %}{% set flip = tall and first == 'art' %}
+{% set poster = first == 'number' and number %}{% set halves = first == 'split' and split %}
 .sheet { --brand: {{ 5.4 * u }}px; }
 .top { position: absolute; left: {{ 6.5 * u }}px; right: {{ 6.5 * u }}px; top: {{ 6 * u }}px; display: flex; justify-content: space-between; align-items: center; }
 .fiction { font-size: {{ 2.3 * u }}px; }
@@ -12,10 +13,35 @@ h1 { position: absolute; left: {{ 6.5 * u }}px; top: {{ (55 if flip else 16) * u
 .fact-title { height: {{ 6.5 * u }}px; width: {{ 54 * u }}px; font-size: {{ 5 * u }}px; line-height: 1.2; color: var(--raspberry); }
 .fact-text { height: {{ 8.6 * u }}px; width: {{ 54 * u }}px; margin-top: {{ 0.8 * u }}px; font-size: {{ 2.9 * u }}px; line-height: 1.35; }
 .cta { height: {{ 8.4 * u }}px; padding: 0 {{ 4.4 * u }}px; font-size: {{ 3.2 * u }}px; }
+{% if poster %}
+/* The number is the picture. */
+.big { position: absolute; left: {{ 6.5 * u }}px; top: {{ (15 if tall else 13) * u }}px; width: {{ 87 * u }}px; height: {{ (44 if tall else 30) * u }}px; display: flex; align-items: flex-end; font-style: italic; color: var(--mark); white-space: nowrap; line-height: .8; padding-bottom: .2em; font-size: {{ (42 if tall else 28) * u }}px; }
+.big small { font-size: .2em; font-style: normal; margin-right: {{ 2 * u }}px; align-self: center; }
+h1 { top: {{ (65 if tall else 46) * u }}px; width: {{ (87 if tall else 58) * u }}px; height: {{ (19 if tall else 17) * u }}px; font-size: {{ (7.6 if tall else 5.8) * u }}px; line-height: 1.08; }
+.sub { top: {{ (86 if tall else 65) * u }}px; width: {{ (87 if tall else 56) * u }}px; height: {{ (9 if tall else 11) * u }}px; }
+.scene { left: auto; right: {{ 4 * u }}px; width: {{ (34 if tall else 33) * u }}px; top: {{ (17 if tall else 42) * u }}px; height: {{ (26 if tall else 33) * u }}px; }
+{% elif halves %}
+/* Before and after: the two sentences on two grounds, the drawing on the border between them. */
+.half { position: absolute; left: 0; right: 0; }
+.before { top: 0; height: {{ (60 if tall else 45) * u }}px; background: var(--ivory); color: var(--burgundy); }
+.after { top: {{ (60 if tall else 45) * u }}px; bottom: {{ (28 if tall else 23) * u }}px; background: var(--burgundy); color: var(--ivory); }
+.before h1, .after h1 { left: {{ 6.5 * u }}px; width: {{ (87 if tall else 56) * u }}px; line-height: 1.04; font-size: {{ (10 if tall else 7.4) * u }}px; }
+.before h1 { top: {{ (16 if tall else 15) * u }}px; height: {{ (27 if tall else 25) * u }}px; }
+.after h1 { top: {{ (11 if tall else 4) * u }}px; height: {{ (25 if tall else 17) * u }}px; color: var(--pink); }
+.scene { left: auto; right: {{ 4 * u }}px; width: {{ (36 if tall else 33) * u }}px; top: {{ (41 if tall else 28) * u }}px; height: {{ (28 if tall else 32) * u }}px; z-index: 2; }
+.scene .stage { fill: var(--pink); }
+.sub { display: none; }
+.brand, .fiction { color: var(--burgundy); } .top { z-index: 3; }
+{% endif %}
 </style></head><body><main class="sheet">
   <div class="top"><span class="brand" data-brand>Bella&amp;Bona</span>{% if fictional %}<span class="fiction">{{ config.fiction_label }}</span>{% endif %}</div>
-  <h1 class="serif" data-fit="headline">{{ copy.headline }}</h1>
+  {% if poster %}<div class="serif big" data-fit="number">{% if number[0] %}<small>{{ number[0] }}</small>{% endif %}{{ number[1] }}</div>
+  <h1 class="serif" data-fit="headline">{{ number[2] }}</h1>
   <p class="sub" data-fit="subline">{{ copy.subline }}</p>
+  {% elif halves %}<div class="half before"><h1 class="serif" data-fit="headline">{{ split[0] }}</h1></div>
+  <div class="half after"><h1 class="serif" data-fit="second sentence">{{ split[1] }}</h1></div>
+  {% else %}<h1 class="serif" data-fit="headline">{{ copy.headline }}</h1>
+  <p class="sub" data-fit="subline">{{ copy.subline }}</p>{% endif %}
   <div class="scene">{{ a.art(art) }}</div>
   <div class="foot"><div><p class="serif fact-title" data-fit="fact title">{{ copy.facts[0].title }}</p><p class="fact-text" data-fit="fact text">{{ copy.facts[0].text }}</p></div><span class="cta">{{ config.cta }}</span></div>
 </main>{{ fit() }}</body></html>

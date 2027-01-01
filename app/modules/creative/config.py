@@ -37,8 +37,13 @@ class Fact(ConfigModel):
 class Hook(ConfigModel):
     key: str
     label: str
-    first: Literal["text", "art"] = "text"  # what stands at the top of an upright picture
+    first: Literal["text", "art", "number", "split"] = "text"  # layout of a single picture
     instruction: str
+
+
+class ChatLine(ConfigModel):
+    who: str
+    text: str = Field(max_length=70)
 
 
 class Angle(ConfigModel):
@@ -52,6 +57,8 @@ class Angle(ConfigModel):
     headlines: dict[str, str]
     facts: list[str] = Field(min_length=FACTS_PER_CREATIVE, max_length=FACTS_PER_CREATIVE)
     primary_text: str
+    # The invented office chat that opens the chat story.
+    chat: list[ChatLine] = Field(min_length=3, max_length=4)
 
 
 class Output(ConfigModel):
@@ -67,7 +74,8 @@ class Output(ConfigModel):
 class Format(ConfigModel):
     key: str
     label: str
-    template: Literal["static_image", "carousel", "short_video"]
+    template: Literal["static_image", "carousel", "short_video", "chat_story"]
+    cover_at: float = Field(default=0.2, ge=0, le=1)  # part of a video shown on its cover
     outputs: list[Output] = Field(min_length=1)
 
 
@@ -94,6 +102,7 @@ class CreativeConfig(ConfigModel):
     language: str = "de"
     cta: str
     fiction_label: str
+    chat_title: str
     fps: int = Field(gt=0, le=60)
     video_seconds: float = Field(ge=3, le=30)
     model_timeout_seconds: float = Field(gt=0)

@@ -66,12 +66,14 @@ class Criteria:
     stop_at_target: bool = False
     include_unknown_employees: bool = True
     max_saved: int = 600
+    check_websites: bool = True  # off for city research, which reads the sites of the chosen companies itself
 
     def as_dict(self) -> dict:
         return {
             "radius_km": self.radius_km, "min_employees": self.min_employees, "industries": list(self.industries),
             "target": self.target, "language": self.language, "stop_at_target": self.stop_at_target,
             "include_unknown_employees": self.include_unknown_employees, "max_saved": self.max_saved,
+            "check_websites": self.check_websites,
         }
 
     @staticmethod
@@ -86,6 +88,7 @@ class Criteria:
             stop_at_target=bool(d.get("stop_at_target", False)),
             include_unknown_employees=bool(d.get("include_unknown_employees", True)),
             max_saved=int(d.get("max_saved", defaults.defaults.max_saved_per_run)),
+            check_websites=bool(d.get("check_websites", True)),
         )
 
 

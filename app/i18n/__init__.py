@@ -43,7 +43,7 @@ def read_dictionary(code: str) -> dict[str, dict[str, str]]:
     files: dict[str, dict[str, str]] = {}
     seen: dict[str, str] = {}
     for path in sorted((_FOLDER / code).glob("*.yaml")):
-        entries = {str(k): str(v) for k, v in (yaml.safe_load(path.read_text(encoding="utf-8")) or {}).items()}
+        entries = {str(k): str(v) for k, v in (yaml.load(path.read_text(encoding="utf-8"), Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)) or {}).items()}
         for key, value in entries.items():
             if seen.setdefault(key, value) != value:
                 raise ValueError(f"{path.name}: two translations for '{key}'")

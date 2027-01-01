@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from app import i18n
 from app.modules.economics.config import EconomicsConfig
 
 TARGET = 20
@@ -129,15 +130,18 @@ def _after_shift(total: float, qualified: float, linkedin: Channel, meta: Channe
     return (total - moved * (1 + reserve / 100)) / leads
 
 
-def euro(amount: float | None) -> str:
+def euro(amount: float | None, digits: int = 0) -> str:
+    """In the format of the interface language."""
     if amount is None:
-        return "not possible"
-    return "under €1" if 0 < amount < 1 else f"€{amount:,.0f}"
+        return i18n._("not possible")
+    if not digits and 0 < amount < 1:
+        return f"{i18n._('under')} {i18n.euro(1)}"
+    return i18n.euro(amount, digits)
 
 
 def count(number: float) -> str:
     """One decimal below 100, because 3.2 leads and 3 leads are not the same plan."""
-    return f"{number:,.0f}" if number >= 100 else f"{number:.1f}".removesuffix(".0")
+    return i18n.number(number, 0 if number >= 100 or round(number, 1) == int(round(number, 1)) else 1)
 
 
 @dataclass(frozen=True)
@@ -162,6 +166,53 @@ def scenarios(config: EconomicsConfig, v: dict[str, float], matches: int | None 
         f = calculate(config, v | change)
         out.append(Scenario(label, f.qualified, f.total, f.cost))
     return out
+
+
+# The assumptions a team can be wrong about, in funnel terms. Prices on a price list are left out.
+DRIVERS = ("linkedin_cpl", "linkedin_qualified_rate", "meta_cpl", "meta_qualified_rate", "letter_reply_rate",
+           "call_success_rate", "outbound_qualified_rate", "meal_price")
+SWING = 0.3
+
+
+@dataclass(frozen=True)
+class Driver:
+    group: str
+    label: str
+    better: float  # cost per qualified lead if this assumption is 30% kinder
+    worse: float
+    low: float  # position and width of the bar, in percent of the scale shared by all rows
+    width: float
+
+
+def drivers(config: EconomicsConfig, v: dict[str, float]) -> list[Driver]:
+    """Which assumption moves the cost per qualified lead most: one at a time, 30% up and 30% down. Largest first."""
+    limits = {i.key: i for i in config.inputs}
+    rows = []
+    for key in DRIVERS:
+        item = limits[key]
+        costs = [calculate(config, v | {key: min(max(v[key] * factor, item.min), item.max)}).cost for factor in (1 - SWING, 1 + SWING)]
+        if None not in costs:
+            rows.append((item.group, item.label, min(costs), max(costs)))
+    if not rows:
+        return []
+    start, end = min(r[2] for r in rows), max(r[3] for r in rows)
+    scale = (end - start) or 1
+    return [Driver(group, label, better, worse, (better - start) / scale * 100, (worse - better) / scale * 100)
+            for group, label, better, worse in sorted(rows, key=lambda r: r[2] - r[3])]
+
+
+def cost_basis(config: EconomicsConfig, v: dict[str, float]) -> dict[str, float] | None:
+    """Why a worse scenario does not simply double the cost: part of the budget is only spent per qualified lead.
+
+    Worked through for the ad price doubled: fixed + leads x per_lead = total, and total / leads = cost.
+    """
+    planned = calculate(config, v)
+    worse = calculate(config, v | {k: v[k] * 2 for k in ("linkedin_cpl", "meta_cpl")})
+    if planned.cost is None or worse.cost is None:
+        return None
+    per_lead = v["tasting_share"] / 100 * v["tasting_portions"] * v["meal_price"] * (1 + v["reserve_share"] / 100)
+    return {"per_lead": per_lead, "fixed": worse.total - worse.qualified * per_lead, "leads": worse.qualified, "total": worse.total,
+            "cost": worse.cost, "planned": planned.cost, "twice": planned.cost * 2}
 
 
 def double_cost_texts(config: EconomicsConfig, f: Forecast) -> dict[str, Any]:

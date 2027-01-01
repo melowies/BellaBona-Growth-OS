@@ -24,7 +24,20 @@ body { font-family: "DM Sans", "Segoe UI", sans-serif; color: var(--burgundy); -
 .theme-burgundy { --sheet: var(--burgundy); --on: var(--ivory); --mark: var(--pink); --foot: var(--ivory); --stage: var(--pink); }
 .sheet { background: var(--sheet); color: var(--on); } .stage { fill: var(--stage); }
 .theme-burgundy .cta.on-sheet { background: var(--pink); color: var(--burgundy); }
+h1, h2 { text-wrap: balance; }
 </style>
+{% endmacro %}
+{# One line drawing per offer fact, so the cards and videos show what they say. #}
+{% macro icon(key) %}
+<svg class="icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{% if key == "choice" %}<circle cx="15" cy="14" r="6"/><circle cx="33" cy="14" r="6"/><path d="M5 38c0-8 4-12 10-12s10 4 10 12M27 38c0-8 2-12 6-12"/><path d="M33 34l4 4 7-8"/>
+{% elif key == "menu" %}<rect x="7" y="9" width="34" height="32" rx="5"/><path d="M7 19h34M16 5v8M32 5v8"/><path d="M15 27h4M23 27h4M31 27h3M15 34h4M23 34h4"/>
+{% elif key == "price" %}<circle cx="24" cy="24" r="19"/><path d="M31 16c-8-5-16 1-16 8s8 13 16 8M11 21h14M11 28h13"/>
+{% elif key == "delivery" %}<path d="M4 12h24v23H4zM28 20h9l7 8v7H28"/><circle cx="13" cy="37" r="4"/><circle cx="35" cy="37" r="4"/>
+{% elif key == "packaging" %}<path d="M10 22c2-9 12-14 21-10l5 3M38 8v9h-9M38 26c-2 9-12 14-21 10l-5-3M10 40v-9h9"/>
+{% elif key == "reach" %}<path d="M6 42V12h18v30M24 22h18v20M4 42h40M12 19h6M12 27h6M12 35h6M30 29h6M30 36h6"/>
+{% else %}<path d="M24 44s14-13 14-25a14 14 0 0 0-28 0c0 12 14 25 14 25z"/><circle cx="24" cy="19" r="5"/>{% endif %}
+</svg>
 {% endmacro %}
 {% macro fit() %}
 <script>

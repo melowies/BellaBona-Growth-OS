@@ -10,9 +10,6 @@ from io import BytesIO
 from pathlib import Path
 from threading import Lock
 
-from pypdf import PdfReader
-from pypdf.errors import PyPdfError
-
 from app.core.errors import UnavailableError
 
 SECONDS = 60
@@ -30,6 +27,9 @@ def find_edge() -> Path | None:
 
 def print_one_page(html: str) -> bytes:
     """The PDF, or an error if it is not exactly one page: longer texts must not slip onto a second page unnoticed."""
+    from pypdf import PdfReader
+    from pypdf.errors import PyPdfError
+
     edge = find_edge()
     if edge is None:
         raise UnavailableError("Microsoft Edge was not found on this computer. Open the print view and print it from your browser.")

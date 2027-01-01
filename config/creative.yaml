@@ -6,6 +6,7 @@ language: de
 cta: Mehr erfahren
 # Shown on every creative with an invented person or situation.
 fiction_label: Erfundene Szene
+chat_title: Team im Büro
 fps: 25
 video_seconds: 9
 # Seconds one model answer may take before the prepared text is used, and how often a rejected answer is asked again.
@@ -43,8 +44,8 @@ persona_lines:
 hooks:
   - {key: question, label: Question, first: text, instruction: Die Überschrift ist eine kurze Frage aus dem Büroalltag der Zielgruppe.}
   - {key: scene, label: Scene, first: art, instruction: "Die Überschrift ist ein Moment wie aus einem Film, mit Uhrzeit oder Ort."}
-  - {key: number, label: Number, first: text, instruction: Die Überschrift beginnt mit einer Zahl aus den erlaubten Fakten.}
-  - {key: contrast, label: Contrast, first: art, instruction: "Die Überschrift stellt zwei Dinge gegenüber, zum Beispiel vorher und nachher."}
+  - {key: number, label: Number, first: number, instruction: Die Überschrift beginnt mit einer Zahl aus den erlaubten Fakten.}
+  - {key: contrast, label: Contrast, first: split, instruction: "Die Überschrift stellt zwei Dinge gegenüber, zum Beispiel vorher und nachher."}
 
 # art: illustration in app/modules/creative/templates/_art.html. theme: colours in _brand.html.
 # fictional: the scene or person is invented.
@@ -63,6 +64,11 @@ angles:
       contrast: Erst diskutieren? Oder einfach essen?
     facts: [choice, menu, delivery]
     primary_text: Mittagessen direkt im Büro, und alle wählen selbst. Rund {dishes} Gerichte auf einem Menü, das jede Woche wechselt.
+    chat:
+      - {who: Lea, text: "Meeting ist durch. Essen?"}
+      - {who: Tom, text: "Ja. Wohin?"}
+      - {who: Lea, text: "Keine Ahnung. Du?"}
+      - {who: Tom, text: "Frag mich in zehn Minuten."}
   - key: the_order_list
     label: The order list
     character: Jana, erfundene Office Managerin mit einem Zettel voller Essenswünsche
@@ -77,6 +83,11 @@ angles:
       contrast: Früher Zettel. Heute wählen alle selbst.
     facts: [choice, delivery, menu]
     primary_text: Keine Essensliste mehr. Jede Person bestellt ihr Gericht selbst auf der Plattform, geliefert wird ins Büro.
+    chat:
+      - {who: Jana, text: "Wer will mittags was? Bitte bis elf."}
+      - {who: Tom, text: "Das Gleiche wie gestern."}
+      - {who: Lea, text: "Was gab es gestern?"}
+      - {who: Jana, text: "Ich sammle nicht mehr ein."}
   - key: the_office_day
     label: The office day
     character: Kolleginnen und Kollegen, die sich am Bürotag am langen Tisch treffen
@@ -91,6 +102,11 @@ angles:
       contrast: Alle am selben Tisch. Alle mit eigenem Gericht.
     facts: [choice, delivery, packaging]
     primary_text: Zusammen essen, verschieden wählen. Frische Gerichte kommen direkt ins Büro, in wiederverwendbaren Verpackungen.
+    chat:
+      - {who: Mira, text: "Morgen sind alle im Büro!"}
+      - {who: Tom, text: "Dann essen wir zusammen?"}
+      - {who: Lea, text: "Aber nicht wieder nur Pizza."}
+      - {who: Mira, text: "Jede Person will was anderes."}
   - key: the_open_price
     label: The open price
     character: Die Person, die im Unternehmen das Budget verantwortet
@@ -100,11 +116,16 @@ angles:
     fictional: false
     headlines:
       question: Was kostet ein Mittagessen im Büro?
-      scene: Budgetrunde, Punkt vier. Das Mittagessen.
+      scene: "Budgetrunde, 16:00 Uhr. Thema: Mittagessen."
       number: "{price_min} bis {price_max} € pro Gericht"
-      contrast: Kein Rätsel. Ein Preis pro Gericht.
+      contrast: "Schluss mit Schätzen. Ein Preis pro Gericht."
     facts: [price, choice, menu]
     primary_text: Gerichte von {price_min} bis {price_max} €. Ob und wie viel Zuschuss es gibt, entscheidet das Unternehmen.
+    chat:
+      - {who: Sam, text: "Was kostet ein Mittagessen pro Person?"}
+      - {who: Alex, text: "Kommt auf den Laden an."}
+      - {who: Sam, text: "Und fürs Budget?"}
+      - {who: Alex, text: "Ich schätze mal."}
 
   - key: the_same_sandwich
     label: The same sandwich
@@ -116,10 +137,15 @@ angles:
     headlines:
       question: Donnerstag. Schon wieder das gleiche Brot?
       scene: "12:15 Uhr. Kemal packt Käsebrot Nummer vier aus."
-      number: "{dishes} Gerichte. Und Kemal isst Käsebrot."
+      number: "{dishes} Gerichte statt Käsebrot Nummer vier"
       contrast: Gestern Käsebrot. Heute die Qual der Wahl.
     facts: [menu, choice, delivery]
     primary_text: Rund {dishes} Gerichte auf einem Menü, das jede Woche wechselt. Jede Person wählt selbst, geliefert wird ins Büro.
+    chat:
+      - {who: Kemal, text: "Käsebrot. Tag vier."}
+      - {who: Lea, text: "Du Armer."}
+      - {who: Kemal, text: "Was isst du?"}
+      - {who: Lea, text: "Noch keine Idee."}
   - key: the_first_day
     label: The first day
     character: Mara, erfundene neue Kollegin an ihrem ersten Tag
@@ -130,10 +156,15 @@ angles:
     headlines:
       question: Erster Tag. Mit wem gehe ich essen?
       scene: Maras erster Tag. Mittags sitzt sie mittendrin.
-      number: "{dishes} Gerichte, ein guter erster Tag"
+      number: "{dishes} Gerichte. Und gleich ein Gesprächsthema."
       contrast: Morgens neu. Mittags schon am großen Tisch.
     facts: [delivery, choice, menu]
     primary_text: Beim Mittagessen lernt man sich kennen. Frische Gerichte kommen direkt ins Büro, und alle wählen selbst.
+    chat:
+      - {who: Mara, text: "Hi, ich bin neu. Wie läuft das mittags?"}
+      - {who: Tom, text: "Alle verschwinden irgendwohin."}
+      - {who: Mara, text: "Oh."}
+      - {who: Tom, text: "Das können wir ändern."}
   - key: the_lift
     label: The lift at noon
     character: Ein ganzes Stockwerk, das um zwölf auf denselben Aufzug wartet
@@ -144,10 +175,15 @@ angles:
     headlines:
       question: Stehen Sie auch um zwölf vor dem Aufzug?
       scene: "12:00 Uhr. Alle wollen in denselben Aufzug."
-      number: "{dishes} Gerichte, null Etagen"
+      number: "{dishes} Gerichte, ohne Aufzug zu fahren"
       contrast: Alle runter zum Essen? Oder das Essen kommt hoch.
     facts: [delivery, choice, packaging]
     primary_text: Das Mittagessen kommt ins Büro. Jede Person bestellt ihr Gericht selbst auf der Plattform.
+    chat:
+      - {who: Tom, text: "12:00. Aufzug voll."}
+      - {who: Lea, text: "Treppe?"}
+      - {who: Tom, text: "Wir sind im fünften Stock."}
+      - {who: Lea, text: "Dann essen wir eben später."}
   - key: the_rainy_noon
     label: The rainy noon
     character: Ein Team, das durch die Scheibe in den Regen schaut
@@ -158,10 +194,15 @@ angles:
     headlines:
       question: Regen um zwölf. Wer geht freiwillig raus?
       scene: "12:20 Uhr. Draußen Regen, drinnen Mittag."
-      number: "{dishes} Gerichte, null nasse Schuhe"
+      number: "{dishes} Gerichte, und niemand braucht den Schirm"
       contrast: Draußen wird es nass. Drinnen wird gegessen.
     facts: [delivery, choice, menu]
     primary_text: Zum Mittagessen muss niemand vor die Tür. Frische Gerichte werden direkt ins Büro geliefert, und alle wählen selbst.
+    chat:
+      - {who: Mira, text: "Es schüttet."}
+      - {who: Sam, text: "Wer holt Essen?"}
+      - {who: Mira, text: "Ich nicht."}
+      - {who: Sam, text: "Ich auch nicht."}
   - key: the_office_fridge
     label: The office fridge
     character: Der Bürokühlschrank, voll mit Dosen, die niemandem gehören
@@ -172,10 +213,15 @@ angles:
     headlines:
       question: Wem gehört die Dose von letzter Woche?
       scene: "Montag, 8:50 Uhr. Im Kühlschrank ist kein Platz."
-      number: "{dishes} Gerichte, null vergessene Dosen"
+      number: "{dishes} Gerichte statt der Dose von letzter Woche"
       contrast: Früher Dosen stapeln. Heute ein frisches Gericht.
     facts: [choice, delivery, menu]
     primary_text: Am Sonntag vorkochen muss niemand mehr. Jede Person wählt ihr Gericht auf der Plattform, geliefert wird ins Büro.
+    chat:
+      - {who: Lea, text: "Wem gehört die Dose im Kühlschrank?"}
+      - {who: Tom, text: "Meine ist es nicht."}
+      - {who: Sam, text: "Die steht seit Dienstag da."}
+      - {who: Lea, text: "Ich mache die nicht auf."}
   - key: the_returning_bowl
     label: The returning bowl
     character: Eine Schale, die nach dem Essen wieder gebraucht wird
@@ -190,6 +236,10 @@ angles:
       contrast: Das Essen ist weg. Die Schale kommt wieder.
     facts: [packaging, delivery, choice]
     primary_text: Frische Gerichte fürs Büro, geliefert in wiederverwendbaren Verpackungen. Alle wählen selbst.
+    chat:
+      - {who: Sam, text: "Der Mülleimer ist schon wieder voll."}
+      - {who: Mira, text: "Alles Verpackungen vom Mittag."}
+      - {who: Sam, text: "Geht das auch anders?"}
   - key: the_taste_question
     label: The taste question
     character: Zwei erfundene Kollegen, die sich beim Essen noch nie einig waren
@@ -204,6 +254,11 @@ angles:
       contrast: Nie einig beim Essen. Trotzdem am selben Tisch.
     facts: [choice, menu, delivery]
     primary_text: Einig werden muss sich niemand. Rund {dishes} Gerichte stehen auf dem Menü, und jede Person bestellt ihr eigenes.
+    chat:
+      - {who: Tom, text: "Heute was richtig Scharfes?"}
+      - {who: Lea, text: "Bitte nicht."}
+      - {who: Tom, text: "Dann Salat?"}
+      - {who: Lea, text: "Du hasst Salat."}
   - key: hello_nuremberg
     label: Hello Nuremberg
     character: Nürnberg, mit der Burg über den Dächern
@@ -218,6 +273,11 @@ angles:
       contrast: München kennt uns. Nürnberg lernt uns kennen.
     facts: [launch, choice, reach]
     primary_text: Bella&Bona startet demnächst in Nürnberg. Frische Gerichte direkt ins Büro, und jede Person wählt selbst.
+    chat:
+      - {who: Mira, text: "Mittag in Nürnberg. Ideen?"}
+      - {who: Tom, text: "Bäcker."}
+      - {who: Mira, text: "Schon wieder?"}
+      - {who: Tom, text: "Ich hätte gern was Neues."}
 
 # Sizes checked on 2026-12-30 against the official pages below. One file per size fits both networks where possible.
 formats:
@@ -234,6 +294,14 @@ formats:
       # Five cards. The PDF holds the same cards for a LinkedIn document ad.
       - {name: card, kind: cards, width: 1080, height: 1080, max_mb: 10, networks: [Meta, LinkedIn]}
       - {name: carousel, kind: pdf, width: 1080, height: 1080, max_mb: 100, networks: [LinkedIn]}
+  - key: chat_story
+    label: Chat story
+    template: chat_story
+    cover_at: 0.5
+    outputs:
+      # An invented office chat at noon, then the offer. Full screen for Stories and Reels.
+      - {name: story, kind: video, width: 1080, height: 1920, max_mb: 500, min_kb: 75, networks: [Meta]}
+      - {name: cover, kind: cover, width: 1080, height: 1920, max_mb: 2, networks: [Meta]}
   - key: short_video
     label: Short video
     template: short_video

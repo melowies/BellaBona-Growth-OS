@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import lru_cache
 import calendar
 import re
 from dataclasses import dataclass
@@ -82,12 +83,18 @@ def _value(m: re.Match[str]) -> str | None:
 
 
 def dates_in(text: str, *, with_starts: bool = False) -> list[TextDate]:
+    return list(_dates_in(text, with_starts))
+
+
+# A page view reads the same quotations many times over; the answer depends on the text alone.
+@lru_cache(maxsize=4096)
+def _dates_in(text: str, with_starts: bool) -> tuple[TextDate, ...]:
     found = []
     for m in _DATE.finditer(text):
         value = _value(m)
         if value and (with_starts or not _START.search(text[max(0, m.start() - 40): m.start()])):
             found.append(TextDate(value, m.start(), m.end()))
-    return found
+    return tuple(found)
 
 
 def months_between(earlier: date, later: date) -> float:

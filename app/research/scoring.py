@@ -30,10 +30,12 @@ _REMOTE = "fully_remote"
 _OTHER_REGION = re.compile(r"\b(?:NRW|Nordrhein-Westfalen|Rheinland|Westfalen|Ruhrgebiet|Norddeutschland|Ostdeutschland|DACH-Nord)\b|\b(?:Region|Gebiet)\s+(?:Nord|West|Ost)\b", re.IGNORECASE)
 
 
-def _other_region(fact: Fact) -> str | None:
+def other_region(quotations: Sequence[str]) -> str | None:
     """The region an advertisement names, if every one of its quotations places the job elsewhere."""
-    found = [_OTHER_REGION.search(str(i["quotation"])) for i in supporting(fact)]
+    found = [_OTHER_REGION.search(q) for q in quotations]
     return found[0].group(0) if found and all(found) else None
+
+
 VACANCIES = "vacancies"
 ZERO, ONE = Fraction(0), Fraction(1)
 
@@ -248,7 +250,7 @@ class _Calculation:
                     reason = "sources disagree about it" if f.contested else "it is too old" if f.state == EXPIRED else "it has no date and may be years old"
                     self._note("signal_not_counted", f"{what} earns no points, because {reason}", f)
                 continue
-            if vacancy and (region := _other_region(f)):
+            if vacancy and (region := other_region([str(i["quotation"]) for i in supporting(f)])):
                 self._note("signal_elsewhere", f"{what} earns no points, because the advertisement is for another region ({region})", f)
                 continue
             if f.value not in config.whole_company and not self.profile.is_here(town):

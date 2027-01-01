@@ -7,7 +7,7 @@
 {% set tab_labels = {"general": "General", "campaign": "Campaign", "markets": "Target markets", "personas": "Buyer personas", "scoring": "Scoring", "ai": "AI providers", "safety": "Safety and simulation", "system": "System information"} %}
 <div class="stack" x-data="tabs('general')">
   <div class="page-head">
-    <div><h2>Settings</h2><p>Read-only view of the loaded configuration. Values come from <code>config/*.yaml</code> and the database. Credentials are never shown.</p></div>
+    <div><h2>Settings</h2><p>What the engine is currently set to. A new city, persona or scoring weight is a change of configuration, not of code. Credentials are never shown.</p></div>
   </div>
 
   <div class="card">
@@ -18,7 +18,7 @@
     </div>
 
     <div class="card-body">
-      <p class="ro-note">{{ ui.icon("info", 16) }} Editing is not supported by the backend yet, so these sections are read-only. Change the YAML files and restart to update them.</p>
+      <p class="ro-note">{{ ui.icon("info", 16) }} This view is read-only. Settings are changed in the configuration files and apply after a restart.</p>
 
       {# ---- General ---- #}
       <section class="tab-panel" id="panel-general" role="tabpanel" aria-labelledby="tab-general" x-show="tab === 'general'" tabindex="0">
@@ -26,8 +26,7 @@
           <div class="card card-pad"><h3>Product</h3><dl class="kv" style="margin-top:12px">
             <dt>Name</dt><dd>Bella&amp;Bona Growth OS</dd>
             <dt>Version</dt><dd>{{ version }}</dd>
-            <dt>Environment</dt><dd>{{ env_name|humanize }}</dd>
-            <dt>Interface language</dt><dd>English</dd>
+            <dt>Interface languages</dt><dd>English and German</dd>
             <dt>Customer-facing language</dt><dd>German (per city configuration)</dd>
           </dl></div>
           <div class="card card-pad"><h3>Defaults</h3><dl class="kv" style="margin-top:12px">

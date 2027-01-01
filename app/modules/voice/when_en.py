@@ -63,7 +63,7 @@ def digits(text: str) -> str:
             return match[0]
         return re.sub(r"^(\d+(?:st|nd)) 1$", r"\1 one", _run(match))
 
-    return _RUN.sub(number, text)
+    return _RUN.sub(number, re.sub(r"\ba couple (?:of )?(?=hundred\b)", "two ", text, flags=re.I))
 
 
 def read_time(text: str) -> time | None:

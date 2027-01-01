@@ -50,7 +50,7 @@
         </details>{% endif %}
         <div class="outreach-write">
           <button type="button" class="btn btn-primary" data-write>{{ ui.icon("sparkles", 16) }}<span>{{ ("Write both sequences again" if detail.sequences else "Write email and LinkedIn drafts") ~ " in " ~ language_name }}</span></button>
-          {% if ai_on %}<label class="check"><input type="checkbox" data-use-ai checked>Use the local AI model</label>{% endif %}
+          {% if ai_on and not demo %}<label class="check"><input type="checkbox" data-use-ai checked>Use the local AI model</label>{% endif %}
           <span class="small muted" data-busy role="status"></span>
         </div>
       </section>

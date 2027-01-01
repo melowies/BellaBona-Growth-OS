@@ -1,13 +1,16 @@
-<section class="card detail-card d-live" aria-labelledby="sec-live" x-data="liveSearch()">
+<section class="card detail-card d-live" aria-labelledby="sec-live" x-data="liveSearch()"{% if browser_map %} data-browser-map{% endif %}>
   <h2 id="sec-live">Quick discovery: any city</h2>
+  {% if browser_map %}<p class="muted small">Your browser asks the OpenStreetMap services itself, with the coordinates of the town only.</p>{% endif %}
   <p class="muted">Type a city or town in Germany, Austria or Switzerland. Companies come from OpenStreetMap: first those within 1.5 km of the centre, then within 5 km. No website is read and no AI is used.</p>
   <form class="crm-search" @submit.prevent="search()">
     <label class="field" for="live-city">City<input class="input" id="live-city" type="text" x-model="city" list="live-cities" required minlength="2" maxlength="60" autocomplete="off"></label>
     <datalist id="live-cities">{% for c in live_cities %}<option value="{{ c.name }}"></option>{% endfor %}</datalist>
     <button type="submit" class="btn btn-primary" :disabled="busy" x-text="busy ? tr('Searching…') : tr('Search now')"></button>
   </form>
+  {% if saved_towns %}<p class="muted small"><span>If no map service answers, a dated saved copy is shown, where there is one. Towns with a saved copy:</span> {{ saved_towns }}</p>{% endif %}
   <p class="research-error" role="alert" x-show="error" x-text="error" x-cloak></p>
   <p class="small" role="status" x-show="summary" x-text="summary" x-cloak :class="{ 'live-saved': result && result.mode === 'saved' }"></p>
+  <p class="small" x-show="source" x-text="source" x-cloak></p>
   <p class="small muted" x-show="timing" x-text="timing" x-cloak></p>
   <p class="small muted" role="status" x-show="note" x-text="note" x-cloak></p>
   <div x-show="companies.length" x-cloak>
@@ -15,16 +18,18 @@
     <div class="live-actions">
       <button type="button" class="btn" @click="download()">Download this list (CSV)</button>
       {% if demo %}<a class="btn" href="/research">Deep research results for Nuremberg (saved)</a>
-      {% else %}<button type="button" class="btn" :disabled="starting" @click="deepResearch()">Start deep research for this city</button>{% endif %}
+      {% else %}<button type="button" class="btn" :disabled="starting || (result && result.country !== 'DE')" @click="deepResearch()">Start deep research for this city</button>
+      <span class="muted small" x-show="result && result.country !== 'DE'">Deep research covers towns in Germany only.</span>{% endif %}
     </div>
     <ol class="live-found">
       <template x-for="c in companies.slice(0, shown)" :key="c.source"><li><strong x-text="c.name"></strong>
         <span class="badge" x-text="tr('Preliminary {n}/100', { n: c.score })"></span>
         <span class="muted small" x-text="[c.reasons.join(', '), c.address, c.distance_km == null ? '' : c.distance_km + ' km'].filter(Boolean).join(' · ')"></span>
-        <a class="small" :href="c.source" target="_blank" rel="noopener noreferrer">OpenStreetMap</a></li></template>
+        <a class="small" :href="c.source" target="_blank" rel="noopener noreferrer" x-text="c.source.indexOf('wikidata.org') > -1 ? 'Wikidata' : 'OpenStreetMap'"></a></li></template>
     </ol>
     <button type="button" class="btn" x-show="companies.length > shown" @click="shown += 25">Show more</button>
   </div>
   <p class="muted small">{% if demo %}Deep research reads company websites with a local AI model. It runs in the full application, not on this free demo server.{% else %}Deep research reads company websites with the local AI model and can be paused, resumed or cancelled under Research.{% endif %}</p>
-  <p class="muted small">Data © OpenStreetMap contributors, ODbL.</p>
+  <p class="muted small"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">Data © OpenStreetMap contributors, ODbL.</a></p>
+  <p class="muted small" x-show="result && result.provider === 'Wikidata'" x-cloak>No map service answered the server, so this list comes from Wikidata (CC0): fewer and mostly larger companies, not every business in town.</p>
 </section>

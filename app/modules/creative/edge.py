@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
 import os
 import shutil
 import subprocess
@@ -41,6 +42,9 @@ def find_edge() -> Path | None:
             return path
     found = shutil.which("msedge") or shutil.which("microsoft-edge")
     return Path(found) if found else None
+
+
+log = logging.getLogger("app.creative")
 
 
 class Edge:
@@ -152,7 +156,11 @@ class Edge:
                 self._process.wait(timeout=10)
             except subprocess.TimeoutExpired:
                 self._process.kill()
-                self._process.wait(timeout=10)
+                try:
+                    self._process.wait(timeout=30)
+                except subprocess.TimeoutExpired:
+                    # The pictures are finished; a browser that is slow to end must not fail the creative.
+                    log.warning("Edge did not end after it was killed")
             self._process = None
         for _ in range(20):  # helper processes of the browser hold files a moment longer
             shutil.rmtree(self._profile, ignore_errors=True)

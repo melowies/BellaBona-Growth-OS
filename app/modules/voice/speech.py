@@ -64,11 +64,17 @@ class Speech:
     def load(self, language: str = "de") -> None:
         if reason := self.missing(language):
             raise SpeechUnavailable(reason)
+        self._load_voice(language)
+        self._load_listener()
+
+    def _load_voice(self, language: str) -> None:
         with self._speaking:
             if language not in self._voices:
                 from piper_tts import PiperVoice
 
                 self._voices[language] = PiperVoice.load(str(self._folder / VOICES[language]))
+
+    def _load_listener(self) -> None:
         with self._listening:
             if self._listener is None:
                 from faster_whisper import WhisperModel
@@ -77,8 +83,10 @@ class Speech:
                     str(self._folder / LISTENER), device="cpu", compute_type="int8", cpu_threads=min(12, os.cpu_count() or 4), local_files_only=True)
 
     def say(self, text: str, language: str = "de") -> bytes:
-        """A WAV file."""
-        self.load(language)
+        """A WAV file. Speaking never waits for the recognition model."""
+        if reason := self.missing(language):
+            raise SpeechUnavailable(reason)
+        self._load_voice(language)
         buffer = io.BytesIO()
         with self._speaking, wave.open(buffer, "wb") as file:
             self._voices[language].synthesize_wav(re.sub(r"Bella\s*(?:&|und|and)\s*Bona", NAME[language], text), file)

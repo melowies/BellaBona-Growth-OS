@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% import "_ui.html" as ui %}
+{% block head_extra %}<script src="{{ asset('js/analytics.js') }}" defer></script>{% endblock %}
 {% block content %}
 <div class="stack eco-page">
   <div class="page-head">
@@ -9,6 +10,16 @@
     </div>
   </div>
   {% include "partials/analytics_kpis.html" %}
+  <section class="card eco-whatif" aria-labelledby="sec-whatif">
+    <h3 id="sec-whatif">Try a what-if</h3>
+    <p class="small muted">Drag a slider: the cost per lead, the funnel and the budget above and below follow at once.</p>
+    <div class="eco-sliders">
+      {% for key in ("linkedin_cpl", "linkedin_qualified_rate", "meta_cpl", "letter_reply_rate") %}{% set i = inputs[key] %}{% set planned = eco.values()[key] %}
+      <label for="what-{{ key }}"><span><span>{{ _(i.group) }}</span>: <span>{{ _(i.label) }}</span></span><output>{{ '%.10g' % values[key] }} {{ i.unit }}</output>
+        <input type="range" id="what-{{ key }}" data-input="eco-{{ key }}" data-unit="{{ i.unit }}" min="{{ '%g' % [i.min, planned * 0.25]|max }}" max="{{ '%g' % [i.max, planned * 3]|min }}" step="{{ '%g' % i.step }}" value="{{ '%.10g' % values[key] }}"></label>
+      {% endfor %}
+    </div>
+  </section>
   <div class="eco-grid">
     <form id="eco-form" novalidate class="card eco-form" hx-get="/analytics" hx-trigger="input delay:200ms, submit" hx-target="#eco-results" hx-sync="this:replace" autocomplete="off">
       <div class="eco-form-head"><h3>Assumptions</h3><a href="/analytics">Reset</a></div>
@@ -20,7 +31,7 @@
           <label for="eco-{{ i.key }}">{{ i.label }}</label>
           <span class="eco-value"><input class="input" id="eco-{{ i.key }}" name="{{ i.key }}" type="number" inputmode="decimal" min="{{ '%g' % i.min }}" max="{{ '%.10g' % i.max }}" step="{{ '%g' % i.step }}" value="{{ '%.10g' % values[i.key] }}" aria-describedby="why-{{ i.key }}"><span>{{ i.unit }}</span></span>
           <p class="small muted" id="why-{{ i.key }}"><strong>{{ kind_labels[i.kind] }}.</strong> {{ i.reason }}
-            {% if i.source %}{% if i.source.url %}{{ ui.source_link(i.source.url, i.source.label) }}{% else %}{{ i.source.label }} ({{ i.source.ref }}){% endif %}, {{ i.source.date.strftime("%d %b %Y") }}{% endif %}</p>
+            {% if i.source %}{% if i.source.url %}{{ ui.source_link(i.source.url, i.source.label) }}{% else %}{{ i.source.label }} ({{ i.source.ref }}){% endif %}, {{ i.source.date|ondate }}{% endif %}</p>
         </div>
         {% endfor %}
       </details>

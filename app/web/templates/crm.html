@@ -26,7 +26,7 @@
     <label class="field" for="crm-kind">Show<select class="select" id="crm-kind" name="kind">{% for key, label in kinds.items() %}<option value="{{ key }}"{% if key == kind %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
     <label class="field" for="crm-status">Status<select class="select" id="crm-status" name="status"><option value="">Every status</option>{% for key, label in statuses.items() %}<option value="{{ key }}"{% if key == status %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
     <noscript><button type="submit" class="btn">Apply</button></noscript>
-    <p class="crm-count"><strong class="tabular">{{ qualified }}</strong> qualified lead{{ "" if qualified == 1 else "s" }}, genuine only</p>
+    <p class="crm-count"><strong class="tabular">{{ qualified }}</strong> {% if qualified == 1 %}qualified lead, genuine only{% else %}qualified leads, genuine only{% endif %}</p>
   </form>
 
   {% for g in groups %}
@@ -38,7 +38,7 @@
       <tbody role="rowgroup">
       {% for e in g.entries %}
         <tr role="row">
-          <td role="cell" class="cell-wide"><strong><a href="/crm/companies/{{ e.company_id }}">{{ e.company.name }}</a></strong>{% if e.description %}<span class="cell-sub crm-note">{{ e.description }}</span>{% endif %}</td>
+          <td role="cell" class="cell-wide"><strong><a href="/crm/companies/{{ e.company_id }}">{{ e.company.name }}</a></strong>{% if e.description %}<span class="cell-sub crm-note">{{ e.description|note_words }}</span>{% endif %}</td>
           <td role="cell" data-label="Status">{{ statuses.get(e.crm_status, e.crm_status) }}<span class="cell-sub">since {{ e.occurred_at|berlin }}</span></td>
           <td role="cell" class="cell-wide" data-label="Next step">{{ e.next_step }}<span class="cell-sub">due {{ e.next_step_due_at|berlin }}</span></td>
           <td role="cell" data-label="Appointment">{% if e.appointment_at %}{{ appointments.get(e.appointment_type, e.appointment_type) }}<span class="cell-sub">{{ e.appointment_at|berlin }}</span>{% else %}{{ ui.missing("No appointment is booked.") }}{% endif %}</td>
@@ -46,7 +46,7 @@
       {% endfor %}
       </tbody>
     </table>
-    {% else %}<p class="section-empty">{% if status %}No {{ g.key }} entry has this status.{% elif g.simulated %}No simulated entries yet.{% else %}No genuine entries yet. Search for a company above to record the first one.{% endif %}</p>{% endif %}
+    {% else %}<p class="section-empty">{% if status %}No {{ g.key }} entry has this status.{% elif g.simulated %}No simulated entries yet. <a href="/voice">Start a practice call</a>{% else %}No genuine entries yet. Search for a company above to record the first one.{% endif %}</p>{% endif %}
   </div></section>
   {% endfor %}
 

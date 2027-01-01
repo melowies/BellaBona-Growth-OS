@@ -70,7 +70,9 @@ def plan_batch(count: int, config: CreativeConfig, personas: Sequence[str], star
             turn, angle = divmod(number, len(angles))
             angle = angles[angle]
         step = number + turn
-        choices.append(Choice(personas[step % len(personas)], angle, hooks[step % len(hooks)], formats[step % len(formats)]))
+        # Shifted once per round of hooks, so that no hook is tied to one format when their numbers are equal.
+        format_ = formats[(step + step // len(hooks)) % len(formats)]
+        choices.append(Choice(personas[step % len(personas)], angle, hooks[step % len(hooks)], format_))
     return choices
 
 
@@ -310,7 +312,8 @@ class CreativeService:
             unique = attempt.headline.casefold() not in taken
             checks.append({"name": "Headline", "ok": unique, "detail": "No other creative uses this headline" if unique else "Another creative uses the same headline"})
             problems = [problem for text in (attempt.headline, attempt.subline, attempt.primary_text, attempt.ad_headline,
-                        *(f"{fact.title}. {fact.text}" for fact in attempt.facts)) for problem in claim_problems(text, config)]
+                        *(f"{fact.title}. {fact.text}" for fact in attempt.facts),
+                        *(line.text for line in angle.chat if format_.template == "chat_story")) for problem in claim_problems(text, config)]
             checks.append({"name": "Offer facts", "ok": not problems,
                            "detail": "; ".join(problems) if problems else "Every statement passed the offer claim rules"})
             passed = all(c["ok"] for c in checks)

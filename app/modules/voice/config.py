@@ -18,12 +18,14 @@ FILES = {"de": "voice.yaml", "en": "voice.en.yaml"}
 LANGUAGES = {"de": "German", "en": "English"}
 DEFAULT = "de"
 STEPS = ("consent", "lunch", "people", "rough", "size", "company", "offer", "when", "confirm", "callback")
-CLOSINGS = ("booked", "callback", "refused", "no_consent", "unqualified", "unclear")
+CLOSINGS = ("booked", "callback", "refused", "no_consent", "unqualified", "unclear", "voicemail")
 OBJECTIONS = ("canteen", "price")
 INTENTS = ("refusal", "callback", "repeat", "identity", *OBJECTIONS)
-WORDS = ("yes", "no", "tasting", "demo", "question", "availability", "no_recording", "no_contact", "price_range",
-         "lunch", "ack_own", "ack_order", "ack_out", "dont_know", "no_company", "more", "fewer")
-PHRASES = ("start", "ack", "ack_own", "ack_order", "ack_out", "noted", "noted_yes", "noted_price", "thanks_people", "which_time", "which_day", "bad_time", "unclear", "no_answer_known", "slots", "not_recorded")
+WORDS = ("agree", "yes", "no", "tasting", "demo", "question", "availability", "no_recording", "no_contact", "price_range",
+         "lunch", "ack_own", "ack_order", "ack_out", "ack_provider", "dont_know", "no_company", "more", "fewer",
+         "voicemail", "hold", "back", "told", "sceptic", "hesitant", "decline", "wrong_contact", "referral", "approval", "send_info", "morning", "afternoon", "any_time")
+PHRASES = ("start", "ack", "ack_own", "ack_order", "ack_out", "noted", "noted_yes", "noted_price", "thanks_people", "which_time", "which_day", "bad_time", "unclear", "no_answer_known", "slots", "not_recorded",
+           "ack_provider", "no_answer_again", "which_slot", "hold", "back", "sorry", "sceptic", "hesitant", "offer_help", "wrong_contact", "send_info", "sceptic_again", "approval", "noted_contact", "noted_canteen_no", "consent_easy")
 FIELDS = frozenset({"dishes", "price_min", "price_max", "slot_1", "slot_2", "appointment", "day", "time", "first_hour", "last_hour", "people", "minimum"})
 
 
@@ -68,9 +70,10 @@ class VoiceConfig(_M):
     booking: Booking
     rules: dict[str, re.Pattern[str]]
     answer_words: dict[str, re.Pattern[str]]
+    topics: dict[str, re.Pattern[str]]  # questions with a prepared answer, the first match wins
     ai: Ai
 
-    @field_validator("rules", "answer_words", mode="before")
+    @field_validator("rules", "answer_words", "topics", mode="before")
     @classmethod
     def _patterns(cls, value: dict[str, str]) -> dict[str, re.Pattern[str]]:
         return {k: re.compile(v, re.IGNORECASE) for k, v in value.items()}
@@ -78,13 +81,15 @@ class VoiceConfig(_M):
     @model_validator(mode="after")
     def _complete(self) -> VoiceConfig:
         for name, wanted in (("steps", STEPS), ("close", CLOSINGS), ("rules", INTENTS), ("answer_words", WORDS), ("phrases", PHRASES),
-                             ("answers", (*OBJECTIONS, "identity", "price_range")), ("appointment_names", ("tasting", "demo"))):
+                             ("answers", (*OBJECTIONS, "canteen_again", "price_again", "identity", "price_range")), ("appointment_names", ("tasting", "demo"))):
             if missing := set(wanted) - set(getattr(self, name)):
                 raise ValueError(f"{name} lacks {', '.join(sorted(missing))}")
         for texts in (self.steps, self.again, self.phrases, self.close, self.answers):
             for key, text in texts.items():
                 if unknown := {f for _, f, _, _ in string.Formatter().parse(text) if f is not None} - FIELDS:
                     raise ValueError(f"the text '{key}' uses unknown fields: {', '.join(sorted(unknown))}")
+        if unknown := set(self.topics) - set(self.answers):
+            raise ValueError(f"topics without an answer: {', '.join(sorted(unknown))}")
         return self
 
 

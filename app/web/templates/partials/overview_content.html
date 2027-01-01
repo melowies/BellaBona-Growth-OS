@@ -48,8 +48,8 @@
       <div class="stat-item"><dt>Companies {{ ui.tip("tip-discovered", kpi.discovered.tip) }}</dt><dd>{{ kpi.discovered.value }}</dd></div>
       <div class="stat-item"><dt>Accepted matches {{ ui.tip("tip-icp", kpi.icp.tip) }}</dt><dd>{{ kpi.icp.value }}</dd>{% if d.research_waiting %}<dd class="stat-note"><a href="/research#top10"><strong>{{ d.research_waiting }}</strong> <span>research matches awaiting review</span></a></dd>{% endif %}</div>
       <div class="stat-item"><dt>Qualified leads {{ ui.tip("tip-qualified", kpi.qualified.tip) }}</dt><dd>{{ kpi.qualified.value }}{% if c %}<small> / {{ c.target_qualified_leads }}</small>{% endif %}</dd></div>
-      <div class="stat-item"><dt>Spend {{ ui.tip("tip-cost", kpi.cost.tip) }}</dt><dd>&euro;{{ '%.2f'|format(kpi.cost.value) }}</dd></div>
-      <div class="stat-item"><dt>Cost per lead {{ ui.tip("tip-cpl", kpi.cpl.tip) }}</dt>{% if kpi.cpl.unavailable %}<dd class="is-unavailable" >{{ ui.missing("Needs at least one qualified lead.") }}</dd>{% else %}<dd>&euro;{{ '%.2f'|format(kpi.cpl.value) }}</dd>{% endif %}</div>
+      <div class="stat-item"><dt>Spend {{ ui.tip("tip-cost", kpi.cost.tip) }}</dt><dd>{{ money(kpi.cost.value) }}</dd></div>
+      <div class="stat-item"><dt>Cost per lead {{ ui.tip("tip-cpl", kpi.cpl.tip) }}</dt>{% if kpi.cpl.unavailable %}<dd class="is-unavailable" >{{ ui.missing("Needs at least one qualified lead.") }}</dd>{% else %}<dd>{{ money(kpi.cpl.value) }}</dd>{% endif %}{% if planned_cpl %}<dd class="stat-note"><a href="/analytics"><span>Forecast:</span> <strong>{{ money(planned_cpl) }}</strong></a></dd>{% endif %}</div>
     </dl>
   </section>
 
@@ -62,6 +62,21 @@
       <li><strong class="tabular">{{ d.research.confirmed + d.research.estimated }}</strong> <span>Research matches</span> <small><a href="/research#top10"><strong>{{ d.research.confirmed }}</strong> <span>confirmed by sources</span>, <strong>{{ d.research.estimated }}</strong> <span>with an estimated headcount</span></a></small></li>
       <li><strong class="tabular">{{ kpi.icp.value }}</strong> <span>Accepted matches</span> <small>a person checked the facts</small></li>
       <li><strong class="tabular">{{ kpi.qualified.value }}</strong> <span>Qualified leads</span> <small>named buyer and real interest, from a conversation</small></li>
+    </ol>
+  </section>
+  {% endif %}
+
+  {% if d.has_companies %}
+  {% set g = d.engine %}
+  <section class="engine" aria-labelledby="engine-title">
+    <h2 class="h-sans" id="engine-title">One engine, four builds</h2>
+    <ol>
+      <li><a href="/research#top10"><small>1 &middot; Lead engine</small><strong class="tabular">{{ d.research.confirmed + d.research.estimated if d.research else 0 }}</strong><span>research matches, scored and ranked</span></a></li>
+      <li><a href="/outreach"><small>2 &middot; Outreach</small><strong class="tabular">{{ g.drafts }}</strong><span><b class="tabular">{{ g.draft_companies }}</b> <span>companies with drafts, sent only after approval</span></span></a></li>
+      <li><a href="/voice"><small>2 &middot; Voice and CRM</small><strong class="tabular">{{ g.calls }}</strong>{% if g.calls %}<span>practice calls, written to the CRM as simulated</span>{% else %}<span>practice calls yet. Start one and watch the CRM update</span>{% endif %}</a></li>
+      <li><a href="/creative"><small>3 &middot; Creative engine</small><strong class="tabular">{{ g.creatives }}</strong><span><b class="tabular">{{ g.angles }}</b> <span>angles, each checked for claims</span></span></a></li>
+      <li><a href="/lead-magnet"><small>4 &middot; Lead magnet</small><strong class="tabular">{{ g.enquiries }}</strong>{% if g.enquiries %}<span>calculator enquiries in the CRM</span>{% else %}<span>enquiries yet. Send a test one from the calculator</span>{% endif %}</a></li>
+      <li><a href="/analytics"><small>Numbers</small><strong class="tabular">{{ c.target_qualified_leads if c else 20 }}</strong><span>qualified leads in 30 days: budget, funnel and plan</span></a></li>
     </ol>
   </section>
   {% endif %}
@@ -82,6 +97,25 @@
           <h3 class="h-serif">No companies yet</h3>
           <p>Start a search to build your shortlist.</p>
           <a class="btn-pill btn-pill-sm" href="/discovery">Open Lead Discovery {{ ui.icon("arrow-up-right", 16) }}</a>
+        </div>
+        {% else %}
+        {% if ranking %}
+        <div class="pipe-block">
+          <div class="pipe-head">
+            <h3 class="h-sans" id="best-title">Top 10 to contact</h3>
+            <a class="link-arrow" href="/research#top10">Why these are the Top 10 {{ ui.icon("arrow-right", 14) }}</a>
+          </div>
+          <p class="note"><span>{{ _(ranking.kinds) }}</span> <span>Confirm headcount and contact before any outreach.</span></p>
+          <ol class="best-list" aria-labelledby="best-title">
+            {% for r in ranking.top %}
+            <li>
+              <span class="best-rank tabular">{{ r.rank or loop.index }}</span>
+              <span class="best-who"><button type="button" class="co-name" title="{{ r.name }}" data-drawer hx-get="/companies/{{ r.id }}/drawer" hx-target="#drawer-body" hx-swap="innerHTML" @click="$store.drawer.show($el)">{{ r.name }}</button><span class="cell-sub">{{ _(r.state_label) }}</span></span>
+              <span class="best-score"><strong class="tabular">{{ r.total }}</strong> <span class="cell-sub">points</span></span>
+            </li>
+            {% endfor %}
+          </ol>
+          <a class="link-arrow" href="/companies">All companies {{ ui.icon("arrow-right", 14) }}</a>
         </div>
         {% else %}
         <div x-data="funnel()" class="pipe-block">
@@ -183,6 +217,7 @@
           <p class="note">No companies to rank yet.</p>
           {% endif %}
         </div>
+        {% endif %}
         {% endif %}
       </div>
 
