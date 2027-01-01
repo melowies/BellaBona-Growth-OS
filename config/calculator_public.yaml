@@ -14,4 +14,4 @@ reading_country_en: ""          # for example "Türkiye"
 reading_outside_eu: true        # adds the sentences on transfer outside the EU to the notice and the consent
 capture_approved_on: ""         # only for demo_only: false. Date of the explicit yes to collecting real names and emails
 delete_by: 2027-01-31           # keep ACCEPT_UNTIL in cloudflare/wrangler.toml the same
-approved_on: "2027-01-01"                 # date on which the person responsible approved the notice, for example 2026-12-31
+approved_on: "2027-01-02"                 # date on which the person responsible approved the notice, for example 2026-12-31

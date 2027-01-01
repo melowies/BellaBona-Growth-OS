@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {% import "_ui.html" as ui %}
 {% import "partials/creative_parts.html" as parts %}
-{% block head_extra %}<link rel="stylesheet" href="{{ asset('css/crm.css') }}"><link rel="stylesheet" href="{{ asset('css/creative.css') }}"><script src="{{ asset('js/creative.js') }}"></script>{% if demo %}<script src="{{ asset('js/creative_draft.js') }}"></script>{% endif %}{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="{{ asset('css/crm.css') }}"><link rel="stylesheet" href="{{ asset('css/creative.css') }}"><script src="{{ asset('js/creative.js') }}"></script>{% if demo %}<script src="{{ asset('js/creative_layouts.js') }}"></script><script src="{{ asset('js/creative_draft.js') }}"></script><script src="{{ asset('js/creative_studio.js') }}"></script>{% endif %}{% endblock %}
 {% block content %}
 {% macro link(b, f, s) %}/creative?batch={{ b|urlencode }}&amp;format={{ f }}&amp;show={{ s }}{% endmacro %}
 <div class="stack company-page crm-page creative-page">
   <div class="page-head"><div><h2>Creative Studio</h2><p>{% if demo %}Finished adverts for Meta and LinkedIn: pictures, carousels and short videos. Nothing is published.{% else %}Finished adverts for Meta and LinkedIn: pictures, carousels and short videos. Everything is made on this computer, and nothing is published.{% endif %}</p></div></div>
 
-  {% if demo %}{% include "partials/creative_draft.html" %}{% else %}
+  {% if demo %}{% include "partials/creative_studio.html" %}{% if seed %}{% include "partials/creative_draft.html" %}{% endif %}{% else %}
   <div class="settings-grid">
     <section class="card detail-card" aria-labelledby="sec-batch">
       <h2 id="sec-batch">New batch</h2>

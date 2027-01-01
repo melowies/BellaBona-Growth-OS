@@ -30,6 +30,7 @@ from app.discovery.providers import wikidata_quick
 from app.discovery.providers.overpass import parse_elements, parse_photon
 from app.discovery.types import RawCandidate
 from app.modules.creative.claims import claim_problems
+from app.modules.creative.concept import brief_basis, template_angle
 from app.modules.creative.config import load_creative_config, with_offer
 from app.modules.outreach.public import public_drafts
 from app.research.public_city import research_company
@@ -52,7 +53,7 @@ _KEY = r"^[a-z0-9_]{1,80}$"
 class DraftRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     persona: str = Field(pattern=_KEY)
-    angle: str = Field(pattern=_KEY)
+    angle: str = Field(default="", pattern=r"^[a-z0-9_]{0,80}$")  # empty: one that fits the persona
     hook: str = Field(pattern=_KEY)
     language: Literal["de", "en"]
     headline: str = Field(default="", max_length=60)
@@ -68,7 +69,7 @@ def _art_templates() -> Environment:
 def creative_draft(body: DraftRequest, settings: AppSettings, app_config: Config) -> Any:
     """The texts and drawing for one advert. The browser draws it; nothing is stored."""
     config = with_offer(load_creative_config(settings, body.language), app_config.offer)
-    angle = config.angle(body.angle)
+    angle = config.angle(body.angle) if body.angle else template_angle(config, body.persona)
     config.hook(body.hook)
     headline = body.headline or angle.headlines[body.hook]
     subline = body.subline or config.persona_line(body.persona)
@@ -81,6 +82,7 @@ def creative_draft(body: DraftRequest, settings: AppSettings, app_config: Config
         "headline": headline, "subline": subline, "own_headline": bool(body.headline), "own_subline": bool(body.subline),
         "facts": [{"title": f.title, "text": f.text} for f in facts], "story": angle.story, "cta": config.cta,
         "fiction": config.fiction_label if angle.fictional else "", "theme": angle.theme,
+        "basis": brief_basis(config, angle, body.persona),
         "art": str(_art_templates().get_template("_art.html").module.art(angle.art)),
         # The Chat Story: the invented office chat, then the offer. Always labelled as invented, like the server's template.
         "chat": [{"who": line.who, "text": line.text} for line in angle.chat], "chat_title": config.chat_title,
@@ -268,7 +270,9 @@ def _shown(result: dict[str, Any], app_config: AppConfig) -> dict[str, Any]:
             return i18n._("{n} addresses listed").format(n=code.split(":", 1)[1])
         return words.get(code, code)
 
-    return result | {"companies": [c | {"reasons": [reason(r) for r in c["reasons"]], "industry": next((reason(r) for r in c["reasons"] if r.startswith("industry:")), "")}
+    return result | {"companies": [c | {"reasons": [reason(r) for r in c["reasons"]], "industry": next((reason(r) for r in c["reasons"] if r.startswith("industry:")), ""),
+                                        # Research of one entry asks with the key, not with the words shown.
+                                        "industry_key": next((r.split(":", 1)[1] for r in c["reasons"] if r.startswith("industry:")), "unknown")}
                                    for c in result["companies"]]}
 
 
