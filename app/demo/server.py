@@ -29,7 +29,7 @@ from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse, Response
 
 from app import i18n
-from app.demo import policy, state, voices
+from app.demo import policy, probe, state, voices
 from app.demo.store import D1Store, FileStore, Store, StoreError, StoreFull
 from app.main import create_app
 from app.settings import PROJECT_ROOT, Settings
@@ -188,6 +188,8 @@ class Demo:
         i18n.set_language(request.cookies.get(i18n.COOKIE))
         if path == "/healthz":
             return JSONResponse({"status": "ok"})
+        if path == probe.PATH and method == "GET":
+            return JSONResponse(await run_in_threadpool(probe.run), headers={"Cache-Control": "no-store"})
         if path.startswith("/static/") and policy.is_read(method):
             return await _forward(self.base.app, request, b"")
         # The first is set by the entry proxy: the host has a proxy of its own, which overwrites the others.
