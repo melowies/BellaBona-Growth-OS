@@ -48,24 +48,54 @@
     </section>{% endif %}
 
     {% if results %}<section class="card detail-card" aria-labelledby="sec-results">
-      <h2 id="sec-results">Test results {% if results.sample %}<span class="badge badge-simulated">Sample figures</span>{% endif %}</h2>
+      <h2 id="sec-results">Test results {% if results.sample %}<span class="badge badge-simulated">Simulated figures</span>{% endif %}</h2>
       {% if results.sample %}<p class="muted">These figures are invented to show how the comparison works. As soon as genuine figures are entered, only those count.</p>{% endif %}
       <div class="creative-podium">
         {% for r in results.creatives %}<a class="creative-place" href="/creative/{{ r.id }}">
           {{ parts.cover(r) }}
-          <span><span class="badge{% if r.clear %} badge-green{% endif %}">{% if r.clear %}{{ ui.icon("check", 13) }} Clear winner{% elif loop.first %}In front, not certain yet{% else %}{{ _("Place {n}", n=loop.index) }}{% endif %}</span>
-          <strong lang="{{ r.language }}">{{ r.headline }}</strong><span class="muted">{{ r.rate.value|percent(2) }} <span>click rate</span>, {{ _n(r.rate.leads, "{n} lead", "{n} leads") }}</span></span></a>
+          <span><span class="badge{% if r.certain %} badge-green{% endif %}">{% if r.certain %}{{ ui.icon("check", 13) }} Clear winner{% elif loop.first %}In front, not certain yet{% else %}{{ _("Place {n}", n=loop.index) }}{% endif %}</span>
+          <strong lang="{{ r.language }}">{{ r.headline }}</strong>{{ parts.source(r) }}<span class="muted">{{ r.rate.value|percent(2) }} <span>click rate</span>, {{ _n(r.rate.leads, "{n} lead", "{n} leads") }}</span></span></a>
         {% else %}<p class="muted">{{ _("No creative has {n} impressions yet, the least for a comparison.", n=results.min_impressions|number) }}</p>{% endfor %}
       </div>
-      <div class="creative-tests">{% for g in results.groups if g.rows %}<div><h3>{{ _(g.label) }}</h3><ol>{% for r in g.rows %}<li><span>{{ _(r.label) }}{% if r.clear %} <span class="badge badge-green">Clear winner</span>{% endif %}</span><span class="num">{{ r.rate.value|percent(2) }}</span></li>{% endfor %}</ol></div>{% endfor %}</div>
+      <div class="creative-tests">{% for g in results.groups if g.rows %}<div><h3>{{ _(g.label) }}</h3><ol>{% for r in g.rows %}<li><span>{{ _(r.label) }}{% if r.certain %} <span class="badge badge-green">Clear winner</span>{% endif %}</span><span class="num">{{ r.rate.value|percent(2) }}</span></li>{% endfor %}</ol></div>{% endfor %}</div>
       <p class="muted small">{{ _("Click rate = clicks / impressions. A winner is clear when its 95 % click-rate interval is above the interval of the others and both have at least {n} impressions.", n=results.min_impressions|number) }}</p>
+    </section>{% endif %}
+
+    {% if winner %}<section class="card detail-card" aria-labelledby="sec-winner">
+      <h2 id="sec-winner">Your winner {{ parts.source(winner) }}</h2>
+      <p><a href="/creative/{{ winner.id }}" lang="{{ winner.language }}"><strong>{{ winner.headline }}</strong></a></p>
+      <p class="muted"><span>Click rate</span> {{ parts.rate(winner.click_rate) }}, <span>Cost per lead</span> {{ parts.money(winner.cost_per_lead) }}, <span>Cost per qualified lead</span> {{ parts.money(winner.cost_per_qualified) }}</p>
+      <div class="research-actions">{% if demo %}<a class="btn btn-primary" href="/creative?from={{ winner.id }}&amp;hooks=1#sec-draft">Get new hooks from the winner</a>{% else %}<button type="button" class="btn btn-primary" x-data="creativeAction('/assets/{{ winner.id }}/variations', {}, 'Started. The variations appear in the library one after the other.')" @click="run()" :disabled="busy">Make variations in the other formats</button>{% endif %}
+        <button type="button" class="btn" x-data="creativeAction('/assets/{{ winner.id }}/winner', { chosen: false }, 'The winner is no longer marked.')" @click="run()" :disabled="busy">Remove the mark</button></div>
+    </section>{% endif %}
+
+    {% if comparable|length > 1 %}<section class="card detail-card" aria-labelledby="sec-compare">
+      <h2 id="sec-compare">Compare creatives</h2>
+      <form id="compare-form" class="research-actions" method="get" action="/creative#sec-compare">
+        <input type="hidden" name="batch" value="{{ batch }}"><input type="hidden" name="format" value="{{ format_key }}"><input type="hidden" name="show" value="{{ show }}">
+        <button type="submit" class="btn">Compare the ticked creatives</button><span class="muted small">Tick at least two in the library below.</span></form>
+      {% if asked_to_compare and not comparison %}<p class="note" role="status">Tick at least two creatives with test figures.</p>{% endif %}
+      {% if comparison %}
+      {% if comparison.mixed %}<p class="muted">Simulated and entered figures are shown side by side and never added together. The hint counts entered figures only.</p>{% endif %}
+      <div class="table-wrap"><table class="creative-compare">
+        <thead><tr><th scope="col">Creative</th><th scope="col">Figures</th><th scope="col">Impressions</th><th scope="col">Clicks</th><th scope="col">Click rate</th><th scope="col">Spend</th><th scope="col">Leads</th><th scope="col">Cost per lead</th><th scope="col">Qualified leads</th><th scope="col">Cost per qualified lead</th></tr></thead>
+        <tbody>{% for r in comparison.rows %}<tr{% if r.winner %} class="is-winner"{% endif %}>
+          <th scope="row"><a href="/creative/{{ r.id }}" lang="{{ r.language }}">{{ r.headline }}</a>{% if comparison.hint == r.id %} <span class="badge{% if comparison.certain %} badge-green{% endif %}">{% if comparison.certain %}Clear winner{% else %}In front, not certain yet{% endif %}</span>{% endif %}
+            <div>{% if r.winner %}<span class="badge badge-green">Your winner</span>{% else %}<button type="button" class="btn" x-data="creativeAction('/assets/{{ r.id }}/winner', { chosen: true }, 'Marked as your winner.')" @click="run()" :disabled="busy">Choose as winner</button>{% endif %}</div></th>
+          <td>{{ parts.source(r) }}</td><td class="num">{{ r.impressions|number }}</td><td class="num">{{ r.clicks|number }}</td><td class="num">{{ parts.rate(r.click_rate) }}</td>
+          <td class="num">{{ parts.money(r.spend) }}</td><td class="num">{{ r.leads|number }}</td><td class="num">{{ parts.money(r.cost_per_lead) }}</td>
+          <td class="num">{% if r.qualified_leads is none %}<span class="muted">not available</span>{% else %}{{ r.qualified_leads|number }}{% endif %}</td><td class="num">{{ parts.money(r.cost_per_qualified) }}</td>
+        </tr>{% endfor %}</tbody>
+      </table></div>
+      <p class="muted small">{{ _("The hint compares click rates only. A winner is clear when its 95 % interval is above the others and both have at least {n} impressions. Cost figures are not tested for chance.", n=comparison.min_impressions|number) }}</p>
+      {% endif %}
     </section>{% endif %}
 
     <section aria-labelledby="sec-gallery">
       <div class="section-head creative-head"><h2 id="sec-gallery">Library{% if total %} <span class="section-count">{{ total|number }}</span>{% endif %}</h2>
         {% if total %}<p class="muted small">{{ ready }} <span>ready to use</span>, {{ rejected }} <span>rejected</span></p>{% endif %}
         {% if finished %}<div class="research-actions">
-          <button type="button" class="btn" x-data="creativeAction('/sample-figures', {}, 'Sample figures entered. They are marked as sample figures.')" @click="run()" :disabled="busy">{{ ui.icon("sparkles", 16) }}<span>Fill in sample figures</span></button>
+          <button type="button" class="btn" x-data="creativeAction('/sample-figures', {}, 'Simulated figures entered. They are marked as simulated.')" @click="run()" :disabled="busy">{{ ui.icon("sparkles", 16) }}<span>Fill in simulated figures</span></button>
           {% if export_batch and not demo %}<button type="button" class="btn" x-data="creativeAction('/export', { batch: '{{ export_batch }}' }, 'Creatives exported to {folder}: {count}')" @click="run()" :disabled="busy">{{ ui.icon("download", 16) }}<span>Export this batch</span></button>{% endif %}
         </div>{% endif %}</div>
       {% if total %}
@@ -78,7 +108,8 @@
         <a href="/creative/{{ c.id }}" aria-label="{{ c.headline }}">{{ parts.cover(c) }}</a>
         <div class="creative-meta"><a class="creative-title" href="/creative/{{ c.id }}" lang="{{ c.language }}">{{ c.headline }}</a>
           <span class="muted">{{ _(c.angle) }}, {{ _(c.persona) }}</span>
-          <span class="chips">{% if c.state == "done" %}<span class="badge{% if c.status == 'approved' %} badge-green{% elif c.status == 'rejected' %} badge-red{% endif %}">{{ _(c.decision) }}</span>{% if not c.passed %}<span class="badge badge-red">Check failed</span>{% endif %}{% else %}<span class="badge{% if c.state == 'failed' %} badge-red{% endif %}">{{ _(c.state_label) }}</span>{% endif %}<span class="badge">{{ _(c.format) }}</span><span class="badge">{{ c.language|upper }}</span></span></div>
+          <span class="chips">{% if c.state == "done" %}<span class="badge{% if c.status == 'approved' %} badge-green{% elif c.status == 'rejected' %} badge-red{% endif %}">{{ _(c.decision) }}</span>{% if not c.passed %}<span class="badge badge-red">Check failed</span>{% endif %}{% else %}<span class="badge{% if c.state == 'failed' %} badge-red{% endif %}">{{ _(c.state_label) }}</span>{% endif %}<span class="badge">{{ _(c.format) }}</span><span class="badge">{{ c.language|upper }}</span></span>
+          {% if c.id in comparable and comparable|length > 1 %}<label class="check"><input type="checkbox" name="compare" value="{{ c.id }}" form="compare-form"{% if c.id in picked %} checked{% endif %}><span>Compare</span></label>{% endif %}</div>
       </li>{% else %}<li class="section-empty">No creative matches this filter.</li>{% endfor %}</ul>
       {% else %}{% if demo %}<p class="section-empty">This campaign has no saved adverts. The saved library belongs to another campaign: choose it in the workspace menu.</p>{% else %}<p class="section-empty">No creatives yet. Start with a batch: it produces one after the other, and you can keep working.</p>{% endif %}{% endif %}
     </section>

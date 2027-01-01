@@ -12,12 +12,21 @@ from app.discovery.service import csv_safe
 STATUS = {"pending_approval": "Waiting for approval", "approved": "Approved, not sent", "rejected": "Rejected", "withdrawn": "Needs a new decision: a fact was withdrawn"}
 HEADER = "DRAFT, NOT SENT"
 COLUMNS = ("mark", "result_type", "rank", "fit", "company", "town", "persona", "contact", "contact_role", "language", "channel", "step", "purpose", "day", "status", "decided_by", "subject", "message",
-           "company_facts", "sources", "written_by")
+           "company_facts", "sources", "evidence_basis", "written_by")
 WRITERS = {"ai": "Local AI model, checked against the facts", "template": "Text template", "person": "Edited by a person"}
 
 
 def _writer(message: dict[str, Any]) -> str:
     return WRITERS["person" if message["edited"] else message["generator"]]
+
+
+UNCONFIRMED = "Based on cited research, not yet confirmed by a person"
+
+
+def _basis(messages: Sequence[dict[str, Any]]) -> str:
+    """What the sentences about the company rest on. Nothing to say if there are none."""
+    used = [f for m in messages for f in m["facts"] if f["kind"] not in ("location", "decision_maker")]
+    return "" if not used else UNCONFIRMED if any(f["id"].startswith("p:") for f in used) else "Accepted facts"
 
 
 def to_csv(rows: Sequence[dict[str, Any]]) -> str:
@@ -35,7 +44,7 @@ def to_csv(rows: Sequence[dict[str, Any]]) -> str:
                     HEADER, "SIMULATION, invented company" if entry["simulated"] else "Real company", entry["rank"] or "", entry["fit"] or "", entry["name"], entry["city"], persona,
                     contact.get("words", ""), contact.get("title", ""), d["language_name"], sequence["label"], m["step"], m["label"], m["day"], STATUS.get(m["status"], m["status"]),
                     (m["by"] or "") if m["status"] in ("approved", "rejected") else "", m["subject"] or "", m["body"],
-                    "\n".join(f"{f['label']}: {f['shown']}" + (" (proposed, not confirmed by a person)" if f["id"].startswith("p:") else "") for f in m["facts"]), "\n".join(dict.fromkeys(f["url"] for f in m["facts"] if f["url"])), _writer(m))])
+                    "\n".join(f"{f['label']}: {f['shown']}" + (" (proposed, not confirmed by a person)" if f["id"].startswith("p:") else "") for f in m["facts"]), "\n".join(dict.fromkeys(f["url"] for f in m["facts"] if f["url"])), _basis([m]), _writer(m))])
     return out.getvalue()
 
 
@@ -56,6 +65,8 @@ def to_markdown(rows: Sequence[dict[str, Any]], *, simulation: bool, made_on: st
         place = f"Rank {entry['rank']}, {entry['fit']}" if entry["rank"] else "Simulation" if entry["simulated"] else entry["fit"]
         contact = f"{d['contact']['words']}, {d['contact']['title']}" + (" (proposed, not confirmed)" if d["contact"]["id"].startswith("p:") else "") if d["contact"] else "no contact accepted"
         out += ["", f"## {entry['name']}", "", f"{place}. Persona: {persona}. Contact: {contact}. Language: {d['language_name']}."]
+        if _basis([m for s in d["sequences"] for m in s["messages"]]) == UNCONFIRMED:
+            out += ["", f"**{UNCONFIRMED}.**"]
         for sequence in d["sequences"]:
             for m in sequence["messages"]:
                 out += ["", f"### {sequence['label']} {m['step']}: {m['label']} (day {m['day']})", "", f"Status: {STATUS.get(m['status'], m['status'])}. Written by: {_writer(m)}.", ""]

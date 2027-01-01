@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from app import __version__
 from app import i18n
 from app.i18n.jinja import StaticTexts
+from app.demo import guide
 from app.discovery.service import LOCATION_LABELS, STATUS_LABELS
 from app.api.deps import get_config_dep, get_db, get_settings_dep
 from app.api.origin import require_own_origin
@@ -107,6 +108,8 @@ def shell_context(request: Request, settings: Settings) -> dict[str, Any]:
 
 
 def _base_context(request: Request, settings: Settings, active: str, title: str) -> dict[str, Any]:
+    shell = shell_context(request, settings)
+    campaign = shell["active_campaign"]
     return {
         "nav": NAV,
         "nav_groups": NAV_GROUPS,
@@ -119,7 +122,9 @@ def _base_context(request: Request, settings: Settings, active: str, title: str)
         "simulation_mode": settings.simulation_mode,
         "stage_labels": STAGE_LABELS,
         "request_path": request.url.path + (f"?{request.url.query}" if request.url.query else ""),
-        **shell_context(request, settings),
+        # Called by the demo bar only: parts of a page do not need it.
+        "guide_stops": lambda: guide.stops(request, campaign["city"] if campaign else None),
+        **shell,
     }
 
 

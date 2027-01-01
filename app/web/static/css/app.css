@@ -57,6 +57,19 @@ code { font: 12px var(--mono); background: var(--rose); padding: 1px 5px; border
 :focus-visible { box-shadow: var(--focus); border-radius: var(--radius-sm); }
 .skip-link { position: absolute; left: 8px; top: -56px; background: var(--burgundy); color: #fff; padding: 8px 14px; border-radius: 999px; z-index: 200; }
 .skip-link:focus { top: 8px; }
+/* Tour of the public demo: one line in the demo bar. The list opens in the page and covers nothing. */
+.guide { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s-5); padding-top: var(--s-2); border-top: 1px solid var(--border-strong); }
+.guide[hidden], .guide [hidden] { display: none; }
+.guide details[open] { flex: 1 1 100%; }
+.guide summary { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; font-weight: 600; cursor: pointer; list-style: none; } .guide summary::-webkit-details-marker { display: none; }
+.guide details[open] .caret { transform: rotate(180deg); }
+.guide ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2) var(--s-8); margin: var(--s-2) 0 var(--s-3); padding: 0; list-style: none; }
+.guide li a { display: inline-flex; align-items: center; min-height: 32px; } .guide li a[aria-current] { color: var(--text); }
+.guide-seen { display: inline-flex; align-items: center; gap: 4px; margin-left: var(--s-2); font-size: 13px; color: var(--text-2); }
+.guide-hint { display: block; color: var(--text-2); }
+.guide-next { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; font-weight: 600; }
+.guide-hide { min-height: 32px; margin-left: auto; padding: 0; border: 0; background: none; color: var(--text-2); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+@media (max-width: 720px) { .guide ol { grid-template-columns: minmax(0, 1fr); } .guide summary, .guide li a, .guide-next, .guide-hide { min-height: 44px; } }
 .icon { flex: none; }
 .h-serif { font-family: var(--serif); font-weight: 500; font-size: clamp(28px, 3vw, 36px); letter-spacing: -.015em; line-height: 1.1; }
 .h-serif.h-sm { font-size: 24px; }
@@ -662,6 +675,13 @@ td { padding: 14px 12px; } tbody tr:hover td { background: #FFF1F6; }
 .quote-all summary, .fold summary { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; font: 500 14px var(--font); color: var(--raspberry-dark); cursor: pointer; } .fold[open] > summary .icon { transform: rotate(180deg); }
 .results-foot { display: grid; gap: 12px; padding: 20px var(--edge-x) 24px; overflow-wrap: anywhere; } .fold ul { display: grid; gap: 16px; margin: 12px 0 0; padding: 0; list-style: none; } .fold li { padding-bottom: 16px; border-bottom: 1px solid var(--border); } .fold li:last-child { border-bottom: 0; }
 .criteria { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; } .criteria .criterion + .criterion { margin-top: 0; } .criteria .criterion > div { min-width: 0; overflow-wrap: anywhere; }
+.company-page dl.kv .badge { height: auto; min-height: 24px; white-space: normal; }
+.brief-slot:empty { display: none; } .brief-slot, #sales-brief { scroll-margin-top: calc(var(--topbar-h) + 16px); }
+.brief-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 16px; } .detail-card .brief-head h2 { margin: 0; }
+.brief-grid { display: grid; gap: var(--s-5); } .brief-grid > div { min-width: 0; overflow-wrap: anywhere; } .brief h3 { font: 500 20px/1.2 var(--serif); margin: 0; } .brief h4 { margin: 16px 0 4px; font-size: 14px; color: var(--text-2); } .brief p { margin: 4px 0; }
+.brief-advice { background: var(--surface-2); border-radius: var(--radius); padding: 16px; } .brief-advice .btn { height: auto; min-height: 44px; white-space: normal; margin-top: 8px; } .brief-link { margin-left: 12px; }
+@media (min-width: 900px) { .brief-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
+@media (max-width: 720px) { .brief a.source-link { display: inline-flex; align-items: center; min-height: 44px; } }
 .research-page > .tabs { margin-bottom: 0; } .research-results, .research-results summary { scroll-margin-top: calc(var(--topbar-h) + 60px); }
 @media (max-width: 720px) {
   .company-page .research-results .research-top, .results-foot { padding-inline: 0; } .research-page .tab { padding: 0 10px; }

@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.ai.base import AIProvider, StructuredRequest
 from app.ai.errors import AIError
+from app.modules.outreach.angle import rank_angles
 from app.modules.outreach.config import OutreachConfig, Persona, Step, Words
 from app.modules.outreach.facts import CONTACT, CompanyFact, contact_for
 
@@ -19,7 +20,6 @@ _NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
 _TASK = re.compile(r"(?:email|linkedin)-\d+")
 _FACT = re.compile(r"\bF\d+\b")
 _TEMPLATE_ONLY = ("location", "work_type", "meals")
-_OFFICE_ROLE = re.compile(r"(?i)engineer|entwickl|developer|ingenieur|manager|consultant|berater|sales|vertrieb|marketing|controll|projekt|informatik|sachbearbeit|kauf(?:mann|frau|leute)")
 
 
 @dataclass(frozen=True)
@@ -72,45 +72,16 @@ class _Answer(BaseModel):
 
 # ------------------------------------------------------------------ choosing facts
 def plan_slots(facts: Sequence[CompanyFact], persona: Persona, config: OutreachConfig, variant: int = 0) -> list[Slot]:
-    """Which fact is used in which step: what matters to the persona first, and no fact twice in one channel."""
-    def text(f: CompanyFact) -> bool:
-        return f.kind in config.fact_texts or f.kind.split(":")[0] in config.fact_texts
-
-    usable = [f for f in facts if f.kind != CONTACT and text(f)]
-    # Several open positions are one thing to say: the most telling title, and never a second sentence about hiring.
-    roles = [f for f in usable if f.is_a(["hiring", "buying_signal:relevant_vacancy"])]
-    if roles:
-        best = min(roles, key=lambda f: (f.kind != "hiring:role", not _OFFICE_ROLE.search(f.words), len(f.words)))
-        usable = [f for f in usable if f not in roles or f is best]
-    benefits = sorted((f for f in usable if f.is_a(["benefit"])), key=lambda f: list(config.benefit_words.values()).index(f.words))
+    """Which fact is used in which step: the strongest reason first, and every step of a channel another one.
+    A step without a further reason says nothing about the company."""
     slots = []
     for channel, settings in config.channels.items():
-        size = config.max_benefits[channel]
-        groups = [tuple(benefits[i:i + size]) for i in range(0, len(benefits), size)] + [(f,) for f in usable if not f.is_a(["benefit"])]
-
-        def order(group: tuple[CompanyFact, ...]) -> tuple[int, int]:
-            wanted = next((n for n, k in enumerate(persona.prefers) if group[0].is_a([k])), len(persona.prefers))
-            return (group[0].kind == "location", wanted)  # the town alone says least
-
-        groups.sort(key=order)
-        strong = [g for g in groups if g[0].kind != "location"]
-        if strong and variant:
-            turn = variant % len(strong)
-            groups = strong[turn:] + strong[:turn] + [g for g in groups if g[0].kind == "location"]
-        slots += [Slot(channel, n, s.purpose, g) for n, (s, g) in enumerate(zip(settings.steps, _spread(groups)), start=1)]
+        angles = rank_angles(facts, persona, config, config.max_benefits[channel])
+        if variant:  # written again: lead with another reason
+            turn = variant % max(len(angles), 1)
+            angles = angles[turn:] + angles[:turn]
+        slots += [Slot(channel, n, s.purpose, a.facts) for n, (s, a) in enumerate(zip(settings.steps, angles), start=1)]
     return slots
-
-
-def _spread(groups: list[tuple[CompanyFact, ...]]) -> list[tuple[CompanyFact, ...]]:
-    """Two sorts of facts in a row read better than two lists of benefits."""
-    out: list[tuple[CompanyFact, ...]] = []
-    rest = list(groups)
-    while rest:
-        last = out[-1][0].kind.split(":")[0] if out else None
-        pick = next((g for g in rest if g[0].kind.split(":")[0] != last), rest[0])
-        rest.remove(pick)
-        out.append(pick)
-    return out
 
 
 # ------------------------------------------------------------------ texts from the configuration

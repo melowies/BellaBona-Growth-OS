@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Request
@@ -11,14 +12,16 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_db, get_settings_dep
 from app.api.origin import require_own_origin
 from app.api.routes.outreach import Outreach
-from app.api.routes.research import Id
-from app.core.errors import NotFoundError
+from app.api.routes.research import Id, Research
+from app.core.errors import ConfigurationError, NotFoundError, UnavailableError
 from app.modules.outreach.service import OutreachService, Space
 from app.settings import Settings
 from app.web.context import resolve_campaign
 from app.web.decisions_view import moment
 from app.web.routes import render
+from app.web.sales_brief import brief_view
 
+log = logging.getLogger(__name__)
 router = APIRouter(include_in_schema=False, dependencies=[Depends(require_own_origin)])
 STATUS = {"pending_approval": ("Waiting for approval", "amber"), "approved": ("Approved, not sent", "count-person"), "rejected": ("Rejected", "red"), "withdrawn": ("Needs a new decision", "red")}
 WRITERS = {"ai": "Local AI model, checked against the facts", "template": "Text template"}
@@ -57,6 +60,17 @@ def _view(service: OutreachService, space: Space, company: int | None, persona: 
     entry = next((c for c in listed["companies"] if c["id"] == chosen), None)
     return {"space": space, "language": texts.language, "language_name": texts.language_name, "listed": listed, "detail": detail, "entry": entry, "plan": sorted(plan, key=lambda p: (p["day"], p["channel"])), "ai_on": service.config.ai.enabled,
             "max_day": service.config.max_day}
+
+
+@router.get("/partials/research/company/{company_id}/brief", response_class=HTMLResponse)
+def sales_brief(company_id: Id, request: Request, service: Outreach, research: Research, settings: Annotated[Settings, Depends(get_settings_dep)]) -> HTMLResponse:
+    """Loaded after the page, so that a problem with the research database never breaks it. Empty outside the Top 10."""
+    try:
+        brief = brief_view(service, research, company_id)
+    except (UnavailableError, ConfigurationError) as exc:
+        log.warning("The sales brief is not shown: %s", exc.message)
+        brief = None
+    return render(request, settings, "partials/sales_brief.html", "companies", "Companies", brief=brief) if brief else HTMLResponse("")
 
 
 @router.get("/outreach", response_class=HTMLResponse)

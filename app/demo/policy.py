@@ -14,7 +14,7 @@ def _any(*patterns: str) -> re.Pattern[str]:
 
 _READ = _any(
     r"/", r"/partials/overview", rf"/companies(/{_ID}(/drawer)?)?", r"/discovery", rf"/discovery/companies/{_ID}/drawer",
-    r"/research", rf"/partials/research/(progress|city|start|ranking)", rf"/partials/research/company/{_ID}(/results|/review)?",
+    r"/research", rf"/partials/research/(progress|city|start|ranking)", rf"/partials/research/company/{_ID}(/results|/review|/brief)?",
     r"/outreach", r"/voice", rf"/crm(/companies/{_ID})?", rf"/creative(/{_ID})?", r"/lead-magnet(/calculator)?",
     r"/analytics(/plan)?", r"/settings", r"/context/(campaign|language|reset)",
     rf"{_API}/(health|simulation|capabilities|dashboard/summary|config/(campaign|cities))",
@@ -31,7 +31,7 @@ _CHANGE = {
         rf"{_API}/research/companies/{_ID}/(facts/[^/]{{1,200}}/(accept|reject)|decisions(/{_ID}/undo)?)",
         rf"{_API}/outreach/(real|simulation)/(companies/{_ID}/generate(-own)?|messages/{_ID}/(regenerate|edit|approve|reject)|sequences/{_ID}/timing)",
         rf"{_API}/voice/calls(/{_ID}/(turns|end))?", rf"{_API}/crm/(companies/{_ID}/status|tasks/{_ID})",
-        rf"{_API}/creative/(assets/{_ID}/(decision|figures)|sample-figures)", rf"{_API}/calculator/enquiries",
+        rf"{_API}/creative/(assets/{_ID}/(decision|figures|winner)|sample-figures)", rf"{_API}/calculator/enquiries",
     ),
     "DELETE": _any(rf"/discovery/companies/{_ID}/industry", rf"{_API}/discovery/companies/{_ID}/industry"),
 }

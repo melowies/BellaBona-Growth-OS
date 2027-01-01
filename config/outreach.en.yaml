@@ -41,54 +41,54 @@ personas:
     value: "For you this means no group orders and no lists, because everybody chooses and orders for themselves."
     question: "Would that take some work off your hands?"
     short: "Office lunch that everybody orders for themselves takes work off office management."
-    followup: "How does the lunch order work at {company} on busy office days? One more thought to add to our first message."
+    followup: "A short note on how ordering would work at {company}."
     ask: "Who organises lunch at {company} when many people are in the office at once?"
-    invite: "To finish, an invitation: try at {company} how ordering works without a list."
+    invite: "If you like, try one order without a list."
   hr_benefits:
     subject: ["Lunch as a benefit at {company}", "A benefit people notice every day", "Invitation to a tasting for {company}"]
     intro: "Benefits work best when people notice them in their everyday work."
-    value: "A subsidised lunch is a benefit that people notice on every office day. You decide how high the subsidy is."
+    value: "A subsidised lunch is a benefit that people notice in their working day. You decide how high the subsidy is."
     question: "Would that fit what you want to offer your employees?"
-    short: "A subsidised lunch is a benefit that employees notice on every office day."
-    followup: "One more thought on benefits at {company}: what people notice on every office day counts most."
+    short: "A subsidised lunch is a benefit that employees notice in their working day."
+    followup: "A short note on how this benefit would reach people at {company}."
     ask: "What part does lunch play among the benefits at {company} today?"
-    invite: "To finish, an invitation: see with a few colleagues at {company} what this benefit feels like."
+    invite: "If you like, try the benefit with a few colleagues first."
   workplace_facility:
     subject: ["Lunch on site at {company}", "Office lunch, simply organised", "Invitation to a tasting for {company}"]
     intro: "Good lunch provision should cause as little work as possible for site operations."
     value: "For site operations this means that orders run through the platform, and reusable packaging leaves less single-use waste."
     question: "Is lunch provision a topic for you at the moment?"
     short: "Office lunch, ordered individually and delivered in reusable packaging, means little work for site operations."
-    followup: "One practical point for site operations at {company}, to add to our first message."
+    followup: "A short note on how delivery would work at {company}."
     ask: "How is lunch provision handled at the {company} site today?"
-    invite: "To finish, an invitation: check at {company} how a delivery to the office works day to day."
+    invite: "If you like, check the process with a first delivery."
   finance_controlling:
     subject: ["A lunch subsidy with a clear price range", "What a lunch costs per person", "Invitation to a demo for {company}"]
     intro: "With employee benefits, it matters that costs stay predictable."
     value: "A meal costs between {price_min} and {price_max} euros. This makes a subsidy per person easy to calculate, and you set the amount yourself."
     question: "Would an offer with a clear price range be of interest to you?"
     short: "Office lunch with a clear price range: {price_min} to {price_max} euros per meal, and you set the subsidy."
-    followup: "One addition on the budget at {company}: a subsidy can be planned per person."
+    followup: "A short note on what this means for costs at {company}."
     ask: "Does {company} already have a budget or a subsidy for lunch?"
-    invite: "To finish, an invitation: in a short demo we can work out which subsidy could suit {company}."
+    invite: "If you like, we can work out briefly which subsidy could fit."
   ceo_managing_director:
     subject: ["Having lunch together at {company}", "The lunch break as part of team culture", "Invitation to a tasting for {company}"]
     intro: "Having lunch together is often the simplest occasion for people to meet in the office."
     value: "Everybody eats what they like, and they still sit at one table."
     question: "Could that be a building block for the culture in your company?"
     short: "Having lunch together, even when everybody orders something different, is a simple building block of good team culture."
-    followup: "On team culture at {company}, one more thought to add to our first message."
+    followup: "A short note on what this could look like for teams at {company}."
     ask: "How do the teams at {company} spend their lunch break today?"
-    invite: "To finish, an invitation: test with your team at {company} whether a shared break works like this."
+    invite: "If you like, test a shared break with your team."
   procurement:
     subject: ["Office lunch: prices and key facts", "Bella&Bona in your supplier comparison", "Invitation to a demo for {company}"]
     intro: "A supplier comparison needs clear key facts above all."
     value: "A meal costs between {price_min} and {price_max} euros, and we already supply companies in several regions. We are happy to discuss contract questions in a conversation."
     question: "Is office lunch currently part of a tender or a comparison at your company?"
     short: "Office lunch with clear key facts: {price_min} to {price_max} euros per meal, delivered in reusable packaging."
-    followup: "For a comparison at {company}, two more key facts to add to our first message."
+    followup: "The key facts for {company} in short."
     ask: "When is the next catering comparison due at {company}?"
-    invite: "To finish, an invitation: in a short demo we can clear up the open points for {company}."
+    invite: "If you like, we can clear up the open points briefly."
 
 texts:
   greeting_named: "Hello {contact},"
@@ -105,94 +105,114 @@ texts:
 
 fact_texts:
   benefit:
-    introduction: "We read {source} what you offer your employees: {value}."
-    value: "You already offer your employees {value}. A good lunch could complement that."
-    invitation: "You already offer {value}, and having lunch together could go well with that."
+    introduction: "We read {source} that you offer your team {value}."
+    value: "You already offer your team {value}. A fresh lunch can complement that in the working day."
+    invitation: "You already offer your team {value}. A small tasting shows whether lunch would fit alongside."
     short: "We noticed that you offer your team {value}."
   site_headcount:
     introduction: "{according}, {value} people work at your {town} site."
-    value: "With {value} people at your {town} site, many different wishes come together at lunchtime."
-    invitation: "With {value} people at your {town} site, it is worth trying the dishes first."
+    value: "With {value} people at your {town} site, not everyone wants the same lunch. With us, each person therefore chooses their own dish."
+    invitation: "With {value} people at your {town} site, a tasting with a small group first is worthwhile."
     short: "We read {source} that {value} people work at your {town} site."
   employee_count:
     introduction: "In total, {value} people work at your company."
     value: "With {value} people in the company in total, wishes for lunch differ."
+    invitation: "With {value} people in the company in total, a tasting with a small group first is worthwhile."
     short: "In total, {value} people work at your company."
   "meals:no_canteen":
     introduction: "According to our information, you do not have a canteen of your own."
-    value: "According to our information, you do not have a canteen of your own. A delivery to the office can close this gap."
-    invitation: "According to our information, you do not have a canteen of your own, so a tasting could be particularly interesting."
+    value: "Without a canteen of your own, a delivery to the office can bring lunch to where people work."
+    invitation: "Without a canteen of your own, a tasting is an easy first step."
     short: "According to our information, you do not have a canteen of your own."
   "meals:canteen":
     introduction: "You already have a canteen of your own."
-    value: "You already have a canteen. A delivery to the office can complement it, for example for teams that want to stay flexible at lunchtime."
+    value: "A delivery to the office can complement your canteen, for example for teams that want to stay flexible at lunchtime."
+    invitation: "Alongside your canteen, one team can try a delivery first."
     short: "You already have a canteen of your own."
   "meals:external_provider":
     introduction: "You already work with an external provider for lunch."
-    value: "You already work with an external provider for lunch. A comparison can still be worthwhile."
+    value: "Alongside your current provider, a second offer can add more choice."
+    invitation: "At a tasting you can compare our dishes with what you have today."
     short: "You already work with an external provider for lunch."
   "meals:shared_meals":
-    introduction: "Eating together is already part of your working life."
-    value: "Eating together is already part of your working life. For the days without a shared meal, a delivery to the office could complement it."
-    short: "Eating together is already part of your working life."
+    introduction: "Having lunch together is already part of your working life, as we read {source}."
+    value: "When you eat together, each person can choose their own dish and everyone still sits at one table."
+    invitation: "One of your shared lunches would be a good occasion to try our dishes."
+    short: "We read {source} that having lunch together is already part of your working life."
   "meals:subsidy":
-    introduction: "You already subsidise meals for your employees."
-    value: "You already offer a meal subsidy. It can also be used for meals that are delivered to the office."
-    invitation: "You already subsidise meals for your employees, so it may be worth comparing our dishes."
-    short: "You already subsidise meals for your employees."
+    introduction: "You already subsidise lunch for your employees, as we read {source}."
+    value: "Your meal subsidy can also go together with meals that are delivered to the office."
+    invitation: "At a tasting you can compare our dishes with what you subsidise today."
+    short: "We read {source} that you already subsidise lunch for your employees."
+  "buying_signal:construction_start":
+    introduction: "We read {source} about the ground-breaking for your new building in {town}. That is a good time to think about lunch as well."
+    value: "A new building also raises the question of how people there will have lunch."
+    invitation: "A small tasting would be a fitting first step for your new building in {town}."
+    short: "We read about the ground-breaking for your new building in {town}."
   "buying_signal:new_site":
     introduction: "We read about your new premises."
     value: "With new premises, lunch provision has to find its place too."
+    invitation: "A tasting is a good first step for the new premises."
     short: "We read about your new premises."
   "buying_signal:relocation":
     introduction: "We read about your move."
     value: "A move is often a good time to reorganise lunch provision."
+    invitation: "After the move, a tasting is an easy first step."
     short: "We read about your move."
   "buying_signal:expansion":
     introduction: "We read about the extension of your site."
     value: "When a site is expanded, the question of lunch comes up again too."
+    invitation: "A tasting is a fitting first step alongside the extension of your site."
     short: "We read about the extension of your site."
   "buying_signal:return_to_office":
     introduction: "We read that your teams are working in the office more again."
     value: "When more people come to the office again, a good lunch is one more reason to do so."
-    invitation: "We read that your teams are working in the office more again. A tasting together could go well with that."
+    invitation: "A tasting together on an office day could go well with that."
     short: "We read that your teams are working in the office more again."
   "buying_signal:headcount_growth":
     introduction: "We read that your team is growing."
     value: "With a growing team, the wishes for the lunch break grow too."
+    invitation: "A tasting shows early what your growing team likes."
     short: "We read that your team is growing."
   "buying_signal:workplace_change":
     introduction: "We read that something is changing in your workplace."
     value: "When the workplace changes, the lunch break is worth a look too."
+    invitation: "A tasting is a fitting first step alongside that change."
     short: "We read that something is changing in your workplace."
   "buying_signal:benefits_initiative":
     introduction: "We read about your new employee benefits."
     value: "An office lunch could go well with your new employee benefits."
+    invitation: "A tasting shows whether lunch fits your new benefits."
     short: "We read about your new employee benefits."
   "buying_signal:relevant_vacancy":
     introduction: "You are currently looking for new colleagues, as we read in your job advert."
-    value: "If you are looking for new colleagues, a good lunch can also show people outside how you work together."
+    value: "Someone who joins orders their own lunch, without anyone running a group order."
+    invitation: "While you are looking for new colleagues, a tasting with the team would be a small first step."
     short: "You are currently looking for new colleagues, as we read in your job advert."
   hiring:
     introduction: "You are currently looking for new colleagues, as we read in your job advert."
-    value: "If you are looking for new colleagues, a good lunch can also show people outside how you work together."
+    value: "Someone who joins orders their own lunch, without anyone running a group order."
+    invitation: "While you are looking for new colleagues, a tasting with the team would be a small first step."
     short: "You are currently looking for new colleagues, as we read in your job advert."
   "hiring:role":
-    introduction: "We saw {source} that you are currently advertising the position “{value}”."
-    value: "You are currently hiring, among others for the position “{value}”. New colleagues notice a good lunch from their first day."
-    short: "We saw that you are currently advertising the position “{value}”."
+    introduction: "We saw {source} that you are advertising the position “{value}”."
+    value: "About the advertised position “{value}”: someone who joins orders their own lunch, without a group list."
+    invitation: "While you are filling the position “{value}”, a tasting with the team would be a small first step."
+    short: "We saw that you are advertising the position “{value}”."
   "work_type:production":
-    introduction: "At your company, people also work in production, directly on site."
-    value: "People who work in production are on site at lunchtime. A delivery to the site can save these teams the trip outside."
+    introduction: "We read {source} that people at your company also work in production."
+    value: "We are happy to clarify with you when a delivery would fit the breaks in your production."
+    invitation: "A tasting with one team from production is a good first step."
     short: "At your company, people also work in production, on site."
   "work_type:office_first":
     introduction: "At your company, people mostly work in the office."
-    value: "At your company, people mostly work in the office, so lunch is part of the working day."
+    value: "People in the office order for themselves and have the meal delivered there."
+    invitation: "A tasting on an office day is an easy first step."
     short: "At your company, people mostly work in the office."
   "work_type:shifts":
-    introduction: "At your company, people work in shifts."
-    value: "People at your company work in shifts. We are happy to clarify with you when a delivery would fit your breaks."
-    invitation: "At your company, people work in shifts, so we are happy to fit an appointment around you."
+    introduction: "People at your company work in shifts, as we read {source}."
+    value: "With shift work, the first question is when a delivery would fit your breaks. We are happy to clarify this with you."
+    invitation: "For a tasting during shift work: which break would be the right one for you?"
     short: "At your company, people work in shifts."
   location:
     introduction: "Your company has a site in {town}."
@@ -202,13 +222,14 @@ fact_texts:
 
 benefit_words:
   drinks_snacks: drinks and snacks
+  drinks_fruit: drinks and fruit
+  flexible_hours: flexible working hours
+  events: company events
   health_fitness: health and fitness offers
   childcare: childcare support
-  events: company events
   mobility: mobility support
-  extra_leave: additional days off
   training: professional training
-  flexible_hours: flexible working hours
+  extra_leave: additional days off
   pension: a company pension
 
 ai:

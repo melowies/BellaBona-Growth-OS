@@ -1,0 +1,34 @@
+{% import "_ui.html" as ui %}
+{# Quotations and names are escaped here. Never use |safe for them. Facts first, then advice, also on a phone. #}
+<section class="card detail-card brief" aria-labelledby="sec-brief">
+  <div class="brief-head"><h2 id="sec-brief">Sales brief</h2><span class="badge badge-neutral">{{ _("Rank {n} of the Top 10", n=brief.rank) }}</span></div>
+  <div class="brief-grid">
+    <div class="brief-facts">
+      <h3>What the sources say</h3>
+      <h4>Why this company</h4>
+      <p>{{ brief.state_label }}</p>
+      <ul class="plain">{% for r in brief.reasons %}<li class="because">{{ _(r.text) }} <span class="muted">({{ r.points }} points)</span>{% if r.link %} {{ ui.source_link(r.link.href, r.link.site) }}{% endif %}</li>{% endfor %}</ul>
+      <h4>Why now</h4>
+      {% if brief.now %}<p><strong>{{ _(brief.now.what) }}</strong>, <span class="tabular">{{ brief.now.date }}</span> {% if brief.now.link %}{{ ui.source_link(brief.now.link.href, brief.now.link.site) }}{% endif %}</p>
+      <blockquote class="quote">{{ brief.now.quote|verbatim }}</blockquote><p class="small muted">{{ _(brief.now.basis) }}</p>
+      {% else %}<p>No dated change is known. The reason to write is the company itself, not a date.</p>{% endif %}
+      <h4>Strongest evidence</h4>
+      {% if brief.strongest %}<blockquote class="quote">{{ brief.strongest.quote|verbatim }}</blockquote>
+      <p class="small">{% if brief.strongest.link %}{{ ui.source_link(brief.strongest.link.href, brief.strongest.link.site) }}{% else %}{{ ui.missing("No source is recorded.") }}{% endif %} <span class="muted">{{ brief.strongest.date or _("Undated") }}. {{ _(brief.strongest.basis) }}.</span></p>
+      {% else %}<p>No quotation is stored that a message could build on.</p>{% endif %}
+    </div>
+    <div class="brief-advice">
+      <h3>What we recommend <span class="badge badge-proposed">Recommendation</span></h3>
+      <h4>Person to contact</h4>
+      {% if brief.contact %}<p><strong>{{ brief.contact.name|verbatim }}</strong>, {{ brief.role }}</p><p class="small muted">{{ _(brief.contact.basis) }}. {% if brief.contact.link %}{{ ui.source_link(brief.contact.link.href, brief.contact.link.site) }}{% endif %}</p>
+      {% else %}<p><strong>{{ brief.role }}</strong></p><p class="small muted">{% if brief.hidden %}A contact is proposed for this role. The name is hidden in the public demo.{% else %}No person is named for this role.{% endif %}</p>{% endif %}
+      <h4>Opening angle</h4>
+      <p><strong>{{ _(brief.angle) }}.</strong> {{ _(brief.advice) }}</p>
+      <h4>Main risk</h4>
+      <p>{{ _(brief.risk) }}</p>
+      <h4>Next action</h4>
+      <p>{{ _(brief.action) }}</p>
+      <p><a class="btn btn-primary" href="{{ brief.href }}">{{ ui.icon("mail", 16) }}<span>{{ _("Open the drafts for {role}", role=brief.role) }}</span></a></p>
+    </div>
+  </div>
+</section>

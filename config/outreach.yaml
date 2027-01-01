@@ -2,7 +2,7 @@
 # this one, such as outreach.en.yaml, holds the same texts in another language; steps, days and limits always come from here.
 # A sentence about a company is only built from facts a person accepted. {placeholders} are filled from config/offer.yaml
 # and from the company record; an unknown placeholder stops the application from using this file.
-version: "1.5"
+version: "1.6"
 language: de
 language_name: German
 sender: Ihr Team von Bella&Bona
@@ -40,7 +40,7 @@ words:
   purposes: {introduction: erste Vorstellung, value: Nachfassen mit einem konkreten Nutzen, invitation: Einladung zu Verkostung oder Demo}
   # First words that are written small behind "Guten Tag,". Empty if a language starts with a capital there.
   small_start: [wir, auf, am, an, bei, in, im, für, nach, das, dass, die, der, den, dem, ein, eine, einen, eines, einer, zum, zur, beim, mit, wenn, gern, gerne, gemeinsames, gemeinsam, frisches, bereits, schon, da, als, aus, um,
-    es, und, laut, mehr, rund, neben, gerade, ergänzend, zu, gut, gute, vom, von, über, zwischen, weil, hier, so, auch, täglich, ob, damit, dazu, dafür, unter, viele, wie, was]
+    während, wann, es, und, laut, mehr, rund, neben, gerade, ergänzend, zu, gut, gute, vom, von, über, zwischen, weil, hier, so, auch, täglich, ob, damit, dazu, dafür, unter, viele, wie, was]
   polite: [ihr, ihre, ihrem, ihren, ihrer, ihres, ihnen, sie]
   endings: "en|em|er|es|e|n|s"
   informal: "(?i)\\b(?:du|dich|dir|dein\\w*|euch|euer|eure\\w*|ich|mein\\w*|mir|mich)\\b"
@@ -70,21 +70,21 @@ personas:
     value: "Für Sie heißt das: keine Sammelbestellung und keine Listen, weil jede Person selbst auswählt und bestellt."
     question: "Wäre das eine Entlastung für Ihren Büroalltag?"
     short: "Mittagessen im Büro, das jede Person selbst bestellt: Das nimmt dem Office Management Arbeit ab."
-    followup: "wie läuft bei {company} an vollen Bürotagen die Mittagsbestellung? Dazu noch ein Gedanke zu unserer ersten Nachricht."
+    followup: "kurz dazu, wie die Bestellung bei {company} praktisch läuft."
     ask: "Wer organisiert bei {company} das Mittagessen, wenn viele gleichzeitig im Büro sind?"
-    invite: "zum Abschluss eine Einladung: Probieren Sie bei {company} aus, wie eine Bestellung ohne Liste läuft."
+    invite: "Wenn Sie möchten, probieren Sie eine Bestellung ohne Liste aus."
     offer: [packaging, price]
     prefers: [meals, benefit:drinks_snacks, site_headcount, buying_signal]
   hr_benefits:
     cares_about: Benefits, retention, employer branding
     subject: ["Mittagessen als Benefit bei {company}", "Ein Benefit, den man jeden Tag merkt", "Einladung zur Verkostung für {company}"]
     intro: "Benefits wirken vor allem dann, wenn sie im Alltag ankommen."
-    value: "Ein bezuschusstes Mittagessen ist ein Benefit, der an jedem Bürotag spürbar ist. Über die Höhe des Zuschusses entscheiden Sie."
+    value: "Ein bezuschusstes Mittagessen ist ein Benefit, der im Arbeitsalltag spürbar ist. Über die Höhe des Zuschusses entscheiden Sie."
     question: "Passt das zu dem, was Sie Ihren Mitarbeitenden bieten möchten?"
-    short: "Ein bezuschusstes Mittagessen ist ein Benefit, den Mitarbeitende an jedem Bürotag merken."
-    followup: "zum Thema Benefits bei {company} noch ein Gedanke: Am stärksten wirkt, was man an jedem Bürotag erlebt."
+    short: "Ein bezuschusstes Mittagessen ist ein Benefit, den Mitarbeitende im Arbeitsalltag merken."
+    followup: "kurz dazu, wie dieser Benefit bei {company} im Alltag ankommt."
     ask: "Welche Rolle spielt das Mittagessen heute unter den Benefits bei {company}?"
-    invite: "zum Abschluss eine Einladung: Erleben Sie mit einigen Kolleginnen und Kollegen bei {company}, wie sich dieser Benefit anfühlt."
+    invite: "Wenn Sie möchten, erleben Sie den Benefit erst mit wenigen Kolleginnen und Kollegen."
     offer: [price, packaging]
     prefers: [meals, benefit, buying_signal:benefits_initiative, hiring, buying_signal]
   workplace_facility:
@@ -94,9 +94,9 @@ personas:
     value: "Für den Betrieb am Standort heißt das: Die Bestellungen laufen über die Plattform, und durch die Mehrwegverpackung fällt weniger Einwegmüll an."
     question: "Ist die Mittagsversorgung bei Ihnen gerade ein Thema?"
     short: "Mittagessen ins Büro, einzeln bestellt und in Mehrwegverpackung geliefert: wenig Aufwand für den Betrieb am Standort."
-    followup: "für den Betrieb am Standort bei {company} noch ein praktischer Punkt zu unserer ersten Nachricht."
+    followup: "kurz dazu, wie die Lieferung bei {company} praktisch läuft."
     ask: "Wie ist die Mittagsversorgung am Standort von {company} heute gelöst?"
-    invite: "zum Abschluss eine Einladung: Prüfen Sie bei {company}, wie eine Lieferung ins Büro im Alltag abläuft."
+    invite: "Wenn Sie möchten, prüfen Sie den Ablauf mit einer ersten Lieferung."
     offer: [price, reach]
     prefers: [meals, buying_signal:relocation, buying_signal:new_site, buying_signal:workplace_change, site_headcount, meals, work_type]
   finance_controlling:
@@ -106,9 +106,9 @@ personas:
     value: "Ein Gericht kostet zwischen {price_min} und {price_max} Euro. So lässt sich ein Zuschuss pro Person klar kalkulieren, und seine Höhe legen Sie selbst fest."
     question: "Wäre ein Angebot mit klarem Preisrahmen für Sie interessant?"
     short: "Mittagessen im Büro mit klarem Preisrahmen: {price_min} bis {price_max} Euro je Gericht, den Zuschuss legen Sie fest."
-    followup: "zum Budget bei {company} noch eine Ergänzung: Ein Zuschuss lässt sich pro Person planen."
+    followup: "kurz dazu, was das bei {company} für die Kosten bedeutet."
     ask: "Gibt es bei {company} bereits ein Budget oder einen Zuschuss für das Mittagessen?"
-    invite: "zum Abschluss eine Einladung: In einer kurzen Demo klären wir, welcher Zuschuss für {company} passen könnte."
+    invite: "Wenn Sie möchten, klären wir in kurzer Runde, welcher Zuschuss passen könnte."
     offer: [ordering, packaging]
     prefers: [meals, site_headcount, employee_count, buying_signal:headcount_growth, benefit, buying_signal]
   ceo_managing_director:
@@ -118,9 +118,9 @@ personas:
     value: "So isst jede Person, was ihr schmeckt, und trotzdem sitzen alle an einem Tisch."
     question: "Wäre das ein Baustein für die Kultur in Ihrem Haus?"
     short: "Gemeinsam Mittag essen, auch wenn jede Person etwas anderes bestellt: ein einfacher Baustein für gute Teamkultur."
-    followup: "beim Stichwort Teamkultur bei {company} noch ein Gedanke zu unserer ersten Nachricht."
+    followup: "kurz dazu, wie das bei {company} im Team aussehen kann."
     ask: "Wie verbringen die Teams bei {company} heute ihre Mittagspause?"
-    invite: "zum Abschluss eine Einladung: Testen Sie mit Ihrem Team bei {company}, ob eine gemeinsame Pause so funktioniert."
+    invite: "Wenn Sie möchten, testen Sie eine gemeinsame Pause mit Ihrem Team."
     offer: [packaging, price]
     prefers: [meals, benefit, site_headcount, buying_signal, work_type]
   procurement:
@@ -130,34 +130,33 @@ personas:
     value: "Ein Gericht kostet zwischen {price_min} und {price_max} Euro, und wir beliefern bereits Unternehmen in mehreren Regionen. Vertragliche Fragen klären wir gern im Gespräch."
     question: "Ist die Mittagsverpflegung bei Ihnen gerade Teil einer Ausschreibung oder eines Vergleichs?"
     short: "Mittagessen fürs Büro mit klaren Eckdaten: {price_min} bis {price_max} Euro je Gericht, geliefert in Mehrwegverpackung."
-    followup: "für einen Vergleich bei {company} noch zwei Eckdaten als Ergänzung zu unserer ersten Nachricht."
+    followup: "kurz die Eckdaten für {company}."
     ask: "Wann steht bei {company} der nächste Vergleich zur Verpflegung an?"
-    invite: "zum Abschluss eine Einladung: In einer kurzen Demo klären wir die offenen Punkte für {company}."
+    invite: "Wenn Sie möchten, klären wir die offenen Punkte in kurzer Runde."
     offer: [ordering, reach]
     prefers: [meals, site_headcount, employee_count, buying_signal]
 
-# The frame of each step. "personal" is the only place where something is said about the company.
+# The frame of each step. "personal" is the only place where something is said about the company. Each step gives another
+# reason to answer: the occasion, how it works for this site, a small next step.
 messages:
   email:
     introduction:
       - [greeting]
-      - [personal, persona_intro]
-      - [offer:what, offer:ordering, offer:launch]
-      - [persona_value]
+      - [personal]
+      - [persona_intro, offer:what, offer:launch]
       - [persona_question, text:reply]
       - [closing]
     value:
       - [greeting]
       - [persona_followup]
       - [personal]
-      - [persona_offer:0, offer:reach]
-      - [persona_offer:1, persona_short]
-      - [text:short_call]
+      - [offer:ordering, persona_offer:0]
+      - [persona_value]
       - [closing]
     invitation:
       - [greeting]
-      - [persona_invite]
       - [personal]
+      - [persona_invite]
       - [text:tasting, text:demo]
       - [text:no_pressure]
       - [closing]
@@ -168,14 +167,14 @@ messages:
       - [closing_short]
     value:
       - [greeting]
-      - [personal, persona_short]
-      - [offer:ordering, persona_offer:0]
+      - [personal]
+      - [persona_short]
       - [persona_ask]
       - [closing_short]
     invitation:
       - [greeting]
-      - [persona_invite]
-      - [personal, text:invite_short]
+      - [personal]
+      - [persona_invite, text:invite_short]
       - [text:no_pressure]
       - [closing_short]
 
@@ -192,99 +191,119 @@ texts:
   connect: "Wir bringen frisches Mittagessen ins Büro und würden uns gern mit Ihnen vernetzen."
   invite_short: "Gern laden wir Sie zu einer Verkostung oder einer kurzen Demo unserer Plattform ein."
 
-# One sentence per kind of accepted fact, for each step. A step without a text of its own uses the one before. {value} is the
-# word of "benefit_words" or the number of the fact. A kind without a text is never mentioned.
-# "short" is for LinkedIn, where the first note has only 300 characters.
+# One sentence per kind of accepted fact, for each step: "introduction" is the occasion, "value" how it works for that
+# occasion, "invitation" the small next step. A step without a text of its own uses the one before. {value} is the word of
+# "benefit_words" or the number of the fact. A kind without a text is never mentioned. "short" is for LinkedIn.
 fact_texts:
   benefit:
-    introduction: "{source} haben wir gelesen, was Sie Ihren Mitarbeitenden bieten: {value}."
-    value: "Sie bieten Ihren Mitarbeitenden bereits {value}. Ein gutes Mittagessen könnte das ergänzen."
-    invitation: "Sie bieten schon {value}, und ein gemeinsames Mittagessen könnte gut dazu passen."
+    introduction: "{source} haben wir gelesen, dass Sie Ihrem Team {value} bieten."
+    value: "Sie bieten Ihrem Team bereits {value}. Ein frisches Mittagessen kann das im Alltag ergänzen."
+    invitation: "Sie bieten Ihrem Team schon {value}. Ob ein Mittagessen dazu passt, zeigt eine kleine Probe."
     short: "Sie bieten Ihrem Team {value}, das ist uns aufgefallen."
   site_headcount:
     introduction: "am Standort {town} arbeiten bei Ihnen {according} {value} Menschen."
-    value: "Bei {value} Menschen am Standort {town} kommen mittags viele Wünsche zusammen."
-    invitation: "Bei {value} Menschen am Standort {town} lohnt es sich, die Gerichte erst einmal zu probieren."
+    value: "Bei {value} Menschen am Standort {town} will mittags nicht jeder dasselbe. Bei uns wählt deshalb jede Person ihr eigenes Gericht."
+    invitation: "Bei {value} Menschen am Standort {town} lohnt sich vorab eine Probe mit einer kleinen Gruppe."
     short: "{value} Menschen arbeiten bei Ihnen am Standort {town}, das haben wir {source} gelesen."
   employee_count:
     introduction: "in Ihrem Unternehmen arbeiten insgesamt {value} Menschen."
     value: "Bei insgesamt {value} Menschen im Unternehmen gehen die Wünsche beim Mittagessen auseinander."
+    invitation: "Bei insgesamt {value} Menschen im Unternehmen lohnt sich vorab eine Probe mit einer kleinen Gruppe."
     short: "In Ihrem Unternehmen arbeiten insgesamt {value} Menschen."
   "meals:no_canteen":
     introduction: "nach unseren Informationen gibt es bei Ihnen keine eigene Kantine."
-    value: "Eine eigene Kantine gibt es bei Ihnen nach unseren Informationen nicht. Eine Lieferung ins Büro kann diese Lücke schließen."
-    invitation: "Eine eigene Kantine gibt es bei Ihnen nach unseren Informationen nicht, daher könnte das Probieren besonders interessant sein."
+    value: "Ohne eigene Kantine kann eine Lieferung ins Büro das Mittagessen an den Arbeitsplatz bringen."
+    invitation: "Ohne eigene Kantine ist eine Essensprobe ein einfacher erster Schritt."
     short: "Bei Ihnen gibt es nach unseren Informationen keine eigene Kantine."
   "meals:canteen":
     introduction: "bei Ihnen gibt es bereits eine eigene Kantine."
-    value: "Eine Kantine haben Sie bereits. Eine Lieferung ins Büro kann sie ergänzen, zum Beispiel für Teams, die mittags flexibel bleiben möchten."
+    value: "Eine Lieferung ins Büro kann Ihre Kantine ergänzen, etwa für Teams, die mittags flexibel bleiben möchten."
+    invitation: "Neben Ihrer Kantine lässt sich eine Lieferung erst einmal mit einem Team ausprobieren."
     short: "Bei Ihnen gibt es bereits eine eigene Kantine."
   "meals:external_provider":
     introduction: "für das Mittagessen arbeiten Sie bereits mit einem externen Anbieter zusammen."
-    value: "Sie arbeiten beim Mittagessen bereits mit einem externen Anbieter. Ein Vergleich kann sich trotzdem lohnen."
+    value: "Neben Ihrem heutigen Anbieter kann ein zweites Angebot für mehr Auswahl sorgen."
+    invitation: "Bei einer Probe können Sie unsere Gerichte mit Ihrem heutigen Angebot vergleichen."
     short: "Beim Mittagessen arbeiten Sie bereits mit einem externen Anbieter."
   "meals:shared_meals":
-    introduction: "gemeinsames Essen gehört bei Ihnen bereits dazu."
-    value: "Gemeinsames Essen gehört bei Ihnen bereits dazu. Für die Tage ohne gemeinsames Essen könnte eine Lieferung ins Büro eine Ergänzung sein."
-    short: "Gemeinsames Essen gehört bei Ihnen bereits dazu."
+    introduction: "gemeinsames Mittagessen gehört bei Ihnen schon dazu, das haben wir {source} gelesen."
+    value: "Beim gemeinsamen Essen kann jede Person ihr eigenes Gericht wählen, und alle sitzen trotzdem zusammen."
+    invitation: "Eines Ihrer gemeinsamen Mittagessen wäre ein guter Anlass, unsere Gerichte zu probieren."
+    short: "Gemeinsames Mittagessen gehört bei Ihnen schon dazu, das haben wir {source} gelesen."
   "meals:subsidy":
-    introduction: "Sie bezuschussen bereits das Essen Ihrer Mitarbeitenden."
-    value: "Einen Essenszuschuss bieten Sie bereits. Er lässt sich auch für Gerichte einsetzen, die ins Büro geliefert werden."
-    invitation: "Sie bezuschussen bereits das Essen Ihrer Mitarbeitenden, da lohnt es sich vielleicht, unsere Gerichte einmal zu vergleichen."
-    short: "Sie bezuschussen bereits das Essen Ihrer Mitarbeitenden."
+    introduction: "Sie bezuschussen das Mittagessen Ihrer Mitarbeitenden bereits, das haben wir {source} gelesen."
+    value: "Ihr Essenszuschuss lässt sich auch mit Gerichten verbinden, die ins Büro geliefert werden."
+    invitation: "Bei einer Probe können Sie unsere Gerichte mit dem vergleichen, was Sie heute bezuschussen."
+    short: "Sie bezuschussen das Mittagessen Ihrer Mitarbeitenden bereits, das haben wir {source} gelesen."
+  "buying_signal:construction_start":
+    introduction: "{source} haben wir vom Spatenstich für Ihren Neubau in {town} gelesen. Das ist ein guter Zeitpunkt, auch an das Mittagessen zu denken."
+    value: "Bei einem Neubau stellt sich auch die Frage, wie dort künftig mittags gegessen wird."
+    invitation: "Zu Ihrem Neubau in {town} passt eine kleine Essensprobe als erster Schritt."
+    short: "Wir haben vom Spatenstich für Ihren Neubau in {town} gelesen."
   "buying_signal:new_site":
     introduction: "wir haben von Ihren neuen Räumlichkeiten gelesen."
     value: "Mit neuen Räumen muss sich auch die Mittagsversorgung erst finden."
+    invitation: "Zu den neuen Räumen passt eine Essensprobe als erster Schritt."
     short: "Wir haben von Ihren neuen Räumlichkeiten gelesen."
   "buying_signal:relocation":
     introduction: "wir haben von Ihrem Umzug gelesen."
     value: "Ein Umzug ist oft ein guter Zeitpunkt, die Mittagsversorgung neu zu ordnen."
+    invitation: "Nach dem Umzug ist eine Essensprobe ein einfacher erster Schritt."
     short: "Wir haben von Ihrem Umzug gelesen."
   "buying_signal:expansion":
     introduction: "wir haben vom Ausbau Ihres Standorts gelesen."
     value: "Wenn ein Standort ausgebaut wird, stellt sich auch die Frage nach dem Mittagessen neu."
+    invitation: "Zum Ausbau Ihres Standorts passt eine Essensprobe als erster Schritt."
     short: "Wir haben vom Ausbau Ihres Standorts gelesen."
   "buying_signal:return_to_office":
     introduction: "wir haben gelesen, dass bei Ihnen wieder mehr im Büro gearbeitet wird."
     value: "Wenn wieder mehr Menschen ins Büro kommen, ist ein gutes Mittagessen ein Grund mehr dafür."
-    invitation: "Wir haben gelesen, dass bei Ihnen wieder mehr im Büro gearbeitet wird. Ein gemeinsames Probieren könnte dazu gut passen."
+    invitation: "Ein gemeinsames Probieren an einem Bürotag könnte gut dazu passen."
     short: "Wir haben gelesen, dass bei Ihnen wieder mehr im Büro gearbeitet wird."
   "buying_signal:headcount_growth":
     introduction: "wir haben gelesen, dass Ihr Team wächst."
     value: "Mit einem wachsenden Team wachsen auch die Wünsche an die Mittagspause."
+    invitation: "Eine Essensprobe zeigt früh, was dem wachsenden Team schmeckt."
     short: "Wir haben gelesen, dass Ihr Team wächst."
   "buying_signal:workplace_change":
     introduction: "wir haben gelesen, dass sich bei Ihnen am Arbeitsplatz etwas ändert."
     value: "Wenn sich der Arbeitsplatz verändert, lohnt sich auch ein Blick auf die Mittagspause."
+    invitation: "Zur Veränderung passt eine Essensprobe als erster Schritt."
     short: "Wir haben gelesen, dass sich bei Ihnen am Arbeitsplatz etwas ändert."
   "buying_signal:benefits_initiative":
     introduction: "wir haben von Ihren neuen Angeboten für Mitarbeitende gelesen."
     value: "Zu Ihren neuen Angeboten für Mitarbeitende könnte ein Mittagessen im Büro gut passen."
+    invitation: "Eine Essensprobe zeigt, ob das Mittagessen zu den neuen Angeboten passt."
     short: "Wir haben von Ihren neuen Angeboten für Mitarbeitende gelesen."
   "buying_signal:relevant_vacancy":
     introduction: "Sie suchen gerade Verstärkung, das haben wir in Ihrer Stellenanzeige gelesen."
-    value: "Wer gerade Verstärkung sucht, kann mit einem guten Mittagessen auch nach außen zeigen, wie im Haus gearbeitet wird."
+    value: "Wer neu anfängt, bestellt sein Mittagessen selbst, ohne dass jemand eine Sammelbestellung führt."
+    invitation: "Während Sie Verstärkung suchen, wäre eine Essensprobe mit dem Team ein kleiner erster Schritt."
     short: "Sie suchen gerade Verstärkung, das haben wir in Ihrer Stellenanzeige gelesen."
   hiring:
     introduction: "Sie suchen gerade Verstärkung, das haben wir in Ihrer Stellenanzeige gelesen."
-    value: "Wer gerade Verstärkung sucht, kann mit einem guten Mittagessen auch nach außen zeigen, wie im Haus gearbeitet wird."
+    value: "Wer neu anfängt, bestellt sein Mittagessen selbst, ohne dass jemand eine Sammelbestellung führt."
+    invitation: "Während Sie Verstärkung suchen, wäre eine Essensprobe mit dem Team ein kleiner erster Schritt."
     short: "Sie suchen gerade Verstärkung, das haben wir in Ihrer Stellenanzeige gelesen."
   "hiring:role":
-    introduction: "{source} haben wir gesehen, dass Sie gerade die Stelle „{value}“ ausgeschrieben haben."
-    value: "Sie suchen gerade unter anderem für die Stelle „{value}“. Ein gutes Mittagessen erleben neue Kolleginnen und Kollegen vom ersten Tag an."
-    short: "Wir haben gesehen, dass Sie gerade die Stelle „{value}“ ausgeschrieben haben."
+    introduction: "{source} haben wir gesehen, dass Sie die Stelle „{value}“ ausgeschrieben haben."
+    value: "Zur ausgeschriebenen Stelle „{value}“: Wer neu anfängt, bestellt sein Mittagessen selbst, ohne Sammelliste."
+    invitation: "Während Sie die Stelle „{value}“ besetzen, wäre eine Essensprobe mit dem Team ein kleiner erster Schritt."
+    short: "Wir haben gesehen, dass Sie die Stelle „{value}“ ausgeschrieben haben."
   "work_type:production":
-    introduction: "bei Ihnen wird auch in der Produktion gearbeitet, also direkt vor Ort."
-    value: "Wer in der Produktion arbeitet, ist mittags vor Ort. Eine Lieferung an den Standort kann diesen Teams den Weg nach draußen sparen."
+    introduction: "{source} haben wir gelesen, dass bei Ihnen auch in der Produktion gearbeitet wird."
+    value: "Wann eine Lieferung zu den Pausen in Ihrer Produktion passt, klären wir gern mit Ihnen."
+    invitation: "Eine Probe mit einem Team aus der Produktion ist ein guter erster Schritt."
     short: "Bei Ihnen wird auch in der Produktion gearbeitet, also vor Ort."
   "work_type:office_first":
     introduction: "bei Ihnen wird überwiegend im Büro gearbeitet."
-    value: "Bei Ihnen wird überwiegend im Büro gearbeitet, da gehört das Mittagessen zum Alltag."
+    value: "Wer im Büro ist, bestellt selbst und bekommt das Gericht dorthin geliefert."
+    invitation: "Eine Essensprobe an einem Bürotag ist ein einfacher erster Schritt."
     short: "Bei Ihnen wird überwiegend im Büro gearbeitet."
   "work_type:shifts":
-    introduction: "bei Ihnen wird im Schichtbetrieb gearbeitet."
-    value: "Bei Ihnen wird im Schichtbetrieb gearbeitet. Wann eine Lieferung zu Ihren Pausen passt, klären wir gern mit Ihnen."
-    invitation: "Bei Ihnen wird im Schichtbetrieb gearbeitet, daher richten wir uns bei einem Termin gern nach Ihnen."
+    introduction: "bei Ihnen wird im Schichtbetrieb gearbeitet, das haben wir {source} gelesen."
+    value: "Bei Schichtbetrieb ist die erste Frage, wann eine Lieferung zu Ihren Pausen passt. Das klären wir gern mit Ihnen."
+    invitation: "Für eine Essensprobe im Schichtbetrieb: Welche Pause wäre bei Ihnen die richtige?"
     short: "Bei Ihnen wird im Schichtbetrieb gearbeitet."
   location:
     introduction: "Ihr Unternehmen hat seinen Standort in {town}."
@@ -292,18 +311,26 @@ fact_texts:
     invitation: "Termin und Ablauf für Ihren Standort in {town} stimmen wir gern mit Ihnen ab."
     short: "Ihr Standort in {town} ist uns aufgefallen."
 
-# In the order in which they are mentioned. A message names at most three.
+# Used in this order when two are equally wanted: first what is closest to the lunch break.
 benefit_words:
   drinks_snacks: Getränke und Snacks
+  drinks_fruit: Getränke und Obst  # said instead if the quotation names fruit and no snacks
+  flexible_hours: flexible Arbeitszeiten
+  events: gemeinsame Veranstaltungen
   health_fitness: Angebote für Gesundheit und Fitness
   childcare: Unterstützung bei der Kinderbetreuung
-  events: gemeinsame Veranstaltungen
   mobility: Unterstützung bei der Mobilität
-  extra_leave: zusätzliche Urlaubstage
   training: Weiterbildung
-  flexible_hours: flexible Arbeitszeiten
+  extra_leave: zusätzliche Urlaubstage
   pension: betriebliche Altersvorsorge
-max_benefits: {email: 3, linkedin: 2}
+# One benefit in a sentence: a list of benefits is no reason to answer.
+max_benefits: {email: 1, linkedin: 1}
+# Cited research that was read and does not belong to the site, by website host. A fact a person accepts is still used.
+excluded_research:
+  # The company moved its production away from Fürth in 2012; vacancies, shifts and the leave days are about other sites.
+  trolli.de: [hiring, "buying_signal:relevant_vacancy", work_type, site_headcount, "benefit:extra_leave"]
+  # Neither the headcount nor the HR contact is clearly tied to the site; the same contact's role is advertised as open.
+  popp-fahrzeugbau.de: [site_headcount, decision_maker]
 # Signals and vacancies are news. Older ones are not mentioned any more.
 max_news_age_days: 270
 

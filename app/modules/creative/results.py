@@ -38,6 +38,15 @@ class Rate:
         return (p + _Z**2 / (2 * n) + _Z * sqrt(p * (1 - p) / n + _Z**2 / (4 * n**2))) / (1 + _Z**2 / n)
 
 
+def click_rate(clicks: int | None, impressions: int | None) -> float | None:
+    return clicks / impressions if impressions and clicks is not None else None
+
+
+def cost_per(spend: float | None, count: int | None) -> float | None:
+    """Cost per lead or per qualified lead. None ("not available") without a spend or without a lead."""
+    return spend / count if spend is not None and count else None
+
+
 @dataclass(frozen=True)
 class Standing:
     key: str

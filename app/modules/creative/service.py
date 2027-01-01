@@ -25,6 +25,7 @@ from app.core.errors import ConflictError, GrowthOSError, InvalidRequestError, N
 from app.db.base import utc_now
 from app.db.models import Campaign, CreativeAsset, CreativeBrief
 from app.db.models.enums import CreativeAssetStatus, CreativeBriefStatus
+from app.modules.creative import figures
 from app.modules.creative.config import CreativeConfig, load_creative_config
 from app.modules.creative.claims import claim_problems
 from app.modules.creative.copy import Copy, prepared_copy, write_copy
@@ -231,19 +232,37 @@ class CreativeService:
         asset.status = CreativeAssetStatus.APPROVED if approved else CreativeAssetStatus.REJECTED
         session.commit()
 
-    def enter_figures(self, session: Session, asset_id: int, impressions: int, clicks: int, leads: int, simulated: bool) -> None:
+    def enter_figures(self, session: Session, asset_id: int, impressions: int, clicks: int, leads: int, simulated: bool,
+                      spend: float | None = None, qualified_leads: int | None = None) -> None:
         asset = self.get(session, asset_id)
         if asset.render_state != DONE:
             raise ConflictError("This creative is not finished")
         if not 0 <= leads <= clicks <= impressions:
             raise InvalidRequestError("Leads cannot exceed clicks, and clicks cannot exceed impressions")
+        if qualified_leads is not None and not 0 <= qualified_leads <= leads:
+            raise InvalidRequestError("Qualified leads cannot exceed leads")
+        if spend is not None and not spend >= 0:
+            raise InvalidRequestError("Spend cannot be negative")
         asset.impressions, asset.clicks, asset.leads, asset.figures_simulated = impressions, clicks, leads, simulated
+        figures.write(session, [asset], {asset.id: {"spend": spend, "qualified_leads": qualified_leads}})
+        session.commit()
+
+    def choose_winner(self, session: Session, campaign_id: int, asset_id: int, chosen: bool) -> None:
+        """The person's choice, one per campaign. It stands beside the statistical hint and does not change it."""
+        asset = self.get(session, asset_id)
+        if asset.render_state != DONE or not asset.impressions:
+            raise ConflictError("A winner needs a finished creative with test figures")
+        assets = self.assets(session, campaign_id)
+        marks = figures.extras(session, assets)
+        changes = {number: {"winner": False} for number, extra in marks.items() if extra.winner}
+        changes[asset.id] = {"winner": chosen}
+        figures.write(session, assets, changes)
         session.commit()
 
     def sample_figures(self, session: Session, campaign_id: int) -> int:
         """Invented results for the demonstration. They are marked, and figures a person entered are never replaced."""
-        changed = 0
-        for asset in self.assets(session, campaign_id):
+        changed, assets, extra = 0, self.assets(session, campaign_id), {}
+        for asset in assets:
             if asset.render_state != DONE or (asset.impressions is not None and not asset.figures_simulated):
                 continue
             chance = Random(f"{asset.brief.angle_key}-{asset.id}")  # the same figures at every click
@@ -252,7 +271,10 @@ class CreativeService:
             asset.clicks = round(asset.impressions * strength * chance.uniform(0.75, 1.25))
             asset.leads = sum(chance.random() < 0.05 for _ in range(asset.clicks))
             asset.figures_simulated = True
+            extra[asset.id] = {"spend": round(asset.impressions * chance.uniform(0.006, 0.012), 2),
+                               "qualified_leads": sum(chance.random() < 0.4 for _ in range(asset.leads))}
             changed += 1
+        figures.write(session, assets, extra)
         session.commit()
         return changed
 

@@ -32,7 +32,7 @@
           var self = this, body = {}, figures = path.slice(-8) === "/figures";
           Array.prototype.forEach.call(form.elements, function (el) {
             if (!el.name) return;
-            body[el.name] = el.type === "checkbox" ? el.checked : el.type === "number" ? Number(el.value) : el.value;
+            body[el.name] = el.type === "checkbox" ? el.checked : el.type === "number" ? (el.value === "" && !el.required ? null : Number(el.value)) : el.value;
           });
           if (!figures) body.language = this.language;
           this.busy = true; this.error = "";

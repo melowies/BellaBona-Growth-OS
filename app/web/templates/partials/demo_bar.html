@@ -15,4 +15,58 @@
 <aside class="demo-bar" role="note" style="max-width:1320px;margin:12px auto 0;padding:10px 16px;border:1px solid #d8cdb8;border-radius:10px;background:#fbf5e9;font-size:14px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between">
   <span style="flex:1 1 420px"><strong>{{ _("Public demo of a recruitment case study, not an official Bella&Bona product.") }}</strong> {% if active in notes %}{{ _(notes[active]) }} {% endif %}{{ _("Your changes are kept for one week and only you see them. Please enter invented details only.") }}</span>
   <form method="post" action="/demo/reset"><button type="submit" class="btn btn-sm">{{ _("Reset my demo data") }}</button></form>
+  {#- An error page has no active menu entry and is not a stop that was seen. #}
+  {%- set stops = guide_stops() %}
+  <div class="guide" id="guide">
+    <details>
+      <summary>{{ ui.icon("chevron-down", 16, "caret") }}<span>Short tour:</span> <span><span data-guide-count>0</span> {{ _("of 7 seen") }}</span></summary>
+      <ol>
+        {% for s in stops %}<li data-stop="{{ s.key }}"{% if s.here and active %} data-here{% endif %}>
+          <a href="{{ s.href }}"{% if s.here and active %} aria-current="page"{% endif %}><strong>{{ loop.index }}. {{ _(s.title) }}</strong></a>
+          <span class="guide-seen" hidden>{{ ui.icon("check", 14) }}{{ _("seen") }}</span>
+          <span class="guide-hint">{{ _(s.hint) }}</span>
+        </li>{% endfor %}
+      </ol>
+    </details>
+    <a class="guide-next" href="{{ stops[0].href }}"><span>Next:</span> <span data-guide-next>1. {{ _(stops[0].title) }}</span></a>
+    <button type="button" class="guide-hide">Hide the tour</button>
+  </div>
+  <script>
+  /* Runs before the page is painted, so that a hidden tour never appears and the count does not jump. */
+  (function () {
+    var KEY = "bb.guide", box = document.getElementById("guide"), items = Array.prototype.slice.call(box.querySelectorAll("[data-stop]")), held = null;
+    function read() {
+      var saved = held;
+      try { saved = JSON.parse(localStorage.getItem(KEY)) || held; } catch (e) {}
+      return { seen: saved && Array.isArray(saved.seen) ? saved.seen : [], hidden: !!(saved && saved.hidden) };
+    }
+    function write(state) { held = state; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+    function draw() {
+      var state = read(), count = 0, next = null, here = -1;
+      items.forEach(function (li, i) {
+        var seen = state.seen.indexOf(li.dataset.stop) >= 0;
+        if (seen) count++;
+        if ("here" in li.dataset) here = i;
+        li.querySelector(".guide-seen").hidden = !seen;
+      });
+      /* The first stop after this page that was not seen, then the ones left out before it. */
+      items.slice(here + 1).concat(items.slice(0, here + 1)).forEach(function (li) { if (!next && state.seen.indexOf(li.dataset.stop) < 0) next = li; });
+      box.hidden = state.hidden;
+      box.querySelector("[data-guide-count]").textContent = count;
+      var link = box.querySelector(".guide-next");
+      link.hidden = !next;
+      if (next) { link.href = next.querySelector("a").getAttribute("href"); link.querySelector("[data-guide-next]").textContent = next.querySelector("strong").textContent; }
+    }
+    var state = read(), open = box.querySelector("[data-here]");
+    if (open && !state.hidden && state.seen.indexOf(open.dataset.stop) < 0) { state.seen.push(open.dataset.stop); write(state); }
+    draw();
+    window.addEventListener("pageshow", function (e) { if (e.persisted) draw(); });
+    window.addEventListener("storage", function (e) { if (e.key === KEY || e.key === null) { held = null; draw(); } });
+    box.querySelector(".guide-hide").addEventListener("click", function () {
+      var now = read(); now.hidden = true; write(now); draw();
+      document.getElementById("page").focus({ preventScroll: true });
+      if (window.Alpine) Alpine.store("toast").push("Tour hidden. Reset preferences in the workspace menu brings it back.", "info");
+    });
+  })();
+  </script>
 </aside>

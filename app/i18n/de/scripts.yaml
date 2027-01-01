@@ -16,8 +16,10 @@ Could not load company details.: Die Details zum Unternehmen konnten nicht gelad
 
 Stopped. The one in work is still finished.: Angehalten. Die laufende Anzeige wird
   noch fertiggestellt.
-Sample figures entered. They are marked as sample figures.: Beispielzahlen eingetragen
+Simulated figures entered. They are marked as simulated.: Simulierte Zahlen eingetragen
   und entsprechend gekennzeichnet.
+Marked as your winner.: Als Gewinner markiert.
+The winner is no longer marked.: Die Markierung wurde entfernt.
 'Creatives exported to {folder}: {count}': 'Anzeigen nach {folder} exportiert: {count}'
 It is produced again.: Die Anzeige wird erneut erstellt.
 Approved.: Freigegeben.
@@ -269,6 +271,8 @@ Something in the form is not valid. Check the numbers.: Eine Eingabe ist ungült
 "Incomplete: see sources": "Unvollständig: siehe Quellen"
 "{n} sources are not enabled (see Technical details).": "{n} Quellen sind nicht aktiv (siehe technische Details)."
 "{n} source is not enabled (see Technical details).": "{n} Quelle ist nicht aktiv (siehe technische Details)."
+Tour hidden. Reset preferences in the workspace menu brings it back.: Rundgang ausgeblendet. „Auswahl zurücksetzen“ im Menü oben rechts holt ihn zurück.
+"{n} of {m} entries fit this choice.": "{n} von {m} Einträgen passen zu dieser Auswahl."
 # city research of the public demo
 "Research": "Recherche"
 "Reading the website…": "Website wird gelesen…"

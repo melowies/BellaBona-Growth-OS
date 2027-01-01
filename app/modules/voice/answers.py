@@ -1,4 +1,5 @@
-"""Asks the local model about words that no rule explains. What it says is only used if every word of it is covered by the facts."""
+"""Asks the local model about words that no rule explains. It may only name one label from a fixed list, and, for a question,
+write an answer that is used if every word of it is covered by the facts."""
 
 from __future__ import annotations
 
@@ -11,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.ai.base import AIProvider, StructuredRequest
 from app.ai.errors import AIError
-from app.modules.voice.config import VoiceConfig
+from app.modules.voice.config import OBJECTIONS, VoiceConfig
 from app.modules.voice.dialogue import Reading
 
 log = logging.getLogger(__name__)
@@ -22,11 +23,33 @@ _NOT = re.compile(r"\b(?:nicht|kein\w*|nie\w*|ohne|nur|immer|jederzeit|alle\w*|n
 
 class Understood(BaseModel):
     model_config = ConfigDict(extra="ignore")
-    meaning: Literal["canteen", "price", "refusal", "callback", "yes", "no", "question", "other"] = Field(
-        description="canteen: hat schon eine Kantine; price: zu teuer; refusal: will das Gespräch nicht; callback: später; question: fragt etwas")
+    # No yes, no or callback: the model never gives consent, books, or ends a call.
+    meaning: Literal[(*OBJECTIONS, "question", "other")] = Field(
+        description="question: fragt etwas; ein Einwand: " + ", ".join(OBJECTIONS) + "; other: nichts davon")
     topic: str = Field(max_length=40, description="Name des Fakts, der die Frage beantwortet, zum Beispiel menu. Leer, wenn keiner sie beantwortet")
     known: bool = Field(description="true nur, wenn die Fakten die Frage beantworten")
     answer: str = Field(max_length=600)
+
+
+class Label(BaseModel):
+    """The whole answer about a sentence that is no question: one word, so that it arrives in time."""
+
+    model_config = ConfigDict(extra="ignore")
+    meaning: Literal[(*OBJECTIONS, "other")]
+
+
+def label_request(heard: str, config: VoiceConfig, task: str = "voice") -> StructuredRequest[Label]:
+    return StructuredRequest(prompt='"' + heard.replace('"', "'")[:500] + '"', output_model=Label, system=config.ai.label_system, task=task, max_output_tokens=40)
+
+
+def ask_label(heard: str, provider: AIProvider, config: VoiceConfig) -> Reading:
+    """Which objection a sentence names that no rule explains. Anything else stays unclear."""
+    try:
+        meaning = provider.generate(label_request(heard, config)).value.meaning
+    except AIError as exc:
+        log.warning("The local model did not help in the call: %s", exc.code)
+        return Reading(by="fallback")
+    return Reading(meaning, by="ai") if meaning in OBJECTIONS else Reading(by="ai")
 
 
 def _stem(word: str) -> str:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 
 from app.research.facts import ESTIMATED, MANUAL, SITE_HEADCOUNT, Fact
@@ -24,6 +25,9 @@ _SIGNALS = {
     "funding": "new funding", "workplace_change": "change of the workplace", "benefits_initiative": "new benefits", "relevant_vacancy": "open position",
 }
 _STATUS = {"planned": "Planned", "completed": "Completed", "in_progress": "Under way", "in_force": "In force", "reported": "Reported"}
+# A ground-breaking is a finished step, but what it started is not built yet. "14 months after the ground-breaking" is about the finished building.
+_STARTED = re.compile(r"(?i)\bspatenstich|\bbaubeginn|\bground[- ]?breaking")
+_SINCE = re.compile(r"(?i)\b(?:nach|seit|after|since)\b(?:\s+\w+){0,2}?\s+(?:spatenstich|baubeginn|ground)")
 ROLE = "A relevant role is named. Whether this person decides about purchases is not confirmed."
 
 OPEN_ITEMS = {
@@ -47,6 +51,11 @@ def criterion(key: str) -> str:
     return LABELS[key]
 
 
+def _only_started(details: Mapping) -> bool:
+    quotations = [str(e.get("quotation") or "") for e in details.get("evidence") or ()]
+    return any(_STARTED.search(q) for q in quotations) and not any(_SINCE.search(q) for q in quotations)
+
+
 def signal(fact: Fact) -> str:
     d = fact.details
     if fact.field == "hiring":
@@ -54,6 +63,8 @@ def signal(fact: Fact) -> str:
         return what + (f" in {d['place']}" if d.get("place") else "")
     what = "takeover of a business" if d.get("topic") == "takeover" else "change of canteen or catering" if d.get("topic") == "meals" else _SIGNALS.get(str(fact.value), str(fact.value).replace("_", " "))
     status = _STATUS.get(str(d.get("status")))
+    if status == "Completed" and _only_started(d):
+        status = "Construction started"
     text = f"{status}: {what}" if status else what.capitalize()
     return text + (f" in {d['town']}" if d.get("town") else "") + (f" ({d['date']})" if d.get("date") else "")
 

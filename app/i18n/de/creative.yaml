@@ -25,7 +25,6 @@ Every creative gets another combination of persona, angle, hook and format. One 
 Export this batch: Diese Serie exportieren
 Facts: Fakten
 Files: Dateien
-Fill in sample figures: Beispielzahlen eintragen
 Filter the library: Bibliothek filtern
 'Finished adverts for Meta and LinkedIn: pictures, carousels and short videos. Everything is made on this computer, and nothing is published.': 'Fertige Anzeigen für Meta und LinkedIn als Bilder, Karussells und Kurzvideos. Die Erstellung erfolgt auf diesem Computer.'
 Finished creatives: Fertige Anzeigen
@@ -51,8 +50,6 @@ Produce one creative: Eine Anzeige erstellen
 Produce the batch: Serie erstellen
 Production: Erstellung
 Reject: Ablehnen
-Sample figures: Beispielzahlen
-Sample figures, not from a real campaign: Beispielzahlen für die Demonstration
 Save the figures: Zahlen speichern
 Stop: Anhalten
 Test figures: Testzahlen
@@ -139,3 +136,35 @@ Stopped before it was produced: Vor der Erstellung angehalten
 There is no finished creative to export: Noch keine fertige Anzeige zum Exportieren
   vorhanden
 "it is not running or is needed by a research job": "es läuft nicht oder wird gerade für die Recherche gebraucht"
+Fill in simulated figures: Simulierte Zahlen eintragen
+Simulated figures: Simulierte Zahlen
+Simulated figures, not from a real campaign: Simulierte Zahlen, nicht aus einer echten Kampagne
+Simulated: Simuliert
+Entered: Eingetragen
+not available: nicht verfügbar
+Your winner: Ihr Gewinner
+Click rate: Klickrate
+Cost per lead: Kosten je Lead
+Cost per qualified lead: Kosten je qualifiziertem Lead
+Get new hooks from the winner: Neue Einstiege aus dem Gewinner
+Remove the mark: Markierung entfernen
+Compare creatives: Anzeigen vergleichen
+Compare the ticked creatives: Angekreuzte Anzeigen vergleichen
+Tick at least two in the library below.: Kreuzen Sie unten in der Bibliothek mindestens zwei an.
+Tick at least two creatives with test figures.: Kreuzen Sie mindestens zwei Anzeigen mit Testzahlen an.
+Compare: Vergleichen
+Simulated and entered figures are shown side by side and never added together. The hint counts entered figures only.: Simulierte und eingetragene Zahlen stehen nebeneinander und werden nie addiert. Der Hinweis zählt nur eingetragene Zahlen.
+Creative: Anzeige
+Figures: Zahlen
+Spend: Ausgaben
+Qualified leads: Qualifizierte Leads
+Choose as winner: Als Gewinner wählen
+Qualified leads (optional): Qualifizierte Leads (optional)
+Spend in euros (optional): Ausgaben in Euro (optional)
+'The hint compares click rates only. A winner is clear when its 95 % interval is above the others and both have at least {n} impressions. Cost figures are not tested for chance.': 'Der Hinweis vergleicht nur Klickraten. Ein Gewinner ist eindeutig, wenn sein 95-%-Intervall über den anderen liegt und beide mindestens {n} Impressionen haben. Kosten werden nicht auf Zufall geprüft.'
+Qualified leads cannot exceed leads: Qualifizierte Leads dürfen nicht über den Leads liegen
+Spend cannot be negative: Ausgaben dürfen nicht negativ sein
+A winner needs a finished creative with test figures: Ein Gewinner braucht eine fertige Anzeige mit Testzahlen
+Chat story, video: Chat-Story, Video
+The brief of your winner is filled in below. Choose a format, then draw it once with each of the other hooks. A chat story takes about 9 seconds per hook.: Die Vorgaben Ihres Gewinners sind unten eingetragen. Wählen Sie ein Format und zeichnen Sie es mit jedem anderen Einstieg. Eine Chat-Story dauert etwa 9 Sekunden je Einstieg.
+Draw every other hook: Jeden anderen Einstieg zeichnen

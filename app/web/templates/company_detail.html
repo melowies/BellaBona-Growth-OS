@@ -34,6 +34,8 @@
     <div hx-get="/partials/research/company/{{ company.id }}" hx-trigger="load"></div>
   </div>
 
+  <div class="brief-slot" id="sales-brief" hx-get="/partials/research/company/{{ company.id }}/brief" hx-trigger="load"></div>
+
   <div class="settings-grid" id="live-profile">
     <section class="card detail-card" aria-labelledby="sec-profile">
       <h2 id="sec-profile">Company profile</h2>

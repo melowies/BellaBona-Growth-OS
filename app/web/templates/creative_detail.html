@@ -39,13 +39,18 @@
       {% if c.checks %}<section class="card detail-card" aria-labelledby="sec-checks"><h2 id="sec-checks">Checks</h2>
         <ul class="creative-checks">{% for k in c.checks %}<li class="{{ 'is-ok' if k.ok else 'is-bad' }}">{{ ui.icon("circle-check" if k.ok else "circle-slash", 18) }}<span><strong>{{ _(k.name) }}</strong><span class="cell-sub">{{ _(k.detail) }}</span></span></li>{% endfor %}</ul></section>{% endif %}
 
-      {% if c.state == "done" %}<section class="card detail-card" aria-labelledby="sec-figures"><h2 id="sec-figures">Test figures {% if c.figures_simulated and c.impressions is not none %}<span class="badge badge-simulated">Sample figures</span>{% endif %}</h2>
+      {% if c.state == "done" %}<section class="card detail-card" aria-labelledby="sec-figures"><h2 id="sec-figures">Test figures {% if c.figures_simulated and c.impressions is not none %}<span class="badge badge-simulated">Simulated figures</span>{% endif %}</h2>
         <form class="crm-form" x-data="creativeForm('/assets/{{ c.id }}/figures', '{{ c.language }}')" @submit.prevent="send($el)">
           <div class="creative-three">{% for key, label in (("impressions", "Impressions"), ("clicks", "Clicks"), ("leads", "Leads")) %}<label class="field" for="g-{{ key }}">{{ _(label) }}<input class="input" type="number" min="0" id="g-{{ key }}" name="{{ key }}" value="{{ c[key] if c[key] is not none else '' }}" required></label>{% endfor %}</div>
-          <label class="check"><input type="checkbox" name="is_simulated"{% if c.figures_simulated or c.impressions is none %} checked{% endif %}><span>Sample figures, not from a real campaign</span></label>
+          <div class="crm-pair"><label class="field" for="g-qualified">Qualified leads (optional)<input class="input" type="number" min="0" id="g-qualified" name="qualified_leads" value="{{ c.qualified_leads if c.qualified_leads is not none else '' }}"></label>
+            <label class="field" for="g-spend">Spend in euros (optional)<input class="input" type="number" min="0" step="0.01" id="g-spend" name="spend" value="{{ c.spend if c.spend is not none else '' }}"></label></div>
+          <label class="check"><input type="checkbox" name="is_simulated"{% if c.figures_simulated or c.impressions is none %} checked{% endif %}><span>Simulated figures, not from a real campaign</span></label>
           <p class="research-error" role="alert" x-show="error" x-text="error" x-cloak></p>
           <div class="research-actions"><button type="submit" class="btn" :disabled="busy">Save the figures</button></div>
-        </form></section>{% endif %}
+        </form>
+        {% if c.impressions is not none %}<dl class="kv"><dt>Figures</dt><dd>{{ parts.source(c) }}</dd>
+          <dt>Click rate</dt><dd>{{ parts.rate(c.click_rate) }}</dd><dt>Cost per lead</dt><dd>{{ parts.money(c.cost_per_lead) }}</dd>
+          <dt>Cost per qualified lead</dt><dd>{{ parts.money(c.cost_per_qualified) }}</dd></dl>{% endif %}</section>{% endif %}
 
       {% if c.files %}<section class="card detail-card" aria-labelledby="sec-files"><h2 id="sec-files">Files</h2>
         <ul class="creative-downloads">{% for f in c.files %}<li><a href="{{ parts.url(c, f) }}" download="{{ f.name }}">{{ f.name }}</a><span class="cell-sub">{{ f.width }} x {{ f.height }}, {{ (f.bytes / 1024)|number }} KB, {{ f.networks|join(", ") }}</span></li>{% endfor %}</ul></section>{% endif %}

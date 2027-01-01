@@ -327,7 +327,7 @@
     }
   });
   window.bbClearPreferences = function () {
-    try { ["bb.sidebar", "bb.table.companies", "bb.table.discover"].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
+    try { ["bb.guide", "bb.sidebar", "bb.table.companies", "bb.table.discover"].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
     window.location.assign("/context/reset?next=" + encodeURIComponent(location.pathname + location.search));
   };
 })();

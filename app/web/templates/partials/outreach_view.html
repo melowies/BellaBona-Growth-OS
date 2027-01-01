@@ -20,7 +20,7 @@
       <ol class="plain outreach-companies">
         {% for c in listed.companies %}<li><a href="{{ base }}&amp;company={{ c.id }}" data-item="{{ c.id }}" data-messages="{{ c.messages }}" data-name="{{ c.name }}"{% if detail and c.id == detail.id %} aria-current="true"{% endif %}>
           <strong>{% if c.rank %}<span class="tabular">{{ c.rank }}.</span> {% endif %}{{ c.name }}</strong>
-          <span class="muted small">{% if c.fit %}{{ c.fit }}<br>{% endif %}{{ c.facts }} {% if c.facts == 1 %}accepted fact{% else %}accepted facts{% endif %}, {% if c.messages %}{{ c.approved }} of {{ c.messages }} approved{% else %}<span>no drafts yet</span>{% endif %}{% if c.messages and not c.personalised %}<br><strong>General drafts, not personalised</strong>{% elif c.unconfirmed %}<br><strong>Personalised with cited facts, not yet confirmed</strong>{% endif %}</span></a></li>{% endfor %}
+          <span class="muted small">{% if c.fit %}{{ c.fit }}<br>{% endif %}{% if c.unconfirmed %}<strong>Based on cited research, not yet confirmed by a person</strong><br>{% else %}{{ c.facts }} {% if c.facts == 1 %}accepted fact{% else %}accepted facts{% endif %}, {% endif %}{% if c.messages %}{{ c.approved }} of {{ c.messages }} approved{% else %}<span>no drafts yet</span>{% endif %}{% if c.messages and not c.personalised %}<br><strong>General drafts, not personalised</strong>{% endif %}</span></a></li>{% endfor %}
       </ol>
       <p class="small" data-write-progress role="status"></p>
     </aside>
@@ -39,10 +39,11 @@
           {% for p in detail.personas %}<a href="{{ base }}&amp;company={{ detail.id }}&amp;persona={{ p.key }}"{% if p.key == detail.persona %} aria-current="true"{% endif %}><strong>{{ p.title }}</strong><span class="small">{{ p.cares_about }}</span>{% if p.written or p.key == detail.suggested %}<span class="small persona-state">{{ "Drafts written" if p.written else "Suggested" }}</span>{% endif %}</a>{% endfor %}
         </fieldset>
         <p class="outreach-contact">{% if detail.contact %}{{ ui.icon("users", 16) }}<span>Addressed to <strong>{{ detail.contact.words }}</strong>{% if detail.contact.title %}, {{ detail.contact.title }}{% endif %} <span class="badge {{ "badge-slate" if detail.contact.id.startswith("p:") else "badge-count-person" }}">{{ "Proposed contact" if detail.contact.id.startswith("p:") else "Confirmed identity" }}</span></span>{% elif demo and detail.facts|selectattr("kind", "equalto", "decision_maker")|selectattr("persona", "equalto", detail.persona)|list %}{{ ui.icon("users", 16) }}<span class="muted">A contact for this role was found. The name is hidden in the public demo, so the messages address nobody by name.</span>{% else %}{{ ui.icon("users", 16) }}<span class="muted">No contact is accepted for this role, so the messages address nobody by name.</span>{% endif %}</p>
+        {% if entry and entry.unconfirmed %}<p class="honest">{{ ui.icon("info", 16) }}<span><strong>Based on cited research, not yet confirmed by a person.</strong> Check the quotations beside each message before you approve it.</span></p>{% endif %}
         {% set strong = detail.facts|rejectattr("kind", "in", ["location", "decision_maker"])|list %}
         {% if not strong %}<p class="honest">{{ ui.icon("info", 16) }}<span><strong>{% if simulation %}No facts about this company.{% else %}No accepted facts about this company yet.{% endif %}</strong> The drafts can only be general.{% if not simulation %} <a href="/companies/{{ detail.id }}#proposed-research">Accept facts on the company page</a>, then write the drafts again.{% endif %}</span></p>{% endif %}
         {% if demo %}<details class="own-texts"><summary>Write your own persona texts</summary>
-          <p class="small muted">Your sentences replace the standard ones for this persona. The company facts stay as accepted. Claims that are not confirmed are refused. Then select the write button below.</p>
+          <p class="small muted">Your sentences replace the standard ones for this persona. The company facts stay as they are. Claims that are not confirmed are refused. Then select the write button below.</p>
           <label class="field">Opening sentence<textarea class="input" rows="2" maxlength="200" data-own-text="intro" lang="{{ language }}"></textarea></label>
           <label class="field">Benefit sentence<textarea class="input" rows="2" maxlength="240" data-own-text="value" lang="{{ language }}"></textarea></label>
           <label class="field">Question<textarea class="input" rows="2" maxlength="160" data-own-text="question" lang="{{ language }}"></textarea></label>
@@ -83,7 +84,7 @@
               <div class="chips"><button class="btn btn-primary btn-sm" type="submit">Save text</button><button class="btn btn-sm" type="button" data-edit-cancel>Cancel</button></div>
             </form>
             <aside class="message-facts"><h5>Company facts used</h5>
-              {% if m.facts %}<ol class="plain">{% for f in m.facts %}<li{% if f.gone %} class="is-gone"{% endif %}><sup>{{ f.mark }}</sup><div><strong>{{ f.label }}: {{ f.shown }}</strong>{% if f.gone %} <span class="badge badge-red">No longer accepted</span>{% endif %}
+              {% if m.facts %}<ol class="plain">{% for f in m.facts %}<li{% if f.gone %} class="is-gone"{% endif %}><sup>{{ f.mark }}</sup><div><strong>{{ f.label }}: {{ f.shown }}</strong>{% if f.gone %} <span class="badge badge-red">Withdrawn or changed</span>{% endif %}
                 {% if f.quotation %}<q lang="de">{{ f.quotation|truncate(180) }}</q>{% endif %}<span class="small muted">{{ f.basis }}{% if f.url and not detail.simulated %}. {{ ui.source_link(f.url, "Source") }}{% endif %}</span></div></li>{% endfor %}</ol>
               {% else %}<p class="small muted">None. This text says nothing specific about the company.</p>{% endif %}
               <p class="small muted">Written by: {{ m.writer }}{% if m.edited %}, then edited by {{ m.edited }}{% endif %}</p>
@@ -92,7 +93,7 @@
               {% for p in m.problems %}<details class="small message-problem"><summary>Template used instead of the AI sentence</summary><p>{{ p }}</p></details>{% endfor %}
             </aside>
           </div>
-          {% if m.withdrawn %}<p class="review-out">{{ ui.icon("alert", 16) }}<span>No longer accepted or changed: {{ m.withdrawn|join(", ") }}. Write this step again or edit it before you approve.</span></p>{% endif %}
+          {% if m.withdrawn %}<p class="review-out">{{ ui.icon("alert", 16) }}<span>Withdrawn or changed: {{ m.withdrawn|join(", ") }}. Write this step again or edit it before you approve.</span></p>{% endif %}
           <footer>
             <div class="chips">
               {% if m.status != "approved" %}<button type="button" class="btn btn-primary btn-sm" data-do="approve"{% if m.withdrawn %} disabled{% endif %}>{{ ui.icon("check", 15) }}<span>Approve</span></button>{% endif %}

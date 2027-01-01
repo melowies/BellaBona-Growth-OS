@@ -32,4 +32,11 @@
 }
 .draft-results { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
 .draft-results figure { margin: 0; flex: 1 1 260px; max-width: 420px; display: grid; gap: 8px; justify-items: start; }
-.draft-results canvas { width: 100%; height: auto; border: 1px solid var(--border-strong); border-radius: 8px; }
+.draft-results canvas { max-width: 100%; max-height: 70vh; border: 1px solid var(--border-strong); border-radius: 8px; }
+.creative-compare { width: 100%; border-collapse: collapse; font-size: .875rem; }
+.creative-compare th, .creative-compare td { padding: 8px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border-strong); }
+.creative-compare tbody th { min-width: 200px; max-width: 300px; font-size: .9375rem; font-weight: 500; text-transform: none; letter-spacing: normal; white-space: normal; }
+.creative-compare tbody th div { margin-top: 8px; }
+.creative-compare thead th { white-space: normal; }
+.creative-compare .num { text-align: right; white-space: nowrap; }
+.creative-compare tr.is-winner { background: #FCE8EF; }

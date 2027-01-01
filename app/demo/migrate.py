@@ -108,7 +108,8 @@ class Seed:
                     *(row.get(k) for k in ("channel", "step_number", "language", "subject", "body"))]
         elif table == "human_approvals":
             note = _note(row)
-            about = of("outreach_messages", "message_id") if row.get("entity_type") == "outreach_message" else of("companies", "entity_id")
+            parent = _about(row)
+            about = of(parent, "message_id" if parent == "outreach_messages" else "entity_id")
             what = [row.get("entity_type"), about, note.get("subject"), note.get("body"), note.get("key")]
         elif table == "creative_briefs":
             what = [of("campaigns", "campaign_id"), row.get("created_at")]
@@ -130,6 +131,16 @@ class Seed:
         return self._index[table].get(identity)
 
 
+def _about(row: Row) -> str:
+    """The table a row of human_approvals is about."""
+    return {"outreach_message": "outreach_messages", "creative_test": "creative_assets"}.get(str(row.get("entity_type")), "companies")
+
+
+def _rank(table: str, row: Row) -> int:
+    """Figures of a creative test follow the creatives, which come last."""
+    return len(ORDER) if table == "human_approvals" and _about(row) == "creative_assets" else ORDER.index(table)
+
+
 def _note(row: Row) -> Row:
     try:
         note = json.loads(row.get("review_note") or "{}")
@@ -142,7 +153,7 @@ def references(table: str, row: Row) -> dict[str, tuple[str, int]]:
     """Column -> (table, number) of everything this row points at."""
     found = {c: (parent, row[c]) for c, parent in REFS.get(table, {}).items() if isinstance(row.get(c), int)}
     if table == "human_approvals" and isinstance(row.get("entity_id"), int):
-        found["entity_id"] = ("outreach_messages" if row.get("entity_type") == "outreach_message" else "companies", row["entity_id"])
+        found["entity_id"] = (_about(row), row["entity_id"])
     external = str(row.get("external_id") or "")
     if table == "crm_activities" and external.startswith("voice:") and external[6:].isdigit():
         found["external_id"] = ("voice_call_sessions", int(external[6:]))
@@ -224,7 +235,7 @@ def migrate(folder: Path, pristine: Path, changes: Sequence[Change]) -> None:
                 db.row_factory = sqlite3.Row
                 db.execute("PRAGMA foreign_keys=OFF")
                 with db:
-                    _Merge(db, seed).run(sorted(marked, key=lambda c: (ORDER.index(c[0]), c[1])))
+                    _Merge(db, seed).run(sorted(marked, key=lambda c: (_rank(c[0], c[2]), c[1])))
         finally:
             seed.close()
 

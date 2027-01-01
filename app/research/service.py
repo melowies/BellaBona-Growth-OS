@@ -332,6 +332,16 @@ class ResearchService:
         return rank(entries, opened.scorer.rules, same_company_reader(self._session_factory, opened.store)(suitable)) | {
             "calculated": done, "calculated_for": opened.scorer.today().isoformat()}
 
+    def best_match(self, city: str | None) -> int | None:
+        """The company on rank 1 by the stored scores, without bringing them to today as `ranking` does."""
+        opened = self._existing()
+        if opened is None:
+            return None
+        entries = self._of_city(opened.scorer.all_current(), city)
+        suitable = [int(e["company_id"]) for e in entries if opened.scorer.rules.ranked(str(e["state"]))]
+        top = rank(entries, opened.scorer.rules, same_company_reader(self._session_factory, opened.store)(suitable))["top"]
+        return int(top[0]["company_id"]) if top else None
+
     def _of_city(self, entries: list, city: str | None) -> list:
         """The entries of the companies that belong to the campaign of a city. Without a city, all of them."""
         if city is None:

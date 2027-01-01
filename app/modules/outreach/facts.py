@@ -31,6 +31,8 @@ _USABLE_STATES = (CURRENT, AGEING, UNDATED_LIVE, UPCOMING, ESTIMATED)
 _BY_VALUE = ("benefit", "meals", "buying_signal", "work_type")
 _ABOUT = re.compile(r"\b(?:rund|circa|ca\.?|etwa|ungefähr|knapp|fast|around|about|approximately)\s*$", re.I)
 _MORE = re.compile(r"(?:\b(?:über|mehr als|over|more than|mindestens)\s*|)$", re.I)
+# A signal whose quotation is a ground-breaking says that building started, not that anything is finished.
+_GROUNDBREAKING = re.compile(r"(?i)\bspatenstich|\bbaubeginn|\bground[- ]?breaking")
 _LEGAL = re.compile(r"\s+(?:(?:gGmbH|GmbH|AG|SE|UG|KG|OHG|e\.\s?K\.|eG|e\.\s?V\.|mbH|KGaA|PartG|LLP|Ltd\.?)(?:\s*\(haftungsbeschränkt\))?(?:\s*&\s*Co\.?\s*(?:KGaA|KG|OHG)?)?)(?:\s+(?:KG|mbB))?$")
 
 
@@ -64,6 +66,12 @@ def _host(url: object) -> str:
     return (urlsplit(str(url or "")).hostname or "").removeprefix("www.")
 
 
+def _is_own(url: object, website: object) -> bool:
+    """Also a career page on a subdomain of the company's website."""
+    own = _host(website)
+    return bool(own) and (_host(url) == own or _host(url).endswith(f".{own}"))
+
+
 def short_name(name: str) -> str:
     """"MATHEMA GmbH" is "MATHEMA" in a letter."""
     return _LEGAL.sub("", name.strip()).rstrip(" ,&") or name.strip()
@@ -81,9 +89,20 @@ def role_title(value: str) -> str:
     return title if 5 <= len(title) <= 45 and not _NOT_A_ROLE.search(title) else ""
 
 
+def _benefit(raw: str, quotation: str, config: OutreachConfig) -> str | None:
+    """The word for a benefit. "Snacks" is not said of a company whose quotation names only drinks and fruit."""
+    if raw == "drinks_snacks" and re.search(r"(?i)obst|fruit", quotation) and not re.search(r"(?i)snack|süß|sweets|müsli|riegel", quotation):
+        raw = "drinks_fruit"
+    return config.benefit_words.get(raw)
+
+
 def _people(note: Mapping[str, object], words: Words) -> str | None:
-    """The number as the source states it. An estimate or a range is never written to anybody."""
+    """The number as the source states it. An estimate is never written to anybody, and of a range only the one number that
+    the quotation itself names: "150-200" from "mehr als 150 Mitarbeiter" is "mehr als 150"."""
     number = str(note.get("value") or "").strip()
+    if note.get("label") == VERIFIED and (span := re.fullmatch(r"(\d+)-(\d+)", number)):
+        named = {n for q in re.findall(r"(?<![\d.,])\d+(?:[.,]\d{3})*(?![\d])", str(note.get("quotation") or "")) if int(span[1]) <= int(n := re.sub(r"[.,]", "", q)) <= int(span[2])}
+        number = named.pop() if len(named) == 1 else ""
     if note.get("derived") or note.get("label") not in (None, VERIFIED) or not number.isdigit() or int(number) < 2:
         return None
     grouped = f"{int(number):,}"
@@ -111,18 +130,21 @@ def _accepted(d: Decision, company: Company, config: OutreachConfig, today: date
         return None
     if field == "hiring" and (title := role_title(raw)):
         kind = "hiring:role"
+    if kind in ("buying_signal:expansion", "buying_signal:new_site") and _GROUNDBREAKING.search(str(note.get("quotation") or "")):
+        kind = "buying_signal:construction_start"
     words = {
         "hiring": lambda: role_title(raw) or "-",
-        "benefit": lambda: config.benefit_words.get(raw), SITE_HEADCOUNT: lambda: _people(note, config.words), "employee_count": lambda: _people(note, config.words),
+        "benefit": lambda: _benefit(raw, str(note.get("quotation") or ""), config), SITE_HEADCOUNT: lambda: _people(note, config.words), "employee_count": lambda: _people(note, config.words),
         CONTACT: lambda: plain_text(raw), "location": lambda: town,
     }.get(field, lambda: "-")()
     if not words or (field != CONTACT and kind not in config.fact_texts and field not in config.fact_texts):
         return None
     url = _address(note.get("url"))
+    shown = f"Construction started: new building in {town}" if kind == "buying_signal:construction_start" else plain_text(str(note.get("text") or raw))
     return CompanyFact(
-        id=f"d:{d.key}", kind=kind, label=say.FIELDS.get(field, say.capital(say.words(field))), shown=plain_text(str(note.get("text") or raw)), words="" if words == "-" else words,
+        id=f"d:{d.key}", kind=kind, label=say.FIELDS.get(field, say.capital(say.words(field))), shown=shown, words="" if words == "-" else words,
         quotation=plain_text(str(note.get("quotation") or "")), url=url, basis=f"Accepted by {plain_text(d.by)} on {say.day(d.on)}", town=town,
-        own_site=bool(url) and _host(url) == _host(company.website), title=plain_text(str(note.get("title") or "")), persona=str(note.get("persona") or ""))
+        own_site=_is_own(url, company.website), title=plain_text(str(note.get("title") or "")), persona=str(note.get("persona") or ""))
 
 
 def company_facts(session: Session, company: Company, config: OutreachConfig, today: date | None = None) -> list[CompanyFact]:
@@ -135,7 +157,7 @@ def company_facts(session: Session, company: Company, config: OutreachConfig, to
             facts.append(CompanyFact(
                 id=f"e:{proof.id}", kind="location", label="Address", shown=" ".join(filter(None, (company.street, company.postal_code, company.city))), words=town,
                 quotation=plain_text(proof.excerpt or ""), url=_address(proof.source_url), basis="Verified in the company record", town=town,
-                own_site=_host(proof.source_url) == _host(company.website)))
+                own_site=_is_own(proof.source_url, company.website)))
     return facts
 
 
@@ -154,6 +176,7 @@ def proposable(
     """The same without a database: of `company` only city and website are read."""
     today = today or date.today()
     doubtful, out = set(doubtful), []
+    excluded = config.excluded_research.get(_host(company.website), ())
     for fact in found:
         d = fact["details"]
         if fact["field"] not in _PROPOSABLE or say.is_unknown(fact) or fact["state"] not in _USABLE_STATES or d.get("label") == UNCERTAIN or fact_key(fact) in decided:
@@ -170,7 +193,7 @@ def proposable(
             "key": key, "field": fact["field"], "value": fact["value"], "text": say.value(fact, {}), "label": d.get("label"), "derived": False,
             "stated_on": item.get("date") if item.get("date_basis") in ("text", "published", "posted") else None, "title": d.get("title"),
             "persona": d.get("persona"), "town": d.get("town"), "site": d.get("site"), "quotation": item["quotation"], "url": item["url"]}
-        if made := _accepted(Decision(0, False, "", today.isoformat(), note), company, config, today):
+        if (made := _accepted(Decision(0, False, "", today.isoformat(), note), company, config, today)) and not made.is_a(excluded):
             out.append(replace(made, id=f"p:{key}", basis=PROPOSED))
     return out
 

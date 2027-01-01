@@ -5,3 +5,9 @@
 
 {# The language of the creatives, independent of the interface. #}
 {% macro language(id) %}<label class="field" for="{{ id }}-language">Language of the creatives<select class="select" id="{{ id }}-language" name="language" x-model="language">{% for code, name in LANGUAGES.items() %}<option value="{{ code }}">{{ name }}</option>{% endfor %}</select></label>{% endmacro %}
+
+{# Every figure of a test says where it comes from. #}
+{% macro source(c) %}<span class="badge{% if c.figures_simulated %} badge-simulated{% endif %}">{% if c.figures_simulated %}Simulated{% else %}Entered{% endif %}</span>{% endmacro %}
+
+{% macro money(value) %}{% if value is none %}<span class="muted">not available</span>{% else %}{{ value|euro(2) }}{% endif %}{% endmacro %}
+{% macro rate(value) %}{% if value is none %}<span class="muted">not available</span>{% else %}{{ value|percent(2) }}{% endif %}{% endmacro %}

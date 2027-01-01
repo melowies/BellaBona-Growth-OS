@@ -35,7 +35,12 @@ STATUS = {
     "unclear": CrmStatus.CONTACTED, HUNG_UP: CrmStatus.CONTACTED,
 }
 NEXT_STEP = {"unclear": "Call again: the agent did not understand the prospect", HUNG_UP: "Decide whether to call again: the call ended early"}
-_OBJECTIONS = {"canteen": "They already have a canteen.", "price": "They find the price too high."}
+_OBJECTIONS = {
+    "canteen": "They already have a canteen.", "canteen_price": "They find their canteen too expensive.", "quality": "They are not happy with the quality of the food today.",
+    "variety": "They find the choice of food today too small.", "closed_days": "On some days there is no food on site.", "satisfied": "They are satisfied with their current solution.",
+    "effort": "They are worried about the work it would mean for them.", "diets": "Diets or allergies matter in their team.", "hybrid": "Part of the team works from home.",
+    "price": "They find the price too high.",
+}
 _KINDS = {"tasting": "tasting", "demo": "online demo"}
 MAILBOX_ACTIVITY = "voice_call_mailbox"  # nobody was reached: noted, without a status or a task
 KEPT_ACTIVITY = "voice_call_appointment_kept"  # a call after a booking that books nothing: the appointment stays
@@ -63,7 +68,8 @@ def outcome_words(result: Mapping[str, Any]) -> str:
 
 
 def template_summary(result: Mapping[str, Any]) -> str:
-    parts = [_OBJECTIONS[o] for o in result.get("objections") or []]
+    named = result.get("objections") or []
+    parts = [words for key, words in _OBJECTIONS.items() if key in named]
     if result.get("recording") is False:
         parts.append("They declined the recording.")
     if follow := _FOLLOW_UP.get(str(result.get("reason"))):
@@ -100,7 +106,8 @@ def model_summary(turns: Sequence[Mapping[str, Any]], result: Mapping[str, Any],
         return not (
             _OUTCOME.search(sentence) or not set(re.findall(r"\d+", sentence)) <= spoken
             or ("canteen" not in objections and re.search(r"\b(?:canteen|cafeteria)\b", sentence, re.I))
-            or ("price" not in objections and re.search(r"\b(?:expensive|too high|costs?|costly)\b", sentence, re.I)))
+            or ("satisfied" not in objections and re.search(r"\b(?:satisfied|(?<!not )happy) with\b", sentence, re.I))
+            or (not objections & {"price", "canteen_price"} and re.search(r"\b(?:expensive|too high|costs?|costly)\b", sentence, re.I)))
 
     # One sentence that says too much does not cost the others.
     kept = " ".join(s for s in re.split(r"(?<=[.!?])\s+", words) if supported(s))

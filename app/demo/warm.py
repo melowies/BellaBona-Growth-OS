@@ -13,6 +13,8 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
+from app.core.config_loader import config_for_settings
+from app.demo.guide import best_company
 from app.demo.server import KEPT_PAGES_FILE, Demo, DemoConfig
 from app.demo.store import FileStore
 
@@ -28,7 +30,8 @@ def warm(config: DemoConfig) -> int:
             with TestClient(demo) as client:
                 if language:
                     client.cookies.set("bb_lang", language)
-                for page in PAGES:
+                company = best_company(demo.base.app, config_for_settings(demo.base.app.state.settings).cities.default_city)  # the second stop of the tour
+                for page in (*PAGES, *([f"/companies/{company}"] if company else [])):
                     client.get(page).raise_for_status()
         (config.seed / KEPT_PAGES_FILE).write_bytes(pickle.dumps(dict(demo._pages)))
         return len(demo._pages)

@@ -164,7 +164,7 @@ class OutreachService:
             with sessions() as session:
                 company = get_company(session, company_id)
                 if {f.id for f in facts} != {f.id for f in self._current(session, company, config, proposed)}:
-                    raise ConflictError("The accepted facts changed while the drafts were written. Try again")
+                    raise ConflictError("The facts behind the drafts changed while they were written. Try again")
                 known = self._sequences(session, company_id, persona, config.language)
                 contact = contact_for(facts, persona)
                 person = session.scalar(select(DecisionMaker).where(DecisionMaker.company_id == company_id, DecisionMaker.full_name == contact.words)) if contact else None
@@ -209,7 +209,7 @@ class OutreachService:
             with sessions() as session:
                 message = self._message(session, message_id, version)
                 if {f.id for f in facts} != {f.id for f in self._current(session, message.sequence.company, config, proposed)}:
-                    raise ConflictError("The accepted facts changed while the draft was written. Try again")
+                    raise ConflictError("The facts behind the draft changed while it was written. Try again")
                 self._store(session, message.sequence, message, drafts[0], facts, config, day=note["day"], variant=variant, problem=problem, own_texts=own_texts, proposed=proposed)
                 session.commit()
         return {"message_id": message_id, "by_ai": drafts[0].by_ai, "ai_problem": problem}
@@ -275,7 +275,7 @@ class OutreachService:
             row = _version(message)
             wanted = ApprovalStatus.APPROVED if approve else ApprovalStatus.REJECTED
             if approve and (gone := self._withdrawn(session, message.sequence.company, row)):
-                raise ConflictError(f"A fact behind this message is no longer accepted: {', '.join(gone)}. Write the step again or edit it")
+                raise ConflictError(f"A fact behind this message was withdrawn or has changed: {', '.join(gone)}. Write the step again or edit it")
             if row.status != wanted:
                 row.status, row.reviewed_by, row.decided_at = wanted, approver(), utc_now()
                 _write_note(row, _note(row) | {"reason": reason.strip() or None})

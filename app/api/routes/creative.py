@@ -14,6 +14,7 @@ from app.api.origin import require_own_origin
 from app.core.errors import InvalidRequestError, NotFoundError
 from app.db.models import Campaign
 from app.modules.creative.export import export
+from app.modules.creative.figures import extras
 from app.modules.creative.service import MAX_BATCH, Choice, CreativeService
 from app.web.context import resolve_campaign
 
@@ -50,6 +51,12 @@ class FiguresRequest(_Body):
     clicks: int = Field(ge=0)
     leads: int = Field(ge=0)
     is_simulated: bool
+    spend: float | None = Field(default=None, ge=0, le=100_000_000, allow_inf_nan=False)
+    qualified_leads: int | None = Field(default=None, ge=0)
+
+
+class WinnerRequest(_Body):
+    chosen: bool
 
 
 class ExportRequest(_Body):
@@ -115,7 +122,14 @@ def decide(asset_id: int, body: DecisionRequest, request: Request, session: Db, 
 @router.post("/assets/{asset_id}/figures")
 def figures(asset_id: int, body: FiguresRequest, request: Request, session: Db, service: Service) -> dict[str, Any]:
     _own_asset(asset_id, request, session, service)
-    service.enter_figures(session, asset_id, body.impressions, body.clicks, body.leads, body.is_simulated)
+    service.enter_figures(session, asset_id, body.impressions, body.clicks, body.leads, body.is_simulated, body.spend, body.qualified_leads)
+    return {"id": asset_id}
+
+
+@router.post("/assets/{asset_id}/winner")
+def winner(asset_id: int, body: WinnerRequest, request: Request, session: Db, service: Service) -> dict[str, Any]:
+    _own_asset(asset_id, request, session, service)
+    service.choose_winner(session, _campaign(request, session).id, asset_id, body.chosen)
     return {"id": asset_id}
 
 
@@ -131,7 +145,7 @@ def export_batch(body: ExportRequest, request: Request, session: Db, service: Se
     settings = request.app.state.settings
     target = settings.resolved_exports_dir / "creatives" / body.batch
     language = assets[0].brief.language if assets else "de"
-    return {"count": export(service, assets, target, language), "folder": str(target)}
+    return {"count": export(service, assets, target, language, extras(session, assets)), "folder": str(target)}
 
 
 @router.get("/assets/{asset_id}/files/{name}")

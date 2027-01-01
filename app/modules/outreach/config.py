@@ -139,6 +139,8 @@ class OutreachConfig(_M):
     benefit_words: dict[str, str]
     max_benefits: dict[str, int]
     max_news_age_days: int = Field(gt=0)
+    # Cited research that does not belong to the site of a company: website host, then the kinds of fact.
+    excluded_research: dict[str, list[str]] = Field(default_factory=dict)
     ai: AI
 
     @model_validator(mode="after")

@@ -84,6 +84,13 @@
     Alpine.data("liveSearch", function () {
       return {
         city: "", cross_border: false, noPhoton: false, busy: false, starting: false, error: "", summary: "", source: "", note: "", timing: "", companies: [], shown: 25, result: null, run: 0, clock: 0, researching: "", found: {}, picked: {}, asked: [], waiting: 0, done: 0, total: 0, queue: 0, left: null, persona: {},
+        within: "", industry: "",
+        get industries() { return this.companies.map(function (c) { return c.industry; }).filter(function (v, i, all) { return v && all.indexOf(v) === i; }).sort(); },
+        /* An entry without a distance cannot be said to lie within one. */
+        get fitting() {
+          var self = this;
+          return this.companies.filter(function (c) { return (!self.within || (c.distance_km != null && c.distance_km <= +self.within)) && (!self.industry || c.industry === self.industry); });
+        },
         ask: function (city, stage) {
           var self = this, body = { city: city, stage: stage, cross_border: this.cross_border };
           if (!this.$root.hasAttribute("data-browser-map")) return this.send("/discovery-live", body);
@@ -112,7 +119,7 @@
         search: function () {
           var self = this, run = ++this.run, started = performance.now(), city = this.city.trim();
           var seconds = function () { return ((performance.now() - started) / 1000).toFixed(1); };
-          this.busy = true; this.error = this.summary = this.source = this.note = this.timing = ""; this.companies = []; this.result = null; this.shown = 25;
+          this.busy = true; this.error = this.summary = this.source = this.note = this.timing = ""; this.companies = []; this.result = null; this.shown = 25; this.within = this.industry = "";
           this.stopResearch(); this.found = {}; this.picked = {}; this.asked = []; this.persona = {};
           this.noPhoton = false; this.note = tr("Asking the map service…");
           clearInterval(this.clock);
@@ -188,11 +195,11 @@
             return send("/api/v1/research/city", { city: found.key, count: 10, search: true });
           }).then(function () { location.assign("/research"); }).catch(function (e) { self.error = e.message; }).finally(function () { self.starting = false; });
         },
-        selected: function () { var self = this; return this.companies.filter(function (c) { return self.picked[c.source] && c.website; }); },
+        selected: function () { var self = this; return this.fitting.filter(function (c) { return self.picked[c.source] && c.website; }); },
         pick: function (n) {
           var self = this;
           this.picked = {};
-          this.companies.filter(function (c) { return c.website; }).slice(0, n).forEach(function (c) { self.picked[c.source] = true; });
+          this.fitting.filter(function (c) { return c.website; }).slice(0, n).forEach(function (c) { self.picked[c.source] = true; });
           this.shown = Math.max(this.shown, 25);
         },
         stopResearch: function () { this.queue = 0; this.researching = ""; clearTimeout(this.waiting); },
@@ -273,7 +280,7 @@
         download: function () {
           var r = this.result, mode = r.mode === "saved" ? "saved copy, not live" : "live";
           var rows = [["rank", "name", "preliminary_score", "reasons", "address", "website", "distance_km", "source", "city", "data_mode", "provider", "fetched_at", "headcount", "canteen", "verified"]];
-          this.companies.forEach(function (c, i) { rows.push([i + 1, c.name, c.score, c.reasons.join("; "), c.address, c.website, c.distance_km, c.source, r.city, mode, r.provider, r.fetched_at, "unknown", "unknown", "no"]); });
+          this.fitting.forEach(function (c, i) { rows.push([i + 1, c.name, c.score, c.reasons.join("; "), c.address, c.website, c.distance_km, c.source, r.city, mode, r.provider, r.fetched_at, "unknown", "unknown", "no"]); });
           saveCsv("quick-discovery-" + r.city + "-" + (r.mode === "saved" ? "saved" : "live") + ".csv", rows);
         }
       };

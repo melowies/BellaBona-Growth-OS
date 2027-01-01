@@ -18,6 +18,12 @@
   <div x-show="companies.length" x-cloak>
     <p class="small"><strong>Preliminary ranking, not an ICP score.</strong> <span>It uses only what the map states. Headcount, canteen, contact and buying signal are unknown until deep research.</span></p>
     <p class="muted small">Not a complete list of the town: it holds what the source records around the centre. Check each company before contacting it.</p>
+    <div class="live-narrow">
+      <label class="field" for="live-within">Distance from the centre<select class="select" id="live-within" x-model="within"><option value="">Any distance</option>{% for km in (1, 2, 3, 4) %}<option value="{{ km }}">{{ _("up to") }} {{ km }} km</option>{% endfor %}</select></label>
+      <label class="field" for="live-industry">Industry<select class="select" id="live-industry" x-model="industry"><option value="">Any industry</option><template x-for="name in industries" :key="name"><option :value="name" :selected="name === industry" x-text="name"></option></template></select></label>
+    </div>
+    <p class="small" role="status" x-show="within || industry" x-text="tr('{n} of {m} entries fit this choice.', { n: fitting.length, m: companies.length })" x-cloak></p>
+    <p class="muted small">The map states no headcount, so a minimum number of employees cannot be tried here.</p>
     <div class="live-actions">
       <button type="button" class="btn" @click="download()">Download this list (CSV)</button>
       {% if demo %}<a class="btn" href="/research">Deep research results for Nuremberg (saved)</a>
@@ -45,7 +51,7 @@
       </div>
     </div>{% endif %}
     <ol class="live-found">
-      <template x-for="c in companies.slice(0, shown)" :key="c.source"><li>{% if city_research %}<input type="checkbox" class="live-check" x-show="c.website" :checked="picked[c.source]" :disabled="queue !== 0 || (!picked[c.source] && selected().length >= 5)" @change="picked[c.source] = $event.target.checked" :aria-label="tr('Select {name} for research', { name: c.name })">{% endif %}<strong x-text="c.name"></strong>
+      <template x-for="c in fitting.slice(0, shown)" :key="c.source"><li>{% if city_research %}<input type="checkbox" class="live-check" x-show="c.website" :checked="picked[c.source]" :disabled="queue !== 0 || (!picked[c.source] && selected().length >= 5)" @change="picked[c.source] = $event.target.checked" :aria-label="tr('Select {name} for research', { name: c.name })">{% endif %}<strong x-text="c.name"></strong>
         <span class="badge" x-text="tr('Preliminary {n}/100', { n: c.score })"></span>
         <span class="muted small" x-text="[c.reasons.join(', '), c.address, c.distance_km == null ? '' : c.distance_km + ' km'].filter(Boolean).join(' · ')"></span>
         <a class="small" :href="c.source" target="_blank" rel="noopener noreferrer" x-text="c.source.indexOf('wikidata.org') > -1 ? 'Wikidata' : 'OpenStreetMap'"></a>{% if city_research %}
@@ -68,7 +74,7 @@
           </div></template>
         </div>{% endif %}</li></template>
     </ol>
-    <button type="button" class="btn" x-show="companies.length > shown" @click="shown += 25">Show more</button>
+    <button type="button" class="btn" x-show="fitting.length > shown" @click="shown += 25">Show more</button>
   </div>
   {% if city_research %}<p class="muted small">Research reads a few pages of one company website on this server and holds the result for ten minutes. An AI model at Cloudflare may read the passages; without free AI capacity fixed rules read them. Names of people are not shown.</p>
   {% else %}<p class="muted small">{% if demo %}Deep research reads company websites with a local AI model. It runs in the full application, not on this free demo server.{% else %}Deep research reads company websites with the local AI model and can be paused, resumed or cancelled under Research.{% endif %}</p>{% endif %}

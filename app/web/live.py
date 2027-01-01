@@ -82,6 +82,10 @@ def creative_draft(body: DraftRequest, settings: AppSettings, app_config: Config
         "facts": [{"title": f.title, "text": f.text} for f in facts], "story": angle.story, "cta": config.cta,
         "fiction": config.fiction_label if angle.fictional else "", "theme": angle.theme,
         "art": str(_art_templates().get_template("_art.html").module.art(angle.art)),
+        # The Chat Story: the invented office chat, then the offer. Always labelled as invented, like the server's template.
+        "chat": [{"who": line.who, "text": line.text} for line in angle.chat], "chat_title": config.chat_title,
+        "chat_fiction": config.fiction_label, "seconds": config.video_seconds,
+        "icons": [str(_art_templates().get_template("_brand.html").module.icon(key)) for key in angle.facts],
         "made_at": datetime.now(UTC).isoformat(timespec="seconds"),
     }
 
@@ -264,7 +268,8 @@ def _shown(result: dict[str, Any], app_config: AppConfig) -> dict[str, Any]:
             return i18n._("{n} addresses listed").format(n=code.split(":", 1)[1])
         return words.get(code, code)
 
-    return result | {"companies": [c | {"reasons": [reason(r) for r in c["reasons"]]} for c in result["companies"]]}
+    return result | {"companies": [c | {"reasons": [reason(r) for r in c["reasons"]], "industry": next((reason(r) for r in c["reasons"] if r.startswith("industry:")), "")}
+                                   for c in result["companies"]]}
 
 
 @search_router.post("/discovery-live")

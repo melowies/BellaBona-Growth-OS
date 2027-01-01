@@ -19,7 +19,9 @@ LANGUAGES = {"de": "German", "en": "English"}
 DEFAULT = "de"
 STEPS = ("consent", "lunch", "people", "rough", "size", "company", "offer", "when", "confirm", "callback")
 CLOSINGS = ("booked", "callback", "refused", "no_consent", "unqualified", "unclear", "voicemail")
-OBJECTIONS = ("canteen", "price")
+# Objections that name what is wrong, in the order they are looked for. They win over the plain "we have a canteen".
+SPECIFIC = ("canteen_price", "quality", "variety", "closed_days", "diets", "hybrid", "effort", "satisfied")
+OBJECTIONS = (*SPECIFIC, "canteen", "price")
 INTENTS = ("refusal", "callback", "repeat", "identity", *OBJECTIONS)
 WORDS = ("agree", "yes", "no", "tasting", "demo", "question", "availability", "no_recording", "no_contact", "price_range",
          "lunch", "ack_own", "ack_order", "ack_out", "ack_provider", "dont_know", "no_company", "more", "fewer",
@@ -49,11 +51,14 @@ class Booking(_M):
 
 
 class Ai(_M):
-    enabled: bool
-    timeout_seconds: float = Field(gt=0, le=60)
+    enabled: bool  # false: no model at all, not even for the summary after a call
+    in_call: bool  # whether the model may read what the rules did not understand, while somebody waits
+    timeout_seconds: float = Field(gt=0, le=10)  # in the call; after it the rules answer
+    background_seconds: float = Field(gt=0, le=180)  # loading the model and writing the summary
     max_output_tokens: int = Field(ge=40, le=600)
     max_answer_chars: int = Field(ge=80, le=600)
     system: str
+    label_system: str
     prompt: str
     about_company: str
     allowed_words: list[str]
@@ -81,7 +86,7 @@ class VoiceConfig(_M):
     @model_validator(mode="after")
     def _complete(self) -> VoiceConfig:
         for name, wanted in (("steps", STEPS), ("close", CLOSINGS), ("rules", INTENTS), ("answer_words", WORDS), ("phrases", PHRASES),
-                             ("answers", (*OBJECTIONS, "canteen_again", "price_again", "identity", "price_range")), ("appointment_names", ("tasting", "demo"))):
+                             ("answers", (*OBJECTIONS, *(f"{o}_again" for o in OBJECTIONS), "identity", "price_range")), ("appointment_names", ("tasting", "demo"))):
             if missing := set(wanted) - set(getattr(self, name)):
                 raise ValueError(f"{name} lacks {', '.join(sorted(missing))}")
         for texts in (self.steps, self.again, self.phrases, self.close, self.answers):

@@ -13,7 +13,7 @@ from typing import Any
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session, joinedload, sessionmaker
 
-from app.ai.base import AIProvider, StructuredRequest
+from app.ai.base import AIProvider
 from app.ai.errors import AIError
 from app.ai.registry import create_provider
 from app.core.config_loader import config_for_settings
@@ -26,7 +26,7 @@ from app.modules.outreach.config import load_outreach_configs
 from app.modules.outreach.facts import CONTACT, company_facts
 from app.modules.voice import aftercall
 from app.modules.voice.aftercall import HUNG_UP
-from app.modules.voice.answers import Understood, ask_model
+from app.modules.voice.answers import ask_label, ask_model, label_request
 from app.modules.voice.config import DEFAULT, VoiceConfig, load_voice_config, offer_words
 from app.modules.voice.dialogue import BEFORE_THE_CALL, CallState, Dialogue, Reading, read_by_rules
 from app.modules.voice.speech import Speech
@@ -65,6 +65,8 @@ class VoiceService:
         self.speech = Speech(settings)
         self._call: _Call | None = None  # one call at a time: there is one microphone and one model
         self._starting = threading.Lock()
+        self._asking: threading.Thread | None = None  # a question to the model that is still open
+        self._loading = threading.Lock()
 
     def in_call(self) -> bool:
         """Whether somebody is on the line. A call nobody speaks in for three minutes was left open."""
@@ -79,34 +81,72 @@ class VoiceService:
             session.commit()
 
     # --------------------------------------------------------------- the model
-    def _model(self) -> Callable[[], AIProvider] | None:
-        """A way to reach the local model with a short time limit, or None while it cannot be used."""
+    def _model(self, seconds: float | None = None) -> Callable[[], AIProvider] | None:
+        """A way to reach the local model with a time limit, or None while it cannot be used."""
         config = load_voice_config(self._settings)
-        return self._research.spare_model(config.ai.timeout_seconds, 0) if config.ai.enabled else None
+        return self._research.spare_model(seconds or config.ai.background_seconds, 0) if config.ai.enabled else None
 
     def _prepare(self, language: str) -> None:
         """Loads the models while the greeting plays, so that the first answer is not the slowest one."""
         try:
             if self.speech.missing(language) is None:
                 self.speech.load(language)
-            if self._model():
-                provider = create_provider(config_for_settings(self._settings).providers, self._settings)
-                try:
-                    provider.generate(StructuredRequest(prompt="Guten Tag", output_model=Understood, task="voice-load", max_output_tokens=80))
-                finally:
-                    provider.close()
-        except (GrowthOSError, AIError, OSError) as exc:
+            self._load_model(load_voice_config(self._settings, language))
+        except (GrowthOSError, OSError) as exc:
             log.warning("Voice models were not loaded in advance: %s", exc)
 
+    def _load_model(self, config: VoiceConfig) -> None:
+        if not self._loading.acquire(blocking=False):
+            return  # being loaded already
+        try:
+            if make := self._model():
+                provider = make()
+                try:
+                    provider.generate(label_request("Guten Tag", config, "voice-load"))
+                finally:
+                    provider.close()
+        except GrowthOSError as exc:
+            log.warning("The local model was not loaded in advance: %s", exc)
+        finally:
+            self._loading.release()
+
     def _understand(self, call: _Call, text: str) -> Reading:
+        """The rules, and for what they cannot read the local model, if it answers within the time limit."""
         reading = read_by_rules(text, call.config)
-        if not call.dialogue.needs_model(call.state, text, reading) or (make := self._model()) is None:
+        ai = call.config.ai
+        if not ai.in_call or not call.dialogue.needs_model(call.state, text, reading):
+            return reading
+        if self._asking and self._asking.is_alive():
+            return reading  # the model has not finished the last one: nobody waits for it twice
+        question = call.dialogue.ask(call.state, again=True)
+        got: list[Reading] = []
+
+        def work() -> None:
+            try:
+                got.append(self._ask_in_call(call, text, reading, question))
+            except (GrowthOSError, OSError) as exc:
+                log.warning("The local model did not help in the call: %s", exc)
+
+        # A thread, because the limit covers everything: finding the runtime, connecting and the answer.
+        self._asking = threading.Thread(target=work, name="voice-model", daemon=True)
+        self._asking.start()
+        self._asking.join(ai.timeout_seconds)
+        return got[0] if got else reading
+
+    def _ask_in_call(self, call: _Call, text: str, reading: Reading, question: str) -> Reading:
+        if (make := self._model(call.config.ai.timeout_seconds)) is None:
             return reading
         provider = make()
         try:
-            named = [f"{key}: {text}" for key, text in zip(call.config.answers, call.offer_facts)]
-            facts = [*named, *(f"{call.config.ai.about_company}: {f}" for f in call.company_facts)]
-            got = ask_model(text, call.dialogue.ask(call.state, again=True), facts, provider, call.config, allowed=call.offer_facts)
+            if provider.health().loaded_bytes is None:  # loading takes longer than anybody waits
+                threading.Thread(target=self._load_model, args=(call.config,), name="voice-load", daemon=True).start()
+                return reading
+            if reading.intent != "question":
+                got = ask_label(text, provider, call.config)
+            else:
+                named = [f"{key}: {words}" for key, words in zip(call.config.answers, call.offer_facts)]
+                facts = [*named, *(f"{call.config.ai.about_company}: {f}" for f in call.company_facts)]
+                got = ask_model(text, question, facts, provider, call.config, allowed=call.offer_facts)
         finally:
             provider.close()
         # A question stays one even if the model did not help: the agent then passes it on to a colleague.

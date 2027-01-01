@@ -16,8 +16,10 @@ from app.core.config_loader import AppConfig
 from app.core.errors import NotFoundError
 from app.db.models import CreativeAsset
 from app.db.models.enums import CreativeAssetStatus
+from app.modules.creative import figures
 from app.modules.creative.config import CreativeConfig, load_creative_config
-from app.modules.creative.results import measured, rank_by, rank_creatives
+from app.modules.creative.figures import NONE, Extra
+from app.modules.creative.results import click_rate, cost_per, measured, rank_by, rank_creatives
 from app.modules.creative.service import DONE, FAILED, MAX_BATCH, PASSED, QUEUED, WORKING, texts_of
 from app.settings import Settings
 from app.web.context import resolve_campaign
@@ -63,6 +65,26 @@ def _shown(asset: CreativeAsset, show: str) -> bool:
     return wanted is None or asset.status is wanted
 
 
+def _test(asset: CreativeAsset, extra: Extra) -> dict[str, Any]:
+    """The figures of one creative test with the rates calculated from them."""
+    return {"spend": extra.spend, "qualified_leads": extra.qualified_leads, "winner": extra.winner,
+            "click_rate": click_rate(asset.clicks, asset.impressions), "cost_per_lead": cost_per(extra.spend, asset.leads),
+            "cost_per_qualified": cost_per(extra.spend, extra.qualified_leads)}
+
+
+def _comparison(chosen: Sequence[CreativeAsset], marks: dict[int, Extra], least: int, labels: dict[str, dict[str, str]]) -> dict[str, Any]:
+    """Selected creatives side by side, one row each: nothing is added up, so simulated and genuine figures stay apart.
+
+    The hint is about the click rate only, and counts genuine figures alone as soon as there are any."""
+    standings = rank_creatives(chosen, least)
+    hint = standings[0] if len(standings) > 1 else None
+    return {
+        "rows": [{**_entry(a, labels), **_test(a, marks.get(a.id, NONE))} for a in chosen],
+        "hint": int(hint.key) if hint else None, "certain": bool(hint and hint.clear), "min_impressions": least,
+        "mixed": len({a.figures_simulated for a in chosen}) > 1,
+    }
+
+
 def _results(assets: Sequence[CreativeAsset], config: CreativeConfig, labels: dict[str, dict[str, str]]) -> dict[str, Any] | None:
     rows = measured(assets)
     if not rows:
@@ -71,8 +93,8 @@ def _results(assets: Sequence[CreativeAsset], config: CreativeConfig, labels: di
     by_id = {str(a.id): a for a in rows}
     return {
         "sample": all(a.figures_simulated for a in rows), "min_impressions": least, "count": len(rows),
-        "creatives": [{"rate": s.rate, "clear": s.clear, **_entry(by_id[s.key], labels)} for s in rank_creatives(assets, least)[:3]],
-        "groups": [{"label": label, "rows": [{"label": labels[field].get(s.key, s.key), "rate": s.rate, "clear": s.clear}
+        "creatives": [{"rate": s.rate, "certain": s.clear, **_entry(by_id[s.key], labels)} for s in rank_creatives(assets, least)[:3]],
+        "groups": [{"label": label, "rows": [{"label": labels[field].get(s.key, s.key), "rate": s.rate, "certain": s.clear}
                                              for s in rank_by(assets, field, least)[:5]]} for field, label in TEST_FIELDS],
     }
 
@@ -80,7 +102,8 @@ def _results(assets: Sequence[CreativeAsset], config: CreativeConfig, labels: di
 @router.get("/creative", response_class=HTMLResponse)
 def creative_page(request: Request, session: Db, settings: AppSettings, app_config: Config,
                   batch: str = "", format: str = "", show: str = "",
-                  source: Annotated[int, Query(alias="from", ge=0)] = 0) -> HTMLResponse:
+                  source: Annotated[int, Query(alias="from", ge=0)] = 0, hooks: bool = False,
+                  compare: Annotated[list[int] | None, Query(max_length=MAX_BATCH)] = None) -> HTMLResponse:
     campaign, service = resolve_campaign(request, session), request.app.state.creative
     config = load_creative_config(settings)
     labels = _labels(config, app_config)
@@ -96,7 +119,11 @@ def creative_page(request: Request, session: Db, settings: AppSettings, app_conf
     group = [a for a in everything if open_work and a.brief.batch_key == open_work[0].brief.batch_key] if open_work else []
     now = next((a for a in open_work if a.render_state in WORKING), None)
     chosen = next((a.brief for a in everything if a.id == source), None)
-    seed = {"persona": chosen.persona_key, "angle": chosen.angle_key, "hook": chosen.hook_key, "language": chosen.language} if chosen else {}
+    seed = {"persona": chosen.persona_key, "angle": chosen.angle_key, "hook": chosen.hook_key, "language": chosen.language, "others": hooks} if chosen else {}
+    marks = figures.extras(session, everything)
+    comparable = [a for a in everything if a.render_state == DONE and a.impressions]
+    picked = [a for a in comparable if a.id in set(compare or ())]
+    winner = next((a for a in comparable if marks.get(a.id, NONE).winner), None)
     return render(
         request, settings, "creative.html", "creative", "Creative Studio", config=config, labels=labels, max_batch=MAX_BATCH,
         items=[_entry(a, labels) for a in listed], total=len(everything), batches=[(b, sizes[b]) for b in batches], shows=SHOW,
@@ -104,6 +131,9 @@ def creative_page(request: Request, session: Db, settings: AppSettings, app_conf
         work={"left": len(open_work), "done": sum(a.render_state == DONE for a in group), "all": len(group), "now": _entry(now, labels) if now else None}
         if open_work else None,
         finished=states[DONE], ready=sum(_shown(a, "") for a in everything), rejected=sum(_shown(a, "rejected") for a in everything), results=_results(everything, config, labels),
+        comparable={a.id for a in comparable}, picked={a.id for a in picked}, asked_to_compare=compare is not None,
+        comparison=_comparison(picked, marks, config.winner.min_impressions, labels) if len(picked) > 1 else None,
+        winner={**_entry(winner, labels), **_test(winner, marks[winner.id])} if winner else None,
         export_batch=batch or (batches[0] if batches else ""), seed=seed,
     )
 
@@ -118,7 +148,8 @@ def creative_detail(asset_id: int, request: Request, session: Db, settings: AppS
     order = [a.id for a in service.assets(session, campaign.id)]
     at = order.index(asset.id) if asset.id in order else -1
     return render(
-        request, settings, "creative_detail.html", "creative", "Creative Studio", c=_entry(asset, _labels(config, app_config)), config=config,
+        request, settings, "creative_detail.html", "creative", "Creative Studio", config=config,
+        c={**_entry(asset, _labels(config, app_config)), **_test(asset, figures.extras(session, [asset]).get(asset.id, NONE))},
         angle=next((a for a in config.angles if a.key == asset.brief.angle_key), None),
         previous_id=order[at - 1] if at > 0 else None, next_id=order[at + 1] if 0 <= at < len(order) - 1 else None,
     )
