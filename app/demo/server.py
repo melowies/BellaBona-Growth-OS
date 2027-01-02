@@ -25,6 +25,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
 
+import yaml
 from fastapi import FastAPI
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
@@ -269,6 +270,8 @@ class Demo:
             self._remember_empty(sid)
 
         response = await self._answer(request, sid, method, path)
+        if policy.changes_nothing(method, path):
+            response.headers["Cache-Control"] = "no-store"  # the privacy notice says that answers are not kept
         if fresh:
             secure = request.headers.get("x-forwarded-proto", request.url.scheme) == "https"
             response.set_cookie(COOKIE, sid_cookie, max_age=7 * 24 * 3600, httponly=True, samesite="lax", secure=secure)
@@ -290,6 +293,8 @@ class Demo:
             return FileResponse(self.config.seed / "economics-one-page.pdf", media_type="application/pdf", filename="bella-bona-30-day-plan.pdf")
         if path in ("/calculator", "/lead-magnet/calculator") and method == "GET":
             return self._calculator(request)
+        if path == "/privacy" and method == "GET":
+            return self._privacy()  # on the public address the entry proxy answers with its published copy
         if not policy.allowed(method, path):
             status = 404 if policy.is_read(method) else 403
             if method == "GET" and "text/html" in request.headers.get("accept", ""):
@@ -441,8 +446,14 @@ class Demo:
 
         language = request.query_params.get("lang") or request.cookies.get(i18n.COOKIE) or i18n.DEFAULT
         html = calculator_html(self.base.app.state.settings, submit_url="/api/v1/calculator/enquiries", preview=True,
-                               font_base="/static/fonts", notice=CALCULATOR_NOTICE, language=language)
+                               font_base="/static/fonts", privacy_url="/privacy", notice=CALCULATOR_NOTICE, language=language)
         return Response(html, media_type="text/html; charset=utf-8", headers={"Cache-Control": "no-store"})
+
+    def _privacy(self) -> Response:
+        from app.web.lead_magnet import privacy_html
+
+        controller = yaml.safe_load((self.config_dir / "calculator_public.yaml").read_text(encoding="utf-8"))
+        return HTMLResponse(privacy_html(controller, font_base="/static/fonts"), headers={"Cache-Control": "no-store"})
 
     def close(self) -> None:
         for space in [*self.spaces.values(), self.base]:
@@ -482,7 +493,8 @@ def _refuse_page(status: int, message: str) -> Response:
         f'<!doctype html><html lang="{i18n.language()}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
         f'<title>{status} · Bella&amp;Bona Growth OS</title><link rel="stylesheet" href="/static/css/app.css">'
         f'<main style="max-width:32rem;margin:15vh auto;padding:0 20px"><h1>{status}</h1><p>{html.escape(i18n._(message))}</p>'
-        f'<p><a class="btn btn-primary" href="/">{html.escape(back)}</a></p></main></html>',
+        f'<p><a class="btn btn-primary" href="/">{html.escape(back)}</a></p>'
+        f'<p><a href="/privacy{"" if i18n.language() == "de" else "#en"}">{html.escape(i18n._("Legal notice and privacy"))}</a></p></main></html>',
         status_code=status, headers={"Cache-Control": "no-store"})
 
 

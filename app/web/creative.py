@@ -126,6 +126,7 @@ def creative_page(request: Request, session: Db, settings: AppSettings, app_conf
     winner = next((a for a in comparable if marks.get(a.id, NONE).winner), None)
     return render(
         request, settings, "creative.html", "creative", "Creative Studio", config=config, labels=labels, max_batch=MAX_BATCH,
+        cities=app_config.cities.cities, default_city=app_config.cities.default_city,
         items=[_entry(a, labels) for a in listed], total=len(everything), batches=[(b, sizes[b]) for b in batches], shows=SHOW,
         batch=batch, format_key=format, show=show, content_language=campaign.content_language if campaign else "de",
         work={"left": len(open_work), "done": sum(a.render_state == DONE for a in group), "all": len(group), "now": _entry(now, labels) if now else None}

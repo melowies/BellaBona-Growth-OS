@@ -38,7 +38,7 @@ _CHANGE = {
 
 
 # Requests that send a brief and get an answer without changing anything: they need no copy of the data.
-_ASK = _any(r"/creative-draft", r"/discovery-live(-plan|-rank)?", r"/city-research-live", r"/voice-sounds")
+_ASK = _any(r"/creative-draft", r"/creative-concept-live", r"/creative-image-live", r"/discovery-live(-plan|-rank)?", r"/city-research-live", r"/voice-sounds")
 
 
 def changes_nothing(method: str, path: str) -> bool:

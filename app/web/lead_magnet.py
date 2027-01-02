@@ -31,6 +31,12 @@ def calculator_html(settings: Settings, *, submit_url: str, preview: bool, font_
         privacy_url=privacy_url, consent_extra=consent_extra, demo=demo, notice=notice)
 
 
+def privacy_html(controller: dict[str, Any], *, font_base: str) -> str:
+    """Legal notice and privacy notice. `controller` holds the values of config/calculator_public.yaml."""
+    css = (WEB_DIR / "static" / "css" / "calculator.css").read_text(encoding="utf-8").replace("{fonts}", font_base)
+    return templates.env.get_template("calculator_privacy.html").render(c=controller, css=css)
+
+
 templates.env.filters["day"] = lambda value: f"{value:%d.%m.%Y}" if isinstance(value, date) else ""
 
 

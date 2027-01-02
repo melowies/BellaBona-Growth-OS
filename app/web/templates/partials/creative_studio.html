@@ -1,0 +1,161 @@
+<section class="card detail-card creative-studio" aria-labelledby="sec-studio" data-content-language="{{ content_language }}" x-data="creativeStudio()">
+  <div class="studio-panel-head">
+    <h2 id="sec-studio">{{ _("Make a new advert") }}</h2>
+    <button x-ref="libraryTrigger" type="button" class="btn" @click="openLibrary()" :aria-expanded="libraryOpen">{{ _("Your library") }} <span x-text="savedCreatives.length"></span></button>
+  </div>
+  <p class="muted">{{ _("Create a new checked brief and compose an advert. Nothing is published.") }}</p>
+  <p class="studio-privacy" id="studio-privacy" role="note"><strong>{{ _("Please do not enter personal data.") }}</strong> {{ _("No names, email addresses or phone numbers, neither your own nor anyone else's. Your entries go to an AI service (Cloudflare Workers AI) and may be processed outside the EU.") }} <a href="/privacy{% if ui_language() != 'de' %}#en{% endif %}">{{ _("Privacy notice") }}</a></p>
+  <form class="crm-form" @submit.prevent="generateConcept()">
+    <fieldset class="studio-mode">
+      <legend class="field-label">{{ _("Angle mode") }}</legend>
+      <div class="segmented" role="group" aria-label="{{ _('Angle mode') }}">
+        <button type="button" :aria-pressed="mode === 'existing'" @click="mode = 'existing'">{{ _("Existing") }}</button>
+        <button type="button" :aria-pressed="mode === 'generate'" @click="mode = 'generate'">{{ _("Generate") }}</button>
+        <button type="button" :aria-pressed="mode === 'custom'" @click="mode = 'custom'">{{ _("Custom") }}</button>
+      </div>
+      <button type="button" class="btn" @click="generateConcept('surprise')" :disabled="busy || imageBusy || videoBusy">{{ _("Surprise me") }}</button>
+    </fieldset>
+    <div class="crm-pair">
+      <label class="field" for="studio-persona">{{ _("Persona") }}
+        <select class="select" id="studio-persona" x-model="persona">
+          {% for key, label in labels.persona_key.items() %}<option value="{{ key }}">{{ _(label) }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="field" for="studio-city">{{ _("City") }}
+        <select class="select" id="studio-city" x-model="city">
+          {% for city in cities|default([]) %}<option value="{{ city.name }}"{% if city.key == default_city %} selected{% endif %}>{{ _(city.name) }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="field" for="studio-objective">{{ _("Objective") }}
+        <select class="select" id="studio-objective" x-model="objective">
+          <option value="enquiries">{{ _("Enquiries") }}</option><option value="awareness">{{ _("Awareness") }}</option><option value="meeting">{{ _("Book a meeting") }}</option>
+        </select>
+      </label>
+      <label class="field" for="studio-format">{{ _("Format") }}
+        <select class="select" id="studio-format" x-model="format" @change="chatStoryActive = false" :disabled="videoBusy">
+          <option value="square">{{ _("Square") }}</option><option value="portrait">{{ _("Portrait") }}</option><option value="landscape">{{ _("Landscape") }}</option><option value="carousel">{{ _("Carousel") }}</option><option value="video" x-show="canRecord">{{ _("Short video") }}</option>
+        </select>
+      </label>
+      <label class="field" for="studio-language">{{ _("Language of the creatives") }}
+        <select class="select" id="studio-language" x-model="language">
+          {% for code, name in LANGUAGES.items() %}<option value="{{ code }}">{{ _(name) }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="field" for="studio-angle" x-show="mode === 'existing'">
+        {{ _("Angle") }}
+        <select class="select" id="studio-angle" x-model="angle">
+          {% for key, label in labels.angle_key.items() %}<option value="{{ key }}">{{ _(label) }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="field" for="studio-custom-angle" x-show="mode === 'custom'">
+        {{ _("Your custom angle") }}
+        <input class="input" id="studio-custom-angle" aria-describedby="studio-privacy" x-model.trim="customAngle" maxlength="200" autocomplete="off">
+        <small class="muted" aria-hidden="true">{{ _("Please do not enter personal data.") }}</small>
+      </label>
+    </div>
+    <fieldset class="studio-styles">
+      <legend class="field-label">{{ _("Image style") }}</legend>
+      <div class="chips" role="group" aria-label="{{ _('Image style') }}">
+        {% for value, label in [("realistic_photo", "Realistic photo"), ("editorial_food", "Editorial food"), ("minimalist", "Minimalist"), ("illustration", "Illustration"), ("cinematic", "Cinematic"), ("surprise", "Surprise")] %}
+        <button class="btn" type="button" :aria-pressed="style === '{{ value }}'" @click="selectStyle('{{ value }}')">{{ _(label) }}</button>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <p class="research-error" role="alert" x-show="error" x-text="error" x-cloak></p>
+    <p class="note" role="status" x-show="status" x-text="status" x-cloak></p>
+    <div class="research-actions">
+      <button type="button" class="btn" x-show="offerTemplate" x-cloak @click="templateAdvert()" :disabled="busy">{{ _("Make a template advert (not AI-generated)") }}</button>
+      <button type="submit" class="btn btn-primary" :disabled="busy || imageBusy || videoBusy">
+        <span x-text="busy ? tr('Generating the brief…') : tr('Generate with AI')"></span>
+      </button>
+    </div>
+  </form>
+  <div class="studio-brief" x-show="brief" x-cloak aria-live="polite">
+    <div class="studio-brief-head">
+      <h3 x-text="brief ? tr(brief.angle_title) : ''"></h3>
+      <div class="studio-brief-tools">
+        <span class="badge" x-text="source === 'ai' ? tr('AI-generated brief') : tr('Template brief')"></span>
+        <button class="icon-btn" type="button" aria-label="{{ _('Regenerate {field}', field=_('Angle')) }}" @click="regenerate('angle_title')" :disabled="busy || !brief || !brief.image_prompt">{{ _("Regenerate") }}</button>
+      </div>
+    </div>
+    {% for field, label in [("insight", "Insight"), ("scenario", "Scenario"), ("hook", "Hook"), ("headline", "Headline"), ("supporting_copy", "Supporting copy"), ("cta", "Call to action"), ("visual_direction", "Visual direction")] %}
+    <div class="studio-brief-field" x-show="brief && brief.{{ field }}">
+      <div><strong>{{ _(label) }}</strong><p x-text="brief ? brief.{{ field }} : ''"></p></div>
+      <button class="icon-btn" type="button" aria-label="{{ _('Regenerate {field}', field=_(label)) }}" @click="regenerate('{{ field }}')" :disabled="busy || !brief || !brief.image_prompt">{{ _("Regenerate") }}</button>
+    </div>
+    {% endfor %}
+  </div>
+  <p class="muted small" x-show="left !== null" x-cloak>{{ _("Text calls left this hour") }}: <strong x-text="left"></strong></p>
+  <p class="muted small" x-show="imagesLeft !== null" x-cloak>{{ _("Images left") }}: <strong x-text="imagesLeft"></strong></p>
+  <div class="studio-preview" x-show="canvasReady" x-cloak aria-live="polite">
+    <canvas x-ref="canvas" x-show="format !== 'carousel' && !chatStoryActive" role="img" :aria-label="description()"></canvas>
+    <div class="studio-carousel-preview" x-show="format === 'carousel' && !chatStoryActive">
+      <template x-for="item in carouselCards" :key="item.index">
+        <figure>
+          <canvas data-studio-carousel x-init="$nextTick(() => renderCarousel($el, item.index))" :aria-label="tr('Carousel card {n}', { n: item.index + 1 }) + ': ' + cardCopy(item.index).headline + '. ' + cardCopy(item.index).supporting" role="img"></canvas>
+          <figcaption><span x-text="tr('Card {n} of 3', { n: item.index + 1 })"></span>
+            <button type="button" class="btn" @click="downloadCarouselCard(item.index)">{{ _("Download card") }}</button>
+          </figcaption>
+        </figure>
+      </template>
+    </div>
+    <div class="studio-chat-story" x-show="chatStoryActive">
+      <canvas x-ref="chatCanvas" role="img" :aria-label="tr('Chat story for an office scenario') + ': ' + (brief ? [brief.hook, brief.insight, brief.supporting_copy, brief.scenario, brief.cta].join(' ') : '')"></canvas>
+    </div>
+    <p class="muted small" x-text="imageLabel"></p>
+    <div class="research-actions studio-layout-bar">
+      <label class="field" for="studio-layout">{{ _("Layout") }}
+        <select class="select" id="studio-layout" @change="setLayout($event.target.value)" :disabled="videoBusy">
+          <option value="">{{ _("Automatic") }}</option>
+          <template x-for="item in layoutList()" :key="item.key">
+            <option :value="item.key" :selected="layout === item.key" x-text="tr(item.label)"></option>
+          </template>
+        </select>
+      </label>
+      <button type="button" class="btn" @click="nextLayout()" :disabled="!brief || busy || imageBusy || videoBusy">{{ _("New layout") }}</button>
+      <span class="muted small" x-text="layoutName()"></span>
+    </div>
+    <div class="studio-output-actions">
+      <button type="button" class="btn" @click="generateImage(true)" :disabled="imageBusy || !brief || !brief.image_prompt">{{ _("Regenerate image") }}</button>
+      <button type="button" class="btn" @click="toggleImageLock()" :aria-pressed="keepImage">{{ _("Keep this image for next concepts") }}</button>
+      <button type="button" class="btn" @click="createVariations()">{{ _("Create variations") }}</button>
+      <button type="button" class="btn" x-show="isOfficeScenario()" :aria-pressed="chatStoryActive" @click="toggleChatStory()">{{ _("Chat story") }}</button>
+      <button type="button" class="btn" @click="saveCreative()" :disabled="saving || videoBusy">{{ _("Save to library") }}</button>
+      <button type="button" class="btn btn-primary" @click="downloadCreative()" :disabled="videoBusy || saving" x-text="format === 'video' && !chatStoryActive ? tr('Download WebM') : tr('Download PNG')"></button>
+    </div>
+    <p class="muted small" x-show="format === 'video' && !chatStoryActive" x-cloak>{{ _("Animated creative, not AI video") }}</p>
+    <div class="studio-variations" x-show="variationsOpen" x-cloak>
+      <h3>{{ _("Format variations") }}</h3>
+      <div class="studio-variation-grid">
+        <template x-for="item in variations" :key="item.format">
+          <button class="studio-variation" type="button" @click="selectFormat(item.format)">
+            <canvas data-studio-variation x-init="$nextTick(() => renderVariation($el, item.format))" :data-format="item.format" role="img" :aria-label="formatName(item.format)"></canvas>
+            <span x-text="formatName(item.format)"></span>
+          </button>
+        </template>
+      </div>
+    </div>
+  </div>
+  <p class="research-error" role="alert" x-show="imageError" x-text="imageError" x-cloak></p>
+  <div class="studio-library-backdrop" x-show="libraryOpen" x-cloak @click.self="closeLibrary()" @keydown.escape.window="closeLibrary()">
+    <section class="studio-library" role="dialog" aria-modal="true" aria-labelledby="studio-library-title" @keydown.tab="trapFocus($event)">
+      <header><div><h3 id="studio-library-title">{{ _("Your library") }}</h3><p>{{ _("Saved in this browser. Nothing is published.") }}</p></div>
+        <button x-ref="libraryClose" class="icon-btn" type="button" @click="closeLibrary()" aria-label="{{ _('Close library') }}">{{ ui.icon("x", 16) }}</button>
+      </header>
+      <p class="research-error" role="alert" x-show="libraryError" x-text="libraryError" x-cloak></p>
+      <p class="muted small" x-show="savedCreatives.length === 0 && !libraryError">{{ _("Your saved adverts appear here.") }}</p>
+      <div class="studio-library-list">
+        <template x-for="item in savedCreatives" :key="item.id">
+          <article class="studio-saved-item">
+            <img :src="item.previewUrl" :alt="item.headline">
+            <div><strong x-text="item.headline"></strong><span x-text="formatName(item.format) + (item.layoutName ? ' · ' + item.layoutName : '') + ' · ' + item.imageLabel + ' · ' + item.createdLabel"></span>
+              <button class="btn" type="button" @click="downloadSaved(item)">{{ _("Download") }}</button>
+            </div>
+            <button class="icon-btn" type="button" @click="removeSaved(item.id)" aria-label="{{ _('Remove from library') }}">{{ ui.icon("x", 14) }}</button>
+          </article>
+        </template>
+      </div>
+      <button class="btn btn-primary" type="button" @click="closeLibrary()">{{ _("Back to the studio") }}</button>
+    </section>
+  </div>
+</section>

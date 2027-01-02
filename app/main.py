@@ -39,6 +39,7 @@ from app.research.service import ResearchService
 from app.settings import Settings, get_settings
 from app.web import analytics as web_analytics
 from app.web import creative as web_creative
+from app.web import creative_live as web_creative_live
 from app.web import live as web_live
 from app.web import crm as web_crm
 from app.web import lead_magnet as web_lead_magnet
@@ -202,6 +203,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(web_voice.router)
     app.include_router(web_lead_magnet.router)
     app.include_router(web_creative.router)
+    app.include_router(web_creative_live.router)
     app.include_router(web_live.router)
     app.include_router(web_live.search_router)
     app.include_router(web_analytics.router)
