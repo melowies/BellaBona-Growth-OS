@@ -215,7 +215,7 @@
             var key = c.source, started = performance.now();
             self.researching = key; delete self.found[key];
             if (self.asked.indexOf(key) < 0) self.asked.push(key);
-            self.send("/city-research-live", { city: city, name: c.name, website: c.website, industry: c.industry_key || "unknown" })
+            self.send("/city-research-live", { city: city, name: c.name, website: c.website, industry: c.industry || "unknown" })
               .then(function (data) {
                 if (queue !== self.queue) return;
                 data.seconds = ((performance.now() - started) / 1000).toFixed(1); data.at = new Date().toISOString();

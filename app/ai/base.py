@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
-from typing import Generic, Literal, Protocol, TypeVar
+from typing import Generic, Protocol, TypeVar
 
 from pydantic import BaseModel
 
@@ -49,7 +49,6 @@ class StructuredRequest(Generic[T]):
     seed: int = 7
     # An answer that hits the token limit mostly hits it again. A caller that can split its question sets this to False.
     retry_cut_off: bool = True
-    purpose: Literal["research", "creative"] = "research"
 
 
 @dataclass(frozen=True)
@@ -64,7 +63,6 @@ class GenerationMetrics:
     load_seconds: float | None = None
     prompt_seconds: float | None = None
     output_seconds: float | None = None
-    neurons: int | None = None
 
     @property
     def output_tokens_per_second(self) -> float | None:

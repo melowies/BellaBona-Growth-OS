@@ -104,7 +104,7 @@
   {% block content %}{% endblock %}
 </main>
 
-<footer class="site-foot"><span>Bella&amp;Bona Growth OS</span>{% if demo %}<a href="/privacy{% if ui_language() != 'de' %}#en{% endif %}">{{ _("Legal notice and privacy") }}</a><span>Public demo &middot; v{{ version }}</span>{% else %}<span>Local build &middot; v{{ version }}</span>{% endif %}</footer>
+<footer class="site-foot"><span>Bella&amp;Bona Growth OS</span>{% if demo %}<span>Public demo &middot; v{{ version }}</span>{% else %}<span>Local build &middot; v{{ version }}</span>{% endif %}</footer>
 
 <!-- Notifications -->
 <div class="toasts" role="region" aria-label="Notifications" aria-live="polite">

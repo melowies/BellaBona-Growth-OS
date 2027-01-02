@@ -9,14 +9,13 @@
     burgundy: { sheet: "burgundy", on: "ivory", foot: "ivory", stage: "pink" }
   };
   var SIZES = { square: [1080, 1080], portrait: [1080, 1350], landscape: [1200, 627], carousel: [1080, 1080], video: [1080, 1350], chat: [1080, 1920] };
-  var VIDEO_MS = 6000, START_MS = 20000;
+  var VIDEO_MS = 6000;
 
   function font(weight, size, serif) { return weight + " " + Math.round(size) + "px " + (serif ? "Newsreader, Georgia, serif" : "'DM Sans', 'Segoe UI', sans-serif"); }
 
   /* Breaks into lines and makes the type smaller until the text fits its box. */
-  function fit(ctx, text, width, height, size, weight, serif, lead, minimum) {
-    var lines, step, fits;
-    minimum = typeof minimum === "number" ? minimum : 14;
+  function fit(ctx, text, width, height, size, weight, serif, lead) {
+    var lines, step;
     for (;;) {
       ctx.font = font(weight, size, serif);
       lines = [""];
@@ -28,18 +27,16 @@
       });
       step = size * lead;
       var wide = lines.some(function (l) { return ctx.measureText(l).width > width; });
-      fits = !wide && lines.length * step <= height;
-      if (fits || size <= minimum) break;
-      size = Math.max(minimum, size - 2);
+      if ((!wide && lines.length * step <= height) || size <= 14) break;
+      size -= 2;
     }
-    return { lines: lines, step: step, fits: fits };
+    return { lines: lines, step: step };
   }
 
-  function write(ctx, text, x, y, width, height, size, weight, serif, colour, lead, minimum) {
-    var set = fit(ctx, text, width, height, size, weight, serif, lead, minimum);
+  function write(ctx, text, x, y, width, height, size, weight, serif, colour, lead) {
+    var set = fit(ctx, text, width, height, size, weight, serif, lead);
     ctx.fillStyle = colour; ctx.textBaseline = "top";
     set.lines.forEach(function (l, n) { ctx.fillText(l, x, y + n * set.step); });
-    return set.fits;
   }
 
   function picture(svg, stage) {
@@ -60,41 +57,8 @@
     });
   }
 
-  window.bbCreativeWrite = write;
-  window.bbCreativePicture = picture;
-
-  /* Draws the advert with the shared layout engine (creative_layouts.js); the older sheet stays as a fallback. */
+  /* One sheet. card: which part of the carousel, or undefined for a single picture. moment: 0 to 1 in a video. */
   function draw(canvas, data, art, card, moment) {
-    var layouts = window.bbCreativeLayouts;
-    if (!layouts) return drawLegacy(canvas, data, art, card, moment);
-    var w = canvas.width, h = canvas.height;
-    var isCard = card !== undefined && card !== null;
-    var format = isCard ? "carousel" : (w > h ? "landscape" : (h > w ? "portrait" : "square"));
-    var story = data.story || [];
-    var brief = {
-      angle_title: data.angle_title || "", insight: data.insight || story[0] || data.subline || "",
-      scenario: data.scenario || story[1] || data.subline || "", hook: data.hook || story[0] || data.headline || "",
-      headline: data.headline || "", supporting_copy: data.subline || "", cta: data.cta || "",
-      people: data.people || (data.fiction ? "illustrative" : "none"), image_prompt: ""
-    };
-    var fact = data.facts && data.facts.length ? (isCard ? data.facts[card] || data.facts[0] : data.facts[0]) : null;
-    var basis = { angle: data.angle || "", persona: data.persona || "", language: data.language || "de", fact: fact };
-    var result = layouts.draw(canvas.getContext("2d"), {
-      w: w, h: h, format: format, cardIndex: isCard ? card : null,
-      moment: moment === undefined ? null : moment,
-      brief: brief, basis: basis, image: art, cta: data.cta || "",
-      layout: layouts.autoFor(brief, basis, format, data.persona || ""),
-      persona: data.persona || "", language: data.language || "de",
-      disclosure: data.fiction || "",
-      strings: { fiction: data.fiction || "Fictional scene", perDish: "", toPrice: "" }
-    });
-    if (result.ok) return true;
-    return drawLegacy(canvas, data, art, card, moment);
-  }
-
-  /* The earlier single-sheet drawing, kept for browsers without the layout engine.
-     card: which part of the carousel, or undefined for a single picture. moment: 0 to 1 in a video. */
-  function drawLegacy(canvas, data, art, card, moment) {
     var ctx = canvas.getContext("2d"), w = canvas.width, h = canvas.height, theme = THEMES[data.theme] || THEMES.blush;
     var wide = w > h, tall = h > w, u = Math.min(w, h) / 100, pad = 6.5 * u, on = COLOURS[theme.on];
     var t = moment === undefined ? 1 : moment;
@@ -205,57 +169,29 @@
   }
 
   function videoType() {
-    if (!window.MediaRecorder || typeof window.MediaRecorder.isTypeSupported !== "function" ||
-        !HTMLCanvasElement.prototype.captureStream) return "";
+    if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return "";
     return ["video/webm;codecs=vp9", "video/webm", "video/mp4"].filter(function (type) { return MediaRecorder.isTypeSupported(type); })[0] || "";
   }
 
-  /* One recording. It starts when the encoder takes the first frame, and lasts as long as the advert; milliseconds 0 only waits for the start. */
-  function take(canvas, milliseconds, paint) {
+  /* paint(at): one frame, at seconds since the start. */
+  function record(canvas, milliseconds, paint) {
     return new Promise(function (resolve, reject) {
-      var type = videoType(), parts = [], started = null, asked = performance.now();
-      var failed = function () { reject(new Error(tr("This browser could not record the video."))); };
-      if (!type) { failed(); return; }
+      var type = videoType(), parts = [], start = null;
+      paint(0);
       var recorder = new MediaRecorder(canvas.captureStream(25), { mimeType: type, videoBitsPerSecond: 4000000 });
       recorder.ondataavailable = function (e) { if (e.data.size) parts.push(e.data); };
-      recorder.onerror = failed;
-      recorder.onstart = function () { started = performance.now(); };
-      recorder.onstop = function () {
-        // Without a single frame the browser still hands over a file, which holds only a header and does not play.
-        var blob = new Blob(parts, { type: type.split(";")[0] });
-        if (started === null || blob.size < 1024) failed(); else resolve(blob);
-      };
+      recorder.onerror = function () { reject(new Error(tr("This browser could not record the video."))); };
+      recorder.onstop = function () { resolve(new Blob(parts, { type: type.split(";")[0] })); };
       recorder.start();
       // A timer, not the animation frame: frames stop in a hidden tab and the recording would never end.
       (function frame() {
-        if (recorder.state !== "recording") return;
-        var now = performance.now(), t = started === null || !milliseconds ? 0 : (now - started) / milliseconds;
-        if (paint(Math.min(1, t) * milliseconds / 1000) === false) {
-          reject(new Error(tr("The advert does not fit the video canvas.")));
-          recorder.stop();
-          return;
-        }
-        if (t >= 1.1 || (started !== null && !milliseconds) || (started === null && now - asked > START_MS)) recorder.stop();
-        else setTimeout(frame, 40);
+        if (start === null) start = performance.now();
+        var t = (performance.now() - start) / milliseconds;
+        paint(Math.min(1, t) * milliseconds / 1000);
+        if (t < 1.1) setTimeout(frame, 40); else recorder.stop();
       })();
     });
   }
-
-  /* paint(at): one frame, at seconds since the start. It returns false when the advert does not fit.
-     The first recording of a page waits several seconds for the encoder, and would show a still picture or nothing
-     for that time. So a first one, which is thrown away, wakes the encoder. */
-  function record(canvas, milliseconds, paint) {
-    return take(canvas, 0, paint).then(function () { return take(canvas, milliseconds, paint); });
-  }
-
-  /* For the studio: renderFrame(canvas, progress), progress from 0 to 1. */
-  window.bbCreativeRecord = function (canvas, data, art, renderFrame) {
-    return record(canvas, VIDEO_MS, function (at) {
-      var progress = at * 1000 / VIDEO_MS;
-      return renderFrame ? renderFrame(canvas, progress) : draw(canvas, data, art, undefined, progress);
-    });
-  };
-  window.bbCreativeVideoType = videoType;
 
   function link(blob, name, label) {
     var a = document.createElement("a");

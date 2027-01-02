@@ -20,7 +20,6 @@ table { width: 100%; border-collapse: collapse; } td, th { text-align: left; ver
 .n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; } tr > :last-child { padding-right: 0; } .total td { font-weight: 700; border-bottom: 0; }
 ol { padding-left: 10pt; } li { margin-bottom: 1pt; } p + p, table + p, ol + p { margin-top: 2pt; } a { color: #A01049; } .weeks p { margin: 0; } .weeks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 10pt; }
 @media screen and (max-width: 440px) { .two, .weeks { grid-template-columns: minmax(0, 1fr); } .n { white-space: normal; } td, th { overflow-wrap: anywhere; } }
-@media print { .screen { display: none; } }
 </style>
 </head>
 <body>
@@ -67,6 +66,5 @@ ol { padding-left: 10pt; } li { margin-bottom: 1pt; } p + p, table + p, ol + p {
 <h2>GDPR and UWG § 7</h2>
 <table>{% for r in eco.compliance %}<tr><td><strong>{{ r.channel }}</strong></td><td>{{ r.rule }}</td><td>{{ r.handling }}</td></tr>{% endfor %}</table>
 <p>{{ eco.compliance_note }} Official texts: {% for l in eco.laws.values() %}<a href="{{ l.url }}">{{ l.label }}</a>{% if not loop.last %}, {% endif %}{% endfor %}. Dollar prices are taken 1:1 as euros.</p>
-{% if public %}<p class="screen"><a href="/privacy{% if ui_language() != 'de' %}#en{% endif %}">{{ _("Legal notice and privacy") }}</a></p>
-{% endif %}</body>
+</body>
 </html>

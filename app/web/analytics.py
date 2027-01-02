@@ -72,7 +72,7 @@ def _plan(request: Request, session: Session, settings: Settings) -> str:
     view = _view(request, session, settings)
     if view["problems"]:
         raise InvalidRequestError(" ".join(view["problems"].values()))
-    return templates.env.get_template("analytics_plan.html").render(**view, fonts=_fonts(), today=date.today(), public=settings.app_env == "demo")
+    return templates.env.get_template("analytics_plan.html").render(**view, fonts=_fonts(), today=date.today())
 
 
 @router.get("/analytics/plan", response_class=HTMLResponse)
