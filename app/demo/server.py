@@ -47,6 +47,8 @@ MAX_BODY = 64 * 1024
 LARGER_BODIES = {"/discovery-live-rank": 256 * 1024}
 MAX_APPS = int(os.environ.get("DEMO_MAX_APPS") or 4)
 MAX_KEPT_PAGES = 120
+MAX_SHARED_RENDERS = 3  # per process, leave room for nested reads
+SHARED_WAIT_SECONDS = 6.0  # queue wait only, never cancel an active DB operation
 KEPT_PAGES_FILE = "pages.pickle"  # written while the image is built (app.demo.warm), never by a visitor
 CHANGES_PER_MINUTE, REQUESTS_PER_MINUTE, CHANGES_PER_MINUTE_TOTAL = 40, 400, 300
 VOICE_FILES_PER_MINUTE = 60
@@ -94,6 +96,8 @@ class Demo:
         self._empty: set[str] = set()  # sessions known to have nothing stored
         # Pages of the shared copy, which never changes: rendered once, because the free host has little processor.
         self._pages: OrderedDict[tuple, tuple[bytes, list]] = OrderedDict()
+        self._changed = asyncio.Condition()
+        self._rendering: set[tuple] = set()
         if (ready := config.seed / KEPT_PAGES_FILE).is_file():
             self._pages.update(pickle.loads(ready.read_bytes()))  # noqa: S301 - our own file from the image
         self._opening = asyncio.Lock()
@@ -322,23 +326,52 @@ class Demo:
 
     async def _shared(self, request: Request, body: bytes) -> Response:
         """A page of the shared copy, kept in memory after it was rendered once."""
-        if request.method != "GET":
+        if request.method not in ("GET", "HEAD"):
             return await _forward(self.base.app, request, body)
         # Only the two cookies the application reads; others, for example of the hosting company, change nothing.
         cookies = tuple((k, request.cookies.get(k)) for k in (i18n.COOKIE, CAMPAIGN_COOKIE) if request.cookies.get(k))
         key = (request.url.path, request.url.query, cookies, request.headers.get("hx-request"))
-        if kept := self._pages.get(key):
-            self._pages.move_to_end(key)
-            response = Response(kept[0])
-            response.raw_headers = list(kept[1])
+        is_get = request.method == "GET"
+        ticket = (request.method, key)
+
+        def available() -> bool:
+            return (is_get and key in self._pages) or (
+                ticket not in self._rendering and len(self._rendering) < MAX_SHARED_RENDERS
+            )
+
+        async with self._changed:
+            if not available():
+                try:
+                    async with asyncio.timeout(SHARED_WAIT_SECONDS):
+                        await self._changed.wait_for(available)
+                except TimeoutError:
+                    message = ("Die Demo ist ausgelastet. Bitte versuchen Sie es gleich erneut."
+                               if i18n.language() == "de" else "The demo is busy. Please try again shortly.")
+                    refuse = _refuse_page if "text/html" in request.headers.get("accept", "") else _refuse
+                    response = refuse(503, message)
+                    response.headers["Retry-After"] = "2"
+                    if not is_get:
+                        response.body = b""
+                    return response
+            if is_get and (kept := self._pages.get(key)):
+                self._pages.move_to_end(key)
+                response = Response(kept[0])
+                response.raw_headers = list(kept[1])
+                return response
+            self._rendering.add(ticket)
+
+        try:
+            response = await _forward(self.base.app, request, body)
+            plain = response.headers.get("content-type", "").startswith("text/html") and "set-cookie" not in response.headers
+            if is_get and response.status_code == 200 and plain:
+                self._pages[key] = (response.body, list(response.raw_headers))
+                while len(self._pages) > MAX_KEPT_PAGES:
+                    self._pages.popitem(last=False)
             return response
-        response = await _forward(self.base.app, request, body)
-        plain = response.headers.get("content-type", "").startswith("text/html") and "set-cookie" not in response.headers
-        if response.status_code == 200 and plain:
-            self._pages[key] = (response.body, list(response.raw_headers))
-            while len(self._pages) > MAX_KEPT_PAGES:
-                self._pages.popitem(last=False)
-        return response
+        finally:
+            async with self._changed:
+                self._rendering.remove(ticket)
+                self._changed.notify_all()
 
     async def _keep(self, sid: str, space: _Space) -> Response | None:
         """Saves what changed. None if that worked, otherwise what to tell the visitor."""
