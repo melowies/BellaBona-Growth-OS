@@ -188,6 +188,9 @@ class Scorer:
                 continue
             company_id = row["company_id"]
             with self.store.transaction() as db:  # also while calculating, so that a running job cannot save newer facts in between
+                if not everything and db.execute("SELECT 1 FROM score_days WHERE company_id = ? AND as_of = ? AND rules_version = ?",
+                                                 (company_id, today.isoformat(), self.rules.version)).fetchone():
+                    continue  # another request brought it to today while this one waited
                 scored = self.calculate(company_id, today)
                 if scored is None:  # removed from the live records: its rows stay as history, but no list shows it
                     db.execute("DELETE FROM score_days WHERE company_id = ?", (company_id,))

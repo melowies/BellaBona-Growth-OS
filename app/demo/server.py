@@ -31,6 +31,7 @@ from starlette.requests import Request
 from starlette.responses import FileResponse, HTMLResponse, JSONResponse, Response
 
 from app import i18n
+from app.db.base import utc_now
 from app.demo import migrate, policy, state, voices
 from app.demo.store import D1Store, FileStore, Store, StoreError, StoreFull
 from app.main import create_app
@@ -49,6 +50,9 @@ MAX_APPS = int(os.environ.get("DEMO_MAX_APPS") or 4)
 MAX_KEPT_PAGES = 120
 MAX_SHARED_RENDERS = 3  # per process, leave room for nested reads
 SHARED_WAIT_SECONDS = 6.0  # queue wait only, never cancel an active DB operation
+# Pages that bring every score to today before they answer. One that is missing here still works, but holds its place meanwhile.
+SCORED_PAGES = re.compile(r"/|/partials/overview|/outreach|/partials/research/ranking|/partials/research/company/\d+/brief"
+                          r"|/api/v1/research/(ranking|export\.csv)|/api/v1/outreach/real/.+")
 KEPT_PAGES_FILE = "pages.pickle"  # written while the image is built (app.demo.warm), never by a visitor
 CHANGES_PER_MINUTE, REQUESTS_PER_MINUTE, CHANGES_PER_MINUTE_TOTAL = 40, 400, 300
 VOICE_FILES_PER_MINUTE = 60
@@ -98,6 +102,7 @@ class Demo:
         self._pages: OrderedDict[tuple, tuple[bytes, list]] = OrderedDict()
         self._changed = asyncio.Condition()
         self._rendering: set[tuple] = set()
+        self._scoring, self._scored_for = asyncio.Lock(), None  # the day the scores of the shared copy are known to be of
         if (ready := config.seed / KEPT_PAGES_FILE).is_file():
             self._pages.update(pickle.loads(ready.read_bytes()))  # noqa: S301 - our own file from the image
         self._opening = asyncio.Lock()
@@ -324,6 +329,21 @@ class Demo:
         finally:
             space.users -= 1
 
+    async def _score_today(self) -> None:
+        """The first view of a day calculates every score again, for many seconds on the free host. It runs once, and before
+        a page takes one of the few places and a database connection, so that the other pages go on meanwhile."""
+        if self._scored_for == utc_now().date():
+            return
+        async with self._scoring:
+            today = utc_now().date()
+            if self._scored_for == today:
+                return
+            try:
+                await run_in_threadpool(self.base.app.state.research.ranking)
+                self._scored_for = today
+            except Exception:  # the page itself then says what is missing
+                log.warning("The scores could not be brought to today", exc_info=True)
+
     async def _shared(self, request: Request, body: bytes) -> Response:
         """A page of the shared copy, kept in memory after it was rendered once."""
         if request.method not in ("GET", "HEAD"):
@@ -333,6 +353,8 @@ class Demo:
         key = (request.url.path, request.url.query, cookies, request.headers.get("hx-request"))
         is_get = request.method == "GET"
         ticket = (request.method, key)
+        if not (is_get and key in self._pages) and SCORED_PAGES.fullmatch(request.url.path):
+            await self._score_today()
 
         def available() -> bool:
             return (is_get and key in self._pages) or (
