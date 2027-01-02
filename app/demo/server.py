@@ -287,6 +287,13 @@ class Demo:
                 return _refuse_page(status, NOT_HERE)  # a person who followed or typed an address
             return _refuse(status, NOT_HERE)
 
+        if method == "HEAD" and path == "/":
+            # A probe needs no dashboard, daily ranking or visitor database.
+            # The actual GET size varies by visitor. Never advertise a zero-length GET.
+            response = Response(media_type="text/html", headers={"Cache-Control": "no-store"})
+            del response.headers["content-length"]
+            return response
+
         body = await _body(request, LARGER_BODIES.get(path, MAX_BODY))
         if body is None:
             return _refuse(413, "This request is too large for the public demo.")
